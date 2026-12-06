@@ -1,0 +1,43 @@
+repo: pirlruc/moneta-web
+
+milestones:
+  - name: Phase 1 — Foundation
+    epics:
+      - id: MW-001
+        status: open
+        title: Choose the web stack
+        overview:
+          problem: >-
+            The ledger API has a contract, and the household still needs a
+            client that can switch between Portuguese and English.
+          goal: >-
+            A React application on Node 24 whose types come from the pinned
+            OpenAPI document and whose tests use node:test.
+        decision: >-
+          In the context of a household ledger client, facing a contract
+          that must not be rewritten by hand, we decided React 19,
+          TypeScript, and Vite on Node 24 with node:test through the tsx
+          loader, to achieve the org Node runner and generated API types,
+          accepting a coverage spike on TSX before the pages are built.
+        acceptance_criteria:
+          - The OpenAPI document is vendored with a SHA-256 pin
+          - Local CI matches the nodedevops caller
+          - pt-PT and en resources have the same keys
+        guardrail_refs:
+          - NODE-RUN-001
+          - NODE-TEST-001
+          - NODE-TEST-002
+        tasks:
+          - id: MW-001-T1
+            status: done
+            title: Scaffold the client and pin the OpenAPI document
+            instructions:
+              files:
+                - package.json
+                - vendor/moneta/openapi.json
+                - .github/workflows/ci.yml
+            verification:
+              - bash scripts/check-ci-local.sh
+            guardrail_refs:
+              - NODE-RUN-001
+              - NODE-TEST-002

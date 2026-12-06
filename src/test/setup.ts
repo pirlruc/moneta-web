@@ -1,0 +1,16 @@
+import { JSDOM } from "jsdom";
+
+const dom = new JSDOM("<!doctype html><html><body></body></html>", {
+  url: "https://moneta.test/",
+});
+const view = dom.window;
+
+function install(name: string, value: unknown): void {
+  Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+}
+
+install("window", view);
+install("document", view.document);
+install("navigator", view.navigator);
+install("HTMLElement", view.HTMLElement);
+install("Node", view.Node);
