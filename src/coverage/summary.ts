@@ -1,6 +1,6 @@
 /** Istanbul summary the Node coverage gate reads. */
 
-export interface CoveragePct {
+interface CoveragePct {
   readonly pct: number;
 }
 
