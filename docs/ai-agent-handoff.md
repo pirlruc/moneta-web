@@ -33,6 +33,8 @@ Host Node older than 24 runs that script in `node:24-bookworm`. CI calls nodedev
 - `src/main.tsx` and `src/generated/**` are outside the coverage include. Do not hide a TSX branch that way.
 - `openapi-typescript` 7.13 declares a TypeScript 5 peer. `.npmrc` sets `legacy-peer-deps` so `npm ci` can install TypeScript 6. The generated schema typechecks.
 - `coverage/coverage-summary.json` counts every lcov `DA` line, including imports Node records as uncovered. That total sits just above 95. Keep new source covered.
+- `.gitignore` ignores `/coverage/` only. `src/coverage/` is the adapter under test. A bare `coverage/` pattern hides it from git, and CI then misses those tests.
+- Node's lcov reporter does not create `coverage/`. `test:coverage` runs `mkdir -p coverage` first. A clean checkout fails with ENOENT otherwise.
 
 ## Suggested next work
 
