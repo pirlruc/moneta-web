@@ -12,6 +12,7 @@ function install(name: string, value: unknown): void {
 install("window", view);
 install("document", view.document);
 install("navigator", view.navigator);
+install("localStorage", view.localStorage);
 install("HTMLElement", view.HTMLElement);
 install("HTMLInputElement", view.HTMLInputElement);
 install("Node", view.Node);

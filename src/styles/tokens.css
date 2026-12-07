@@ -1,0 +1,131 @@
+:root {
+  color-scheme: light;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --radius: 8px;
+  --bg: #f7f6f3;
+  --surface: #ffffff;
+  --text: #1c1917;
+  --muted: #57534e;
+  --line: #e7e5e4;
+  --focus: #0072b2;
+  --money-in: #1b7f4e;
+  --money-out: #b45309;
+  --confidence-high: #1b7f4e;
+  --confidence-medium: #b8860b;
+  --confidence-low: #b45309;
+  --scope-joint: #0072b2;
+  --scope-personal: #cc79a7;
+  --scope-default-warning: #b45309;
+  --chart-1: #0072b2;
+  --chart-2: #e69f00;
+  --chart-3: #009e73;
+  --chart-4: #d55e00;
+  --chart-5: #cc79a7;
+  --chart-6: #56b4e9;
+  --chart-7: #f0e442;
+  --chart-8: #332288;
+  --chart-9: #88ccee;
+  --chart-10: #44aa99;
+  --chart-11: #117733;
+  --chart-12: #882255;
+  font-family: "Source Sans 3", "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121417;
+  --surface: #1c2128;
+  --text: #f5f5f4;
+  --muted: #a8a29e;
+  --line: #3f3f46;
+  --focus: #56b4e9;
+  --money-in: #6ee7b7;
+  --money-out: #fdba74;
+  --confidence-high: #6ee7b7;
+  --confidence-medium: #fde68a;
+  --confidence-low: #fdba74;
+  --scope-joint: #56b4e9;
+  --scope-personal: #f0abfc;
+  --scope-default-warning: #fdba74;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+button,
+input,
+a {
+  font: inherit;
+  color: inherit;
+}
+
+.login,
+.workspace {
+  padding: var(--space-6);
+}
+
+.login-form,
+.topbar,
+.sidebar,
+.palette {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.login-form,
+.palette {
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--space-4);
+}
+
+.shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.sidebar {
+  flex-direction: column;
+  width: 14rem;
+  padding: var(--space-4);
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+}
+
+.topbar {
+  align-items: center;
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.palette {
+  margin-top: var(--space-4);
+}
+
+@media (max-width: 1023px) {
+  .shell {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    width: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+}

@@ -1,6 +1,43 @@
 {
   "app": {
-    "title": "Livro",
-    "ready": "Pronto"
+    "title": "Livro"
+  },
+  "login": {
+    "username": "Nome de utilizador",
+    "password": "Palavra-passe",
+    "submit": "Entrar",
+    "language": "Idioma"
+  },
+  "locale": {
+    "pt": "Português",
+    "en": "Inglês"
+  },
+  "theme": {
+    "light": "Tema claro",
+    "dark": "Tema escuro"
+  },
+  "shell": {
+    "sign_out": "Terminar sessão"
+  },
+  "command": {
+    "placeholder": "Procurar",
+    "find": "Procurar movimentos"
+  },
+  "page": {
+    "unknown": "Página"
+  },
+  "nav": {
+    "dashboard": "Painel",
+    "transactions": "Movimentos",
+    "import": "Importar",
+    "review": "Rever",
+    "joint": "Conjunta",
+    "personal": "Pessoal",
+    "reports": "Relatórios",
+    "cashback": "Cashback",
+    "cash": "Dinheiro",
+    "rules": "Regras",
+    "categories": "Categorias",
+    "settings": "Definições"
   }
 }
