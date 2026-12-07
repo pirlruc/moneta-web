@@ -13,7 +13,8 @@
 
 | Phase | State |
 | --- | --- |
-| P0 T4 | Local CI green on Node 24. Vite, i18n, money format, one component test, OpenAPI vendor pin. TSX branches map in lcov, so node:test stays. |
+| P0 T4 | On `main`. Vite, i18n, money format, OpenAPI vendor pin. TSX branches map in lcov, so node:test stays. |
+| P7 T2 | Typed client, pagination cap, `parseMinor`, and `MoneyInput`. fast-check round-trips both locales. |
 
 ## Commands
 
@@ -25,20 +26,21 @@ Host Node older than 24 runs that script in `node:24-bookworm`. CI calls nodedev
 
 ## Layout
 
-`src/domain` is pure TypeScript. `src/ui` and `src/app` are React. `vendor/moneta/openapi.json` is the engine document. `vendor/moneta/SHA256` is its digest. `npm run generate:api` refuses a mismatch and writes `src/generated/schema.ts`.
+`src/domain` is pure TypeScript. `src/api` is the typed client. `src/ui` and `src/app` are React. `vendor/moneta/openapi.json` is the engine document. `vendor/moneta/SHA256` is its digest. `npm run generate:api` refuses a mismatch and writes `src/generated/schema.ts`.
 
 ## Known pitfalls
 
 - The host may be Node 22. The coverage gate is Node 24. `Greeting.tsx` line 6 is two `BRDA` counts, so the tsx loader attributes TSX branches.
 - `src/main.tsx` and `src/generated/**` are outside the coverage include. Do not hide a TSX branch that way.
 - `openapi-typescript` 7.13 declares a TypeScript 5 peer. `.npmrc` sets `legacy-peer-deps` so `npm ci` can install TypeScript 6. The generated schema typechecks.
-- `coverage/coverage-summary.json` counts every lcov `DA` line, including imports Node records as uncovered. That total sits just above 95. Keep new source covered.
+- `coverage/coverage-summary.json` counts every lcov `DA` line, including imports Node records as uncovered. New source needs tests so that total stays at or above 95.
+- A one-digit fraction is tenths (`1,5` is `1,50`), so `parseMinor` pads with `padEnd`.
 - `.gitignore` ignores `/coverage/` only. `src/coverage/` is the adapter under test. A bare `coverage/` pattern hides it from git, and CI then misses those tests.
 - Node's lcov reporter does not create `coverage/`. `test:coverage` runs `mkdir -p coverage` first. A clean checkout fails with ENOENT otherwise.
 
 ## Suggested next work
 
-1. Generate the typed client and a signed-in shell against the vendored document.
-2. Add pages on top of this skeleton. The TSX coverage spike stayed on node:test.
+1. Finish i18n checks and the pre-login locale (P7 T3a).
+2. Login shell, theme, and language menu (P7 T3b). Parsers stay after the shell.
 
-*Last updated: 2026-12-06*
+*Last updated: 2026-12-07*

@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "i18next": "^27.2.11",
+    "openapi-fetch": "^0.17.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-i18next": "^18.0.3"
@@ -30,6 +31,7 @@
     "eslint-plugin-i18next": "^6.1.5",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.1",
+    "fast-check": "^4.11.0",
     "jsdom": "^31.0.1",
     "knip": "^6.53.0",
     "openapi-typescript": "^7.13.0",

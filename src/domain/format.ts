@@ -26,6 +26,151 @@ function splitMinor(amountMinor: number): { major: string; cents: string } {
   return { major, cents };
 }
 
+export type MoneyParse = { readonly ok: true; readonly minor: number } | { readonly ok: false };
+
+const EURO = "€";
+const MINUS = "-";
+const UNICODE_MINUS = "\u2212";
+const PT_GROUPS = [" ", "\u00a0", "\u202f"];
+
+function takeLeadingSign(text: string): { negative: boolean; rest: string } {
+  if (text.startsWith(MINUS) || text.startsWith(UNICODE_MINUS)) {
+    return { negative: true, rest: text.slice(1) };
+  }
+  return { negative: false, rest: text };
+}
+
+function stripEuro(text: string): string {
+  let rest = text.trim();
+  if (rest.startsWith(EURO)) {
+    rest = rest.slice(1).trim();
+  }
+  if (rest.endsWith(EURO)) {
+    rest = rest.slice(0, -1).trim();
+  }
+  return rest;
+}
+
+function prepare(raw: string): { negative: boolean; body: string } | null {
+  const first = takeLeadingSign(raw.trim());
+  const second = takeLeadingSign(stripEuro(first.rest));
+  if (first.negative && second.negative) {
+    return null;
+  }
+  const body = second.rest.trim();
+  if (body.includes(EURO) || body.includes(MINUS) || body.includes(UNICODE_MINUS)) {
+    return null;
+  }
+  return { negative: first.negative || second.negative, body };
+}
+
+function matchFrac(body: string, sep: string): { major: string; cents: string } | null {
+  const at = body.lastIndexOf(sep);
+  if (at < 0) {
+    return null;
+  }
+  const frac = body.slice(at + 1);
+  if (!/^\d{1,2}$/.test(frac)) {
+    return null;
+  }
+  return { major: body.slice(0, at), cents: frac.padEnd(2, "0") };
+}
+
+function splitDecimal(
+  body: string,
+  locale: Locale,
+): { major: string; cents: string; explicit: boolean } | null {
+  const own = locale === "pt-PT" ? "," : ".";
+  const other = locale === "pt-PT" ? "." : ",";
+  const ownHit = matchFrac(body, own);
+  if (ownHit !== null) {
+    return { ...ownHit, explicit: true };
+  }
+  if (body.includes(own)) {
+    return null;
+  }
+  const otherHit = matchFrac(body, other);
+  if (otherHit !== null) {
+    return { ...otherHit, explicit: true };
+  }
+  return { major: body, cents: "00", explicit: false };
+}
+
+function validMagnitude(digits: string): boolean {
+  return digits === "0" || /^[1-9]\d*$/.test(digits);
+}
+
+function plainDigits(major: string): string | null {
+  if (!/^\d+$/.test(major)) {
+    return null;
+  }
+  return validMagnitude(major) ? major : null;
+}
+
+function groupedDigits(parts: readonly string[]): string | null {
+  const head = parts[0];
+  if (head === undefined || !/^\d{1,3}$/.test(head)) {
+    return null;
+  }
+  for (const part of parts.slice(1)) {
+    if (!/^\d{3}$/.test(part)) {
+      return null;
+    }
+  }
+  const digits = parts.join("");
+  return validMagnitude(digits) ? digits : null;
+}
+
+function separator(present: readonly string[]): string | null {
+  const [first, second] = present;
+  if (first === undefined || second !== undefined) {
+    return null;
+  }
+  return first;
+}
+
+function ungroup(major: string, locale: Locale, explicit: boolean): string | null {
+  if (major === "") {
+    return explicit ? "0" : null;
+  }
+  const groups = locale === "pt-PT" ? PT_GROUPS : [","];
+  const sep = separator(groups.filter((item) => major.includes(item)));
+  if (sep === null) {
+    return plainDigits(major);
+  }
+  return groupedDigits(major.split(sep));
+}
+
+function joinMinor(majorDigits: string, cents: string, negative: boolean): number | null {
+  const combined = `${majorDigits}${cents}`.replace(/^0+/, "") || "0";
+  const value = Number(combined);
+  if (!Number.isSafeInteger(value)) {
+    return null;
+  }
+  return negative ? -value : value;
+}
+
+/** Parse a typed amount. A bad field is `ok: false`, not an exception. */
+export function parseMinor(raw: string, locale: Locale): MoneyParse {
+  const prepared = prepare(raw);
+  if (prepared === null) {
+    return { ok: false };
+  }
+  const parts = splitDecimal(prepared.body, locale);
+  if (parts === null) {
+    return { ok: false };
+  }
+  const digits = ungroup(parts.major, locale, parts.explicit);
+  if (digits === null) {
+    return { ok: false };
+  }
+  const minor = joinMinor(digits, parts.cents, prepared.negative);
+  if (minor === null) {
+    return { ok: false };
+  }
+  return { ok: true, minor };
+}
+
 /** Format an integer amount in minor units. No float carries the amount. */
 export function formatMinor(amountMinor: number, locale: Locale): string {
   const negative = amountMinor < 0;
