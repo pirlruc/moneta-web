@@ -41,3 +41,76 @@ milestones:
             guardrail_refs:
               - NODE-RUN-001
               - NODE-TEST-002
+      - id: MW-006
+        status: open
+        title: Portuguese and English
+        overview:
+          problem: >-
+            Household members may prefer different languages, and money
+            formats would otherwise stay Portuguese-only.
+          goal: >-
+            A client that parses and formats amounts in pt-PT and en, and
+            calls the engine with the vendored OpenAPI types.
+          decision: >-
+            In the context of a household whose members may prefer different
+            languages, facing UI text, money formats and category names that
+            would otherwise be Portuguese-only, we decided i18next resources
+            per namespace with typed keys, a per-user locale, locale-aware
+            string-math formatting and parsing, bilingual taxonomy labels
+            from the engine, and build-failing checks for literals and key
+            parity, to achieve a complete pt-PT and en interface that
+            switches instantly, accepting translation upkeep on every UI
+            change and an en label that may lag for user-created categories.
+        acceptance_criteria:
+          - parse(format(amount)) equals the amount in both locales
+          - A repeated cursor or a null cursor ends pagination
+          - Login is the only mutation that omits the CSRF header
+        guardrail_refs:
+          - APP-I18N-001
+          - APP-I18N-002
+          - NODE-TEST-006
+        tasks:
+          - id: MW-006-T1
+            status: open
+            title: Finish i18n checks and the pre-login locale
+            instructions:
+              files:
+                - scripts/check-i18n.mjs
+                - src/i18n/index.ts
+            verification:
+              - bash scripts/check-ci-local.sh
+            guardrail_refs:
+              - APP-I18N-001
+          - id: MW-006-T2
+            status: done
+            title: Parse money and call the typed API
+            instructions:
+              files:
+                - src/domain/format.ts
+                - src/api/client.ts
+                - src/api/pagination.ts
+            verification:
+              - bash scripts/check-ci-local.sh
+            guardrail_refs:
+              - NODE-TEST-006
+              - APP-PAGE-001
+          - id: MW-006-T3
+            status: open
+            title: Edit bilingual taxonomy labels
+            instructions:
+              files:
+                - src/pages/TaxonomyPage.tsx
+            verification:
+              - bash scripts/check-ci-local.sh
+            guardrail_refs:
+              - APP-I18N-001
+          - id: MW-006-T4
+            status: open
+            title: Smoke the English session
+            instructions:
+              files:
+                - tests/e2e
+            verification:
+              - bash scripts/check-ci-local.sh
+            guardrail_refs:
+              - APP-I18N-002
