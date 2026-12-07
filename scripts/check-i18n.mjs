@@ -1,39 +1,48 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-function keys(value, prefix) {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) {
-    return [prefix];
-  }
-  return Object.entries(value).flatMap(([key, child]) =>
-    keys(child, prefix === "" ? key : `${prefix}.${key}`),
-  );
-}
+import { errorCodesFromDocument, flattenNamespace, i18nProblems } from "../src/i18n/audit.ts";
 
-function load(dir) {
-  const found = new Map();
+function loadLocale(dir) {
+  const leaves = [];
   for (const name of readdirSync(dir)) {
     if (!name.endsWith(".json")) {
       continue;
     }
     const body = JSON.parse(readFileSync(join(dir, name), "utf8"));
-    for (const key of keys(body, "")) {
-      const leaf = key.split(".").reduce((current, part) => current[part], body);
-      if (typeof leaf !== "string" || leaf.trim() === "") {
-        process.stderr.write(`${dir}/${name} ${key} is empty\n`);
-        process.exit(1);
-      }
-      found.set(key, leaf);
+    const flat = flattenNamespace(name.slice(0, -".json".length), body);
+    if (typeof flat === "string") {
+      process.stderr.write(`${flat}\n`);
+      process.exit(1);
     }
+    leaves.push(...flat);
   }
-  return found;
+  return leaves;
 }
 
-const pt = load("src/i18n/pt-PT");
-const en = load("src/i18n/en");
-const left = [...pt.keys()].filter((key) => !en.has(key));
-const right = [...en.keys()].filter((key) => !pt.has(key));
-if (left.length > 0 || right.length > 0) {
-  process.stderr.write(`key mismatch pt-only=${left.join(",")} en-only=${right.join(",")}\n`);
+function corpusOf(dir) {
+  const parts = [];
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) {
+      if (name !== "generated") {
+        parts.push(corpusOf(path));
+      }
+    } else if (path.endsWith(".ts") || path.endsWith(".tsx")) {
+      parts.push(readFileSync(path, "utf8"));
+    }
+  }
+  return parts.join("\n");
+}
+
+const doc = JSON.parse(readFileSync("vendor/moneta/openapi.json", "utf8"));
+const problems = i18nProblems({
+  pt: loadLocale("src/i18n/pt-PT"),
+  en: loadLocale("src/i18n/en"),
+  corpus: corpusOf("src"),
+  errorCodes: errorCodesFromDocument(doc),
+});
+if (problems.length > 0) {
+  process.stderr.write(`${problems.join("\n")}\n`);
   process.exit(1);
 }

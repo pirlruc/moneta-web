@@ -1,0 +1,21 @@
+{
+  "body_too_large": "O pedido é demasiado grande.",
+  "conflict": "Esse valor já está a ser usado.",
+  "csrf_mismatch": "O token CSRF não coincide.",
+  "csrf_required": "O cabeçalho CSRF é obrigatório.",
+  "database_unavailable": "A base de dados não está disponível.",
+  "disabled": "Esta conta está desativada.",
+  "invalid_body": "O pedido é inválido.",
+  "invalid_credentials": "O nome de utilizador ou a palavra-passe está errado.",
+  "invalid_cursor": "O cursor é inválido.",
+  "locked": "Esta conta está temporariamente bloqueada.",
+  "merge_self": "Uma subcategoria não pode ser fundida consigo própria.",
+  "migrations_pending": "As migrações não estão atualizadas.",
+  "not_found": "Não encontrado.",
+  "password_is_username": "A palavra-passe não pode ser igual ao nome de utilizador.",
+  "rate_limited": "Demasiadas tentativas de início de sessão.",
+  "same_category": "A fusão tem de ficar na mesma categoria.",
+  "share_sum": "As partes de uma data têm de somar 100%.",
+  "unauthenticated": "Inicie sessão.",
+  "unknown": "Ocorreu um erro."
+}

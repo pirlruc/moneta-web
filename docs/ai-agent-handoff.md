@@ -15,6 +15,7 @@
 | --- | --- |
 | P0 T4 | On `main`. Vite, i18n, money format, OpenAPI vendor pin. TSX branches map in lcov, so node:test stays. |
 | P7 T2 | Typed client, pagination cap, `parseMinor`, and `MoneyInput`. fast-check round-trips both locales. |
+| P7 T3a | Catalog checks, namespaces, and the pre-login locale. |
 
 ## Commands
 
@@ -37,10 +38,11 @@ Host Node older than 24 runs that script in `node:24-bookworm`. CI calls nodedev
 - A one-digit fraction is tenths (`1,5` is `1,50`), so `parseMinor` pads with `padEnd`.
 - `.gitignore` ignores `/coverage/` only. `src/coverage/` is the adapter under test. A bare `coverage/` pattern hides it from git, and CI then misses those tests.
 - Node's lcov reporter does not create `coverage/`. `test:coverage` runs `mkdir -p coverage` first. A clean checkout fails with ENOENT otherwise.
+- `scripts/check-i18n.mjs` ignores the JSON catalogs when it looks for unused keys. Common keys are quoted paths (`"app.title"`). Other namespaces are quoted as `errors:code`. The vendored OpenAPI document has no error-code enum, so that gate matches an empty set until the engine publishes one.
+- Before login, `localStorage` key `moneta.locale` stores `pt-PT` or `en`. Anything else falls through to `navigator.languages`. After login the server locale wins.
 
 ## Suggested next work
 
-1. Finish i18n checks and the pre-login locale (P7 T3a).
-2. Login shell, theme, and language menu (P7 T3b). Parsers stay after the shell.
+1. Login shell, theme, and language menu (P7 T3b). Parsers stay after the shell.
 
 *Last updated: 2026-12-07*
