@@ -16,6 +16,7 @@
 | P0 T4 | On `main`. Vite, i18n, money format, OpenAPI vendor pin. TSX branches map in lcov, so node:test stays. |
 | P7 T2 | Typed client, pagination cap, `parseMinor`, and `MoneyInput`. fast-check round-trips both locales. |
 | P7 T3a | Catalog checks, namespaces, and the pre-login locale. |
+| P7 T3b | Login form, shell, theme, language menu, and command palette. Page bodies are titles only. |
 
 ## Commands
 
@@ -39,10 +40,14 @@ Host Node older than 24 runs that script in `node:24-bookworm`. CI calls nodedev
 - `.gitignore` ignores `/coverage/` only. `src/coverage/` is the adapter under test. A bare `coverage/` pattern hides it from git, and CI then misses those tests.
 - Node's lcov reporter does not create `coverage/`. `test:coverage` runs `mkdir -p coverage` first. A clean checkout fails with ENOENT otherwise.
 - `scripts/check-i18n.mjs` ignores the JSON catalogs when it looks for unused keys. Common keys are quoted paths (`"app.title"`). Other namespaces are quoted as `errors:code`. The vendored OpenAPI document has no error-code enum, so that gate matches an empty set until the engine publishes one.
-- Before login, `localStorage` key `moneta.locale` stores `pt-PT` or `en`. Anything else falls through to `navigator.languages`. After login the server locale wins.
+- Before login, `localStorage` key `moneta.locale` stores `pt-PT` or `en`. Anything else falls through to `navigator.languages`. After login the server locale wins, via `PATCH /api/v1/auth/me`.
+- `moneta.theme` stores `light` or `dark`. Anything else follows `prefers-color-scheme`. Tokens live in `src/styles/tokens.css`.
+- Routes are `history.pushState` paths (`/login`, `/dashboard`, …). Do not add a second router beside `src/app/location.ts`. react-router arrives with the page set.
+- A failed login is HTTP 401, and the client reports every 401 through `onUnauthorized`. The form still shows `errors.invalid_credentials` because that callback only changes the path.
+- Tests install `localStorage` from the jsdom window. Node 22 does not provide that global, and assigning it with `Object.assign` fails where the property is getter-only.
 
 ## Suggested next work
 
-1. Login shell, theme, and language menu (P7 T3b). Parsers stay after the shell.
+1. Import wizard (P7 T4). Parsers on the engine can start now that the login shell exists. Do not register an imported line without confirmation.
 
 *Last updated: 2026-12-07*

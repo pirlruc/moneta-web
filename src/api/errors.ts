@@ -4,7 +4,8 @@ export interface ApiError {
   readonly code: string;
 }
 
-function problemCode(value: unknown): string {
+/** Stable problem `code`, or `unknown` when the body has none. */
+export function problemCode(value: unknown): string {
   if (typeof value !== "object" || value === null || !("code" in value)) {
     return "unknown";
   }

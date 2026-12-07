@@ -1,6 +1,43 @@
 {
   "app": {
-    "title": "Ledger",
-    "ready": "Ready"
+    "title": "Ledger"
+  },
+  "login": {
+    "username": "Username",
+    "password": "Password",
+    "submit": "Sign in",
+    "language": "Language"
+  },
+  "locale": {
+    "pt": "Portuguese",
+    "en": "English"
+  },
+  "theme": {
+    "light": "Light theme",
+    "dark": "Dark theme"
+  },
+  "shell": {
+    "sign_out": "Sign out"
+  },
+  "command": {
+    "placeholder": "Search",
+    "find": "Find transactions"
+  },
+  "page": {
+    "unknown": "Page"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "transactions": "Transactions",
+    "import": "Import",
+    "review": "Review",
+    "joint": "Joint",
+    "personal": "Personal",
+    "reports": "Reports",
+    "cashback": "Cashback",
+    "cash": "Cash",
+    "rules": "Rules",
+    "categories": "Categories",
+    "settings": "Settings"
   }
 }
