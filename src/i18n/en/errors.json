@@ -1,0 +1,21 @@
+{
+  "body_too_large": "The request is too large.",
+  "conflict": "That value is already in use.",
+  "csrf_mismatch": "The CSRF token does not match.",
+  "csrf_required": "The CSRF header is required.",
+  "database_unavailable": "The database is unavailable.",
+  "disabled": "This account is disabled.",
+  "invalid_body": "The request is invalid.",
+  "invalid_credentials": "The username or password is wrong.",
+  "invalid_cursor": "The cursor is invalid.",
+  "locked": "This account is temporarily locked.",
+  "merge_self": "A subcategory cannot be merged into itself.",
+  "migrations_pending": "Migrations are not at head.",
+  "not_found": "Not found.",
+  "password_is_username": "The password must not match the username.",
+  "rate_limited": "Too many sign-in attempts.",
+  "same_category": "The merge must stay in one category.",
+  "share_sum": "Shares for one date must add up to 100%.",
+  "unauthenticated": "Sign in.",
+  "unknown": "Something went wrong."
+}

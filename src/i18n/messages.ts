@@ -1,0 +1,35 @@
+import type { i18n } from "i18next";
+
+const ERROR_KEYS = {
+  body_too_large: "errors:body_too_large",
+  conflict: "errors:conflict",
+  csrf_mismatch: "errors:csrf_mismatch",
+  csrf_required: "errors:csrf_required",
+  database_unavailable: "errors:database_unavailable",
+  disabled: "errors:disabled",
+  invalid_body: "errors:invalid_body",
+  invalid_credentials: "errors:invalid_credentials",
+  invalid_cursor: "errors:invalid_cursor",
+  locked: "errors:locked",
+  merge_self: "errors:merge_self",
+  migrations_pending: "errors:migrations_pending",
+  not_found: "errors:not_found",
+  password_is_username: "errors:password_is_username",
+  rate_limited: "errors:rate_limited",
+  same_category: "errors:same_category",
+  share_sum: "errors:share_sum",
+  unauthenticated: "errors:unauthenticated",
+  unknown: "errors:unknown",
+} as const;
+
+type ErrorKey = (typeof ERROR_KEYS)[keyof typeof ERROR_KEYS];
+
+function isErrorCode(code: string): code is keyof typeof ERROR_KEYS {
+  return Object.hasOwn(ERROR_KEYS, code);
+}
+
+/** Map a problem `code` onto the `errors` namespace. */
+export function errorText(instance: i18n, code: string): string {
+  const key: ErrorKey = isErrorCode(code) ? ERROR_KEYS[code] : ERROR_KEYS.unknown;
+  return instance.t(key);
+}

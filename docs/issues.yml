@@ -71,7 +71,7 @@ milestones:
           - NODE-TEST-006
         tasks:
           - id: MW-006-T1
-            status: open
+            status: done
             title: Finish i18n checks and the pre-login locale
             instructions:
               files:
