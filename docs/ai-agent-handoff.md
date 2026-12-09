@@ -17,7 +17,7 @@
 | P7 T2 | Typed client, pagination cap, `parseMinor`, and `MoneyInput`. fast-check round-trips both locales. |
 | P7 T3a | Catalog checks, namespaces, and the pre-login locale. |
 | P7 T3b | Login form, shell, theme, language menu, and command palette. Page bodies are titles only. |
-| P7 T4 | Upload wizard on `/import`. A CSV with no saved profile collects a mapping and stores it. The upload is still the account file, so the mapping does not change the parser. History is `/import/history`. Review is a link. Nothing is registered here. |
+| P7 T4 | On `main` as `3e2144b` (PR #6). Upload wizard on `/import`. A CSV with no saved profile collects a mapping and stores it. The upload is still the account file, so the mapping does not change the parser. History is `/import/history`. Review is a link. Nothing is registered here. |
 
 ## Commands
 
@@ -53,4 +53,4 @@ Host Node older than 24 runs that script in `node:24-bookworm`. CI calls nodedev
 
 1. Transactions, the drawer, and the split editor (P7 T5). Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-09 (import wizard)*
+*Last updated: 2026-12-09 (import wizard, `3e2144b`)*
