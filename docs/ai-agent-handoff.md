@@ -18,7 +18,7 @@
 | P7 T3a | Catalog checks, namespaces, and the pre-login locale. |
 | P7 T3b | Login form, shell, theme, language menu, and command palette. Page bodies are titles only. |
 | P7 T4 | On `main` as `3e2144b` (PR #6). Upload wizard on `/import`. A CSV with no saved profile collects a mapping and stores it. The upload is still the account file, so the mapping does not change the parser. History is `/import/history`. Review is a link. Nothing is registered here. |
-| P7 T5 | Registered lines on `/transactions`. The drawer edits the split: equal shares, percents, add, remove, and a remainder that must be zero before save. A scope change asks for confirmation and sends the attestation. A part that already has a subcategory cannot be replaced, because the engine has no subcategory list. The detail has no beneficiary, so a save sends none. Tags are names. The list filter is the `q` query only. Explain, templates, bulk edit, and link editing are not on this page. |
+| P7 T5 | On `main` as `d24b23b` (PR #8). Registered lines on `/transactions`. The drawer edits the split: equal shares, percents, add, remove, and a remainder that must be zero before save. A scope change asks for confirmation and sends the attestation. A part that already has a subcategory cannot be replaced, because the engine has no subcategory list. The detail has no beneficiary, so a save sends none. Tags are names. The list filter is the `q` query only. Explain, templates, bulk edit, and link editing are not on this page. |
 
 ## Commands
 
@@ -56,4 +56,4 @@ Host Node older than 24 runs that script in `node:24-bookworm`. CI calls nodedev
 
 1. Confirmation inbox, Rever (P7 T6). Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-09 (transactions)*
+*Last updated: 2026-12-09 (transactions, `d24b23b`)*
