@@ -17,5 +17,10 @@
   "same_category": "The merge must stay in one category.",
   "share_sum": "Shares for one date must add up to 100%.",
   "unauthenticated": "Sign in.",
-  "unknown": "Something went wrong."
+  "unknown": "Something went wrong.",
+  "allocation_sum_mismatch": "The parts do not add up to the line.",
+  "attestation_mismatch": "The scope summary does not match.",
+  "empty": "A line needs a part.",
+  "scope_required": "A scope is required.",
+  "sign": "A part has the wrong sign."
 }

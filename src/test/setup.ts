@@ -15,6 +15,7 @@ install("navigator", view.navigator);
 install("localStorage", view.localStorage);
 install("HTMLElement", view.HTMLElement);
 install("HTMLInputElement", view.HTMLInputElement);
+install("HTMLFormElement", view.HTMLFormElement);
 install("HTMLSelectElement", view.HTMLSelectElement);
 install("HTMLButtonElement", view.HTMLButtonElement);
 install("HTMLAnchorElement", view.HTMLAnchorElement);

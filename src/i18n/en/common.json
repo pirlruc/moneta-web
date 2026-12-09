@@ -69,5 +69,29 @@
     "empty": "No imports",
     "too_large": "The file is too large.",
     "kind": "This file type is not accepted."
+  },
+  "txn": {
+    "loading": "Loading",
+    "empty": "No registered transactions.",
+    "retry": "Try again",
+    "search": "Search",
+    "date": "Value date",
+    "account": "Account",
+    "merchant": "Merchant",
+    "amount": "Amount",
+    "open": "Open",
+    "back": "Back",
+    "remainder": "Remaining: {{amount}}",
+    "save": "Save",
+    "equal": "Split equally",
+    "percent": "Split by %",
+    "apply_percent": "Apply percents",
+    "add": "Line",
+    "remove": "Remove",
+    "confirm_scope": "Confirm scope",
+    "hold": "A part has a subcategory, so this split cannot be replaced.",
+    "sign": "A part has the wrong sign.",
+    "catalog": "A code or a tag is missing.",
+    "none": "None"
   }
 }

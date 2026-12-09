@@ -19,6 +19,7 @@ void test("commands match translated labels and a transaction search", () => {
 void test("a page title follows the path, including a nested import route", () => {
   assert.equal(pageLabel("/import"), "nav.import");
   assert.equal(pageLabel("/import/history"), "nav.import");
+  assert.equal(pageLabel("/transactions?q=a"), "nav.transactions");
   assert.equal(pageLabel("/missing"), "page.unknown");
 });
 

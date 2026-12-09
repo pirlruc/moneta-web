@@ -18,6 +18,7 @@
 | P7 T3a | Catalog checks, namespaces, and the pre-login locale. |
 | P7 T3b | Login form, shell, theme, language menu, and command palette. Page bodies are titles only. |
 | P7 T4 | On `main` as `3e2144b` (PR #6). Upload wizard on `/import`. A CSV with no saved profile collects a mapping and stores it. The upload is still the account file, so the mapping does not change the parser. History is `/import/history`. Review is a link. Nothing is registered here. |
+| P7 T5 | Registered lines on `/transactions`. The drawer edits the split: equal shares, percents, add, remove, and a remainder that must be zero before save. A scope change asks for confirmation and sends the attestation. A part that already has a subcategory cannot be replaced, because the engine has no subcategory list. The detail has no beneficiary, so a save sends none. Tags are names. The list filter is the `q` query only. Explain, templates, bulk edit, and link editing are not on this page. |
 
 ## Commands
 
@@ -48,9 +49,11 @@ Host Node older than 24 runs that script in `node:24-bookworm`. CI calls nodedev
 - Tests install `localStorage` from the jsdom window. Node 22 does not provide that global, and assigning it with `Object.assign` fails where the property is getter-only. Node 22 also counts import lines as uncovered and can report under 95 while Node 24 passes. Use the Node 24 script as the gate.
 - Import list and detail JSON is an empty object in the engine document, so the generated client types those bodies as unknown. The upload body is `never` because the engine reads raw multipart. The wizard posts with `fetch` and the CSRF header. A saved profile is options only.
 - The history and staged summary show pending, skipped, and possible duplicates. The engine does not return a balance check or confidence bands, so the wizard does not invent them. Revert asks twice. A refusal stays on the page as an errors-catalog notice.
+- Allocation replace wants a subcategory code, and there is no list of subcategories. A part that has a subcategory id is left unchanged. Saving `subcategory_code: null` would clear it. The detail also omits `beneficiary_id`, so a save sends null. Tag ids on the detail are resolved through `GET /api/v1/tags` by name. An unknown tag blocks the save.
+- Playwright is not in this repo. The list and the split editor are covered by component tests and fast-check. The page does not register an imported line.
 
 ## Suggested next work
 
-1. Transactions, the drawer, and the split editor (P7 T5). Do not register an imported line without confirmation.
+1. Confirmation inbox, Rever (P7 T6). Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-09 (import wizard, `3e2144b`)*
+*Last updated: 2026-12-09 (transactions)*

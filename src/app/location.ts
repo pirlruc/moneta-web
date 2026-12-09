@@ -5,10 +5,11 @@ const listeners = new Set<Listener>();
 /** Path the shell shows. `/` is the login route. */
 export function currentPath(): string {
   const path = window.location.pathname;
-  if (path === "/" || path.length === 0) {
-    return "/login";
+  const base = path === "/" || path.length === 0 ? "/login" : path;
+  if (base === "/login" || window.location.search.length === 0) {
+    return base;
   }
-  return path;
+  return `${base}${window.location.search}`;
 }
 
 /** Follow a language-neutral route without reloading. */

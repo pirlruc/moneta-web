@@ -17,5 +17,10 @@
   "same_category": "A fusão tem de ficar na mesma categoria.",
   "share_sum": "As partes de uma data têm de somar 100%.",
   "unauthenticated": "Inicie sessão.",
-  "unknown": "Ocorreu um erro."
+  "unknown": "Ocorreu um erro.",
+  "allocation_sum_mismatch": "As partes não somam o movimento.",
+  "attestation_mismatch": "O resumo do âmbito não coincide.",
+  "empty": "Um movimento precisa de uma parte.",
+  "scope_required": "Falta o âmbito.",
+  "sign": "Uma parte tem o sinal errado."
 }

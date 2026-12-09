@@ -20,6 +20,11 @@ const ERROR_KEYS = {
   share_sum: "errors:share_sum",
   unauthenticated: "errors:unauthenticated",
   unknown: "errors:unknown",
+  allocation_sum_mismatch: "errors:allocation_sum_mismatch",
+  attestation_mismatch: "errors:attestation_mismatch",
+  empty: "errors:empty",
+  scope_required: "errors:scope_required",
+  sign: "errors:sign",
 } as const;
 
 type ErrorKey = (typeof ERROR_KEYS)[keyof typeof ERROR_KEYS];

@@ -18,11 +18,12 @@ export type PageKey = (typeof PAGES)[number]["labelKey"];
 
 /** The nav label for a path, including a nested import route. */
 export function pageLabel(path: string): PageKey | "page.unknown" {
-  const exact = PAGES.find((page) => page.href === path);
+  const bare = path.split("?")[0] ?? path;
+  const exact = PAGES.find((page) => page.href === bare);
   if (exact !== undefined) {
     return exact.labelKey;
   }
-  const nested = PAGES.find((page) => path.startsWith(`${page.href}/`));
+  const nested = PAGES.find((page) => bare.startsWith(`${page.href}/`));
   if (nested !== undefined) {
     return nested.labelKey;
   }
