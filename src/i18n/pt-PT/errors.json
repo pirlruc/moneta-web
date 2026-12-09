@@ -22,5 +22,7 @@
   "attestation_mismatch": "O resumo do âmbito não coincide.",
   "empty": "Um movimento precisa de uma parte.",
   "scope_required": "Falta o âmbito.",
-  "sign": "Uma parte tem o sinal errado."
+  "sign": "Uma parte tem o sinal errado.",
+  "proposal_changed": "A proposta mudou.",
+  "group_incomplete": "Um grupo tem de ser confirmado em conjunto."
 }

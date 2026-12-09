@@ -64,4 +64,15 @@ void test("the import path renders the wizard under the shell title", async () =
   });
   assert.equal(textByTestId(ledger.host, "txn-empty"), instance.t("txn.empty"));
   ledger.unmount();
+  const review = await renderWithLocale(
+    createElement(App, { instance, api, user, path: "/review", theme: "light" }),
+    "pt-PT",
+  );
+  await act(async () => {
+    for (let step = 0; step < 8; step += 1) {
+      await Promise.resolve();
+    }
+  });
+  assert.equal(textByTestId(review.host, "review-empty"), instance.t("review.empty"));
+  review.unmount();
 });

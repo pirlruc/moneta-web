@@ -93,5 +93,22 @@
     "sign": "Uma parte tem o sinal errado.",
     "catalog": "Falta um código ou uma etiqueta.",
     "none": "Nenhum"
+  },
+  "review": {
+    "loading": "A carregar",
+    "empty": "Nada por confirmar.",
+    "retry": "Tentar de novo",
+    "place": "{{index}} de {{total}}",
+    "default_scope": "Predefinido da conta",
+    "duplicate": "Possível duplicado",
+    "changed": "A proposta mudou.",
+    "hold": "Falta o âmbito ou as partes não somam.",
+    "none": "Nenhum",
+    "previous": "Anterior",
+    "next": "Seguinte",
+    "skip_duplicate": "Duplicado",
+    "skip_not_ours": "Não é nosso",
+    "confirm_split": "Confirmar divisão",
+    "confirm_as": "Confirmar como {{scope}}"
   }
 }
