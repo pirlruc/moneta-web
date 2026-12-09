@@ -14,16 +14,18 @@ export function MoneyInput({
   locale,
   text,
   onText,
+  testId = "money-input",
 }: {
   readonly locale: Locale;
   readonly text: string;
   readonly onText: (value: string) => void;
+  readonly testId?: string;
 }) {
   const parsed = parseMinor(text, locale);
   const invalid = text.trim() !== "" && !parsed.ok;
   return (
     <input
-      data-testid="money-input"
+      data-testid={testId}
       type="text"
       value={text}
       aria-invalid={invalid}

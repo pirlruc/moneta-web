@@ -16,4 +16,8 @@ void test("navigation updates the path without a reload", () => {
   go("/login");
   assert.equal(seen, 1);
   assert.equal(currentPath(), "/login");
+  go("/transactions?q=cafe");
+  assert.equal(currentPath(), "/transactions?q=cafe");
+  go("/login?next=/transactions");
+  assert.equal(currentPath(), "/login");
 });

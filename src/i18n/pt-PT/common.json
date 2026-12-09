@@ -69,5 +69,29 @@
     "empty": "Sem importações",
     "too_large": "O ficheiro é demasiado grande.",
     "kind": "Este tipo de ficheiro não é aceite."
+  },
+  "txn": {
+    "loading": "A carregar",
+    "empty": "Sem movimentos registados.",
+    "retry": "Tentar de novo",
+    "search": "Procurar",
+    "date": "Data valor",
+    "account": "Conta",
+    "merchant": "Comerciante",
+    "amount": "Montante",
+    "open": "Abrir",
+    "back": "Voltar",
+    "remainder": "Restante: {{amount}}",
+    "save": "Guardar",
+    "equal": "Dividir igualmente",
+    "percent": "Dividir por %",
+    "apply_percent": "Aplicar percentagens",
+    "add": "Linha",
+    "remove": "Remover",
+    "confirm_scope": "Confirmar âmbito",
+    "hold": "Uma parte tem uma subcategoria, por isso a divisão não pode ser substituída.",
+    "sign": "Uma parte tem o sinal errado.",
+    "catalog": "Falta um código ou uma etiqueta.",
+    "none": "Nenhum"
   }
 }

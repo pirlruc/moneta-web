@@ -4,14 +4,17 @@ import type { Client } from "openapi-fetch";
 import { I18nextProvider } from "react-i18next";
 
 import { importActions } from "../api/imports.ts";
+import { ledgerActions } from "../api/ledger.ts";
 import { createActions } from "./actions.ts";
 import { shellDeps } from "./deps.ts";
 import { initialScreen, type Screen } from "./screen.ts";
 import type { paths } from "../generated/schema.ts";
 import { isImportPath } from "../domain/importWizard.ts";
+import { isTxnPath } from "../domain/txnPath.ts";
 import type { SessionUser } from "../domain/session.ts";
 import type { Theme } from "../domain/theme.ts";
 import { ImportScreen } from "../ui/ImportScreen.tsx";
+import { TxnScreen } from "../ui/TxnScreen.tsx";
 import { LoginForm } from "../ui/LoginForm.tsx";
 import { Shell } from "../ui/Shell.tsx";
 
@@ -42,6 +45,7 @@ export function App({
 }) {
   const shell = useShell(instance, api, initialScreen(user, path), theme);
   const importing = useMemo(() => importActions(api), [api]);
+  const ledger = useMemo(() => ledgerActions(api), [api]);
   return (
     <I18nextProvider i18n={instance}>
       {shell.current.kind === "login" ? (
@@ -65,6 +69,13 @@ export function App({
             <ImportScreen
               path={shell.current.path}
               actions={importing}
+              onNavigate={shell.actions.navigate}
+            />
+          ) : null}
+          {isTxnPath(shell.current.path) ? (
+            <TxnScreen
+              path={shell.current.path}
+              actions={ledger}
               onNavigate={shell.actions.navigate}
             />
           ) : null}
