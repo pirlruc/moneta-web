@@ -25,6 +25,8 @@ const ERROR_KEYS = {
   empty: "errors:empty",
   scope_required: "errors:scope_required",
   sign: "errors:sign",
+  proposal_changed: "errors:proposal_changed",
+  group_incomplete: "errors:group_incomplete",
 } as const;
 
 type ErrorKey = (typeof ERROR_KEYS)[keyof typeof ERROR_KEYS];

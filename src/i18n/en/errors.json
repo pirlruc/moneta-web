@@ -22,5 +22,7 @@
   "attestation_mismatch": "The scope summary does not match.",
   "empty": "A line needs a part.",
   "scope_required": "A scope is required.",
-  "sign": "A part has the wrong sign."
+  "sign": "A part has the wrong sign.",
+  "proposal_changed": "The proposal changed.",
+  "group_incomplete": "A confirmation group has to be confirmed together."
 }

@@ -93,5 +93,22 @@
     "sign": "A part has the wrong sign.",
     "catalog": "A code or a tag is missing.",
     "none": "None"
+  },
+  "review": {
+    "loading": "Loading",
+    "empty": "Nothing is waiting for confirmation.",
+    "retry": "Try again",
+    "place": "{{index}} of {{total}}",
+    "default_scope": "Account default",
+    "duplicate": "Possible duplicate",
+    "changed": "The proposal changed.",
+    "hold": "A scope is missing or the parts do not add up.",
+    "none": "None",
+    "previous": "Previous",
+    "next": "Next",
+    "skip_duplicate": "Duplicate",
+    "skip_not_ours": "Not ours",
+    "confirm_split": "Confirm the split",
+    "confirm_as": "Confirm as {{scope}}"
   }
 }

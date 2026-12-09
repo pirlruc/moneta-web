@@ -20,4 +20,5 @@ install("HTMLSelectElement", view.HTMLSelectElement);
 install("HTMLButtonElement", view.HTMLButtonElement);
 install("HTMLAnchorElement", view.HTMLAnchorElement);
 install("Event", view.Event);
+install("KeyboardEvent", view.KeyboardEvent);
 install("Node", view.Node);
