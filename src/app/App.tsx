@@ -1,14 +1,17 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { i18n } from "i18next";
 import type { Client } from "openapi-fetch";
 import { I18nextProvider } from "react-i18next";
 
+import { importActions } from "../api/imports.ts";
 import { createActions } from "./actions.ts";
 import { shellDeps } from "./deps.ts";
 import { initialScreen, type Screen } from "./screen.ts";
 import type { paths } from "../generated/schema.ts";
+import { isImportPath } from "../domain/importWizard.ts";
 import type { SessionUser } from "../domain/session.ts";
 import type { Theme } from "../domain/theme.ts";
+import { ImportScreen } from "../ui/ImportScreen.tsx";
 import { LoginForm } from "../ui/LoginForm.tsx";
 import { Shell } from "../ui/Shell.tsx";
 
@@ -23,7 +26,7 @@ function useShell(instance: i18n, api: Client<paths>, screen: Screen, theme: The
   return { current, scheme, actions };
 }
 
-/** Login, or the signed-in shell. Pages beyond the title come later. */
+/** Login, or the signed-in shell. Import is the first page under the title. */
 export function App({
   instance,
   api,
@@ -38,6 +41,7 @@ export function App({
   readonly theme: Theme;
 }) {
   const shell = useShell(instance, api, initialScreen(user, path), theme);
+  const importing = useMemo(() => importActions(api), [api]);
   return (
     <I18nextProvider i18n={instance}>
       {shell.current.kind === "login" ? (
@@ -56,7 +60,15 @@ export function App({
           onLocale={shell.actions.chooseLocale}
           onPalette={shell.actions.togglePalette}
           onSignOut={shell.actions.signOut}
-        />
+        >
+          {isImportPath(shell.current.path) ? (
+            <ImportScreen
+              path={shell.current.path}
+              actions={importing}
+              onNavigate={shell.actions.navigate}
+            />
+          ) : null}
+        </Shell>
       )}
     </I18nextProvider>
   );

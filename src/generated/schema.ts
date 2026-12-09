@@ -649,6 +649,1433 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Imports
+         * @description List uploads, newest first.
+         *
+         *     Returns:
+         *         One page, or a problem response.
+         */
+        get: operations["list_imports_api_v1_imports_get"];
+        put?: never;
+        /**
+         * Upload
+         * @description Stage one file. The ledger is unchanged.
+         *
+         *     Returns:
+         *         The batch counts, or a problem response.
+         */
+        post: operations["upload_api_v1_imports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/{batch_id}:revert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revert
+         * @description Discard the inbox rows and this batch's registered lines.
+         *
+         *     Returns:
+         *         The reverted batch, or a refusal.
+         */
+        post: operations["revert_api_v1_imports__batch_id__revert_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/{batch_id}:reclassify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reclassify
+         * @description Recompute pending proposals the person has not edited.
+         *
+         *     Returns:
+         *         How many rows changed, or a missing batch.
+         */
+        post: operations["reclassify_api_v1_imports__batch_id__reclassify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/{batch_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Import
+         * @description Read one upload.
+         *
+         *     Returns:
+         *         The batch, or a missing response.
+         */
+        get: operations["read_import_api_v1_imports__batch_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staging/rows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Inbox
+         * @description List inbox rows. A confirmation group is returned together.
+         *
+         *     Returns:
+         *         One page, or a problem response.
+         */
+        get: operations["list_inbox_api_v1_staging_rows_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staging/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Inbox Summary
+         * @description Count pending rows by batch, scope, and month.
+         *
+         *     Returns:
+         *         The summary, or a problem response.
+         */
+        get: operations["inbox_summary_api_v1_staging_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staging/rows/{row_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Patch Row
+         * @description Replace a proposal before it is confirmed.
+         *
+         *     Returns:
+         *         The row, or a problem response.
+         */
+        patch: operations["patch_row_api_v1_staging_rows__row_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/staging/rows/{row_id}:confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Row
+         * @description Register one row, or its confirmation group, in the ledger.
+         *
+         *     Returns:
+         *         The transaction ids, or a refusal.
+         */
+        post: operations["confirm_row_api_v1_staging_rows__row_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staging:confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Page
+         * @description Register a page of rows when the attestation matches.
+         *
+         *     Returns:
+         *         The transaction ids, or a refusal.
+         */
+        post: operations["confirm_page_api_v1_staging_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staging/rows:skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Skip
+         * @description Set rows aside without registering them.
+         *
+         *     Returns:
+         *         The count, or a problem response.
+         */
+        post: operations["skip_api_v1_staging_rows_skip_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staging/rows/{row_id}:reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reopen
+         * @description Return a skipped row to pending.
+         *
+         *     Returns:
+         *         The row, or a problem response.
+         */
+        post: operations["reopen_api_v1_staging_rows__row_id__reopen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Transactions
+         * @description List registered lines.
+         *
+         *     Returns:
+         *         One page, or a problem response.
+         */
+        get: operations["list_transactions_api_v1_transactions_get"];
+        put?: never;
+        /**
+         * Post Manual
+         * @description Register a cash line. The form is the confirmation.
+         *
+         *     Returns:
+         *         The line, or a problem response.
+         */
+        post: operations["post_manual_api_v1_transactions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transactions/{txn_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Transaction
+         * @description Read one registered line.
+         *
+         *     Returns:
+         *         The line, or a problem response.
+         */
+        get: operations["read_transaction_api_v1_transactions__txn_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Patch Notes
+         * @description Replace the note. Source fields stay as confirmed.
+         *
+         *     Returns:
+         *         The line, or a problem response.
+         */
+        patch: operations["patch_notes_api_v1_transactions__txn_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/transactions/{txn_id}/allocations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Allocations
+         * @description Replace the parts. Their sum must equal the line.
+         *
+         *     Returns:
+         *         The line, or a problem response.
+         */
+        put: operations["put_allocations_api_v1_transactions__txn_id__allocations_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transactions:bulk-update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Bulk
+         * @description Set labels on every part of each selected line.
+         *
+         *     Returns:
+         *         The count, or a problem response.
+         */
+        post: operations["post_bulk_api_v1_transactions_bulk_update_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transactions/{txn_id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Link
+         * @description Link this line to another registered line.
+         *
+         *     Returns:
+         *         The link, or a problem response.
+         */
+        post: operations["post_link_api_v1_transactions__txn_id__links_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transactions/{txn_id}/links/{link_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Link
+         * @description Remove a link that touches this line.
+         *
+         *     Returns:
+         *         An empty success, or a problem response.
+         */
+        delete: operations["delete_link_api_v1_transactions__txn_id__links__link_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/split-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Templates
+         * @description List saved splits.
+         *
+         *     Returns:
+         *         One page, or a problem response.
+         */
+        get: operations["list_templates_api_v1_split_templates_get"];
+        put?: never;
+        /**
+         * Post Template
+         * @description Save a split. It does not register a line.
+         *
+         *     Returns:
+         *         The template, or a problem response.
+         */
+        post: operations["post_template_api_v1_split_templates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/split-templates:preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Preview
+         * @description Apply a template to one amount. Nothing is registered.
+         *
+         *     Returns:
+         *         The proposed parts, or a problem response.
+         */
+        post: operations["post_preview_api_v1_split_templates_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/split-templates/{template_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Template
+         * @description Remove a saved split. A rule that names it can be disabled instead.
+         *
+         *     Returns:
+         *         An empty success, or a problem response.
+         */
+        delete: operations["remove_template_api_v1_split_templates__template_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Patch Template
+         * @description Rename a template or replace its parts.
+         *
+         *     Returns:
+         *         The template, or a problem response.
+         */
+        patch: operations["patch_template_api_v1_split_templates__template_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Rules
+         * @description List rules. The ETag is the ruleset version.
+         *
+         *     Returns:
+         *         One page, or a problem response.
+         */
+        get: operations["list_rules_api_v1_rules_get"];
+        put?: never;
+        /**
+         * Post Rule
+         * @description Save a rule. It does not register a line.
+         *
+         *     Returns:
+         *         The rule, or a problem response.
+         */
+        post: operations["post_rule_api_v1_rules_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Rule
+         * @description Read one rule.
+         *
+         *     Returns:
+         *         The rule, or a problem response.
+         */
+        get: operations["read_rule_api_v1_rules__rule_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Patch Rule
+         * @description Edit a rule when If-Match is its current version.
+         *
+         *     Returns:
+         *         The rule, or a problem response.
+         */
+        patch: operations["patch_rule_api_v1_rules__rule_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/rules/{rule_id}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Revisions
+         * @description Read the history of one rule.
+         *
+         *     Returns:
+         *         The revisions, or a problem response.
+         */
+        get: operations["read_revisions_api_v1_rules__rule_id__revisions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rules/{rule_id}:duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Duplicate
+         * @description Copy a rule. The copy does not register a line.
+         *
+         *     Returns:
+         *         The copy, or a problem response.
+         */
+        post: operations["post_duplicate_api_v1_rules__rule_id__duplicate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rules/{rule_id}:archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Archive
+         * @description Archive a rule. There is no hard delete.
+         *
+         *     Returns:
+         *         The rule, or a problem response.
+         */
+        post: operations["post_archive_api_v1_rules__rule_id__archive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rules/{rule_id}:restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Restore
+         * @description Put an archived rule back at the end of the order.
+         *
+         *     Returns:
+         *         The rule, or a problem response.
+         */
+        post: operations["post_restore_api_v1_rules__rule_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rules/{rule_id}:restore-revision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Restore Revision
+         * @description Copy an old snapshot forward.
+         *
+         *     Returns:
+         *         The rule, or a problem response.
+         */
+        post: operations["post_restore_revision_api_v1_rules__rule_id__restore_revision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rules:reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Reorder
+         * @description Rewrite priorities. A stale ruleset version writes nothing.
+         *
+         *     Returns:
+         *         The count, or a problem response.
+         */
+        post: operations["post_reorder_api_v1_rules_reorder_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rules:bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Bulk
+         * @description Enable, disable, archive, or move every listed rule.
+         *
+         *     Returns:
+         *         The count, or a problem response.
+         */
+        post: operations["post_bulk_api_v1_rules_bulk_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rule-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Groups
+         * @description List groups.
+         *
+         *     Returns:
+         *         One page, or a problem response.
+         */
+        get: operations["list_groups_api_v1_rule_groups_get"];
+        put?: never;
+        /**
+         * Post Group
+         * @description Save a group.
+         *
+         *     Returns:
+         *         The group, or a problem response.
+         */
+        post: operations["post_group_api_v1_rule_groups_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rule-groups/{group_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Patch Group
+         * @description Rename a group or change its switch.
+         *
+         *     Returns:
+         *         The group, or a problem response.
+         */
+        patch: operations["patch_group_api_v1_rule_groups__group_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/rules:lint": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lint Page
+         * @description List stored findings.
+         *
+         *     Returns:
+         *         One page.
+         */
+        get: operations["lint_page_api_v1_rules_lint_get"];
+        put?: never;
+        /**
+         * Lint Now
+         * @description Queue a lint pass now.
+         *
+         *     Returns:
+         *         The job.
+         */
+        post: operations["lint_now_api_v1_rules_lint_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rule-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suggestions
+         * @description List open suggestions.
+         *
+         *     Returns:
+         *         One page.
+         */
+        get: operations["suggestions_api_v1_rule_suggestions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rule-suggestions/{suggestion_id}:accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept
+         * @description Return the prefilled draft. The rule is not saved.
+         *
+         *     Returns:
+         *         The draft.
+         */
+        post: operations["accept_api_v1_rule_suggestions__suggestion_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rule-suggestions/{suggestion_id}:dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dismiss
+         * @description Hide a suggestion. Nothing is registered.
+         *
+         *     Returns:
+         *         The new status.
+         */
+        post: operations["dismiss_api_v1_rule_suggestions__suggestion_id__dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rules:export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Exported
+         * @description Copy the ruleset. The file holds merchant names.
+         *
+         *     Returns:
+         *         The document.
+         */
+        get: operations["exported_api_v1_rules_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rules:import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Imported
+         * @description Preview or apply a document. Apply writes every accepted row or none.
+         *
+         *     Returns:
+         *         The plan.
+         */
+        post: operations["imported_api_v1_rules_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reclassify-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listed
+         * @description List previews.
+         *
+         *     Returns:
+         *         One page.
+         */
+        get: operations["listed_api_v1_reclassify_runs_get"];
+        put?: never;
+        /**
+         * Preview
+         * @description Store a preview. Registered lines are not changed.
+         *
+         *     Returns:
+         *         The preview.
+         */
+        post: operations["preview_api_v1_reclassify_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reclassify-runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One
+         * @description Return one preview.
+         *
+         *     Returns:
+         *         The preview.
+         */
+        get: operations["one_api_v1_reclassify_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reclassify-runs/{run_id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Items
+         * @description Return the lines a preview would change.
+         *
+         *     Returns:
+         *         One page.
+         */
+        get: operations["items_api_v1_reclassify_runs__run_id__items_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reclassify-runs/{run_id}:apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply
+         * @description Queue the accepted lines when the preview is still current.
+         *
+         *     Returns:
+         *         The job, or a refusal.
+         */
+        post: operations["apply_api_v1_reclassify_runs__run_id__apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reclassify-runs/{run_id}:revert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revert
+         * @description Restore lines that still match the applied preview.
+         *
+         *     Returns:
+         *         How many lines were restored.
+         */
+        post: operations["revert_api_v1_reclassify_runs__run_id__revert_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rules:validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Validate
+         * @description Check an unsaved rule. Nothing is written.
+         *
+         *     Returns:
+         *         Whether the draft is valid.
+         */
+        post: operations["validate_api_v1_rules_validate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rules:test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test
+         * @description Score an unsaved rule. Nothing is written.
+         *
+         *     Returns:
+         *         The counts or the synthetic trace.
+         */
+        post: operations["test_api_v1_rules_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rules/from-transaction/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * From Transaction
+         * @description Prefill a rule from a line or a staged row. The rule is not saved.
+         *
+         *     Returns:
+         *         The match and action.
+         */
+        post: operations["from_transaction_api_v1_rules_from_transaction__item_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transactions/{txn_id}/explain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Explain
+         * @description Return the pipeline trace for one registered line.
+         *
+         *     Returns:
+         *         The trace, or a missing line.
+         */
+        get: operations["explain_api_v1_transactions__txn_id__explain_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/model": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Model
+         * @description Return the active run.
+         *
+         *     Returns:
+         *         The metrics, or a problem response.
+         */
+        get: operations["read_model_api_v1_model_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/model:retrain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Queue Retrain
+         * @description Queue a retrain. The same queued request is returned again.
+         *
+         *     Returns:
+         *         The job, or a problem response.
+         */
+        post: operations["queue_retrain_api_v1_model_retrain_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Job
+         * @description Return one job's status.
+         *
+         *     Returns:
+         *         The job, or a problem response.
+         */
+        get: operations["read_job_api_v1_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/joint": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Joint Report
+         * @description Return joint totals for a period. Pending rows stay out of the totals.
+         *
+         *     Returns:
+         *         The report, or a problem response.
+         */
+        get: operations["joint_report_api_v1_reports_joint_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/members/{member_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Member Report
+         * @description Return one adult's totals. Pending rows stay out of the totals.
+         *
+         *     Returns:
+         *         The report, or a problem response.
+         */
+        get: operations["member_report_api_v1_reports_members__member_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dashboard Report
+         * @description Return one month. Pending rows stay out of the totals.
+         *
+         *     Returns:
+         *         The report, or a problem response.
+         */
+        get: operations["dashboard_report_api_v1_reports_dashboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/annual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Annual Report
+         * @description Return expense totals for every year.
+         *
+         *     Returns:
+         *         The report, or a problem response.
+         */
+        get: operations["annual_report_api_v1_reports_annual_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/trends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Trend Report
+         * @description Return a monthly series.
+         *
+         *     Returns:
+         *         The report, or a problem response.
+         */
+        get: operations["trend_report_api_v1_reports_trends_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tag Report
+         * @description Return each tag's total and date span.
+         *
+         *     Returns:
+         *         The report, or a problem response.
+         */
+        get: operations["tag_report_api_v1_reports_tags_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/cashback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cashback Report
+         * @description Return one programme for one year.
+         *
+         *     Returns:
+         *         The report, or a problem response.
+         */
+        get: operations["cashback_report_api_v1_reports_cashback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/cash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cash Report
+         * @description Return withdrawals and itemized cash.
+         *
+         *     Returns:
+         *         The report, or a problem response.
+         */
+        get: operations["cash_report_api_v1_reports_cash_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/card-reconciliation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Card Report
+         * @description Return each statement's status and difference.
+         *
+         *     Returns:
+         *         The report, or a problem response.
+         */
+        get: operations["card_report_api_v1_reports_card_reconciliation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exports/transactions.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Report
+         * @description Stream confirmed allocations. Pending rows are left out.
+         *
+         *     Returns:
+         *         The file, or a problem response.
+         */
+        get: operations["export_report_api_v1_exports_transactions_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ready": {
         parameters: {
             query?: never;
@@ -698,6 +2125,26 @@ export interface components {
          */
         AccountKind: "checking" | "credit_card" | "cash" | "investment" | "external";
         /**
+         * AdHoc
+         * @description A synthetic line. It is not a ledger row.
+         */
+        AdHoc: {
+            /** Description */
+            description: string;
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Sign
+             * @enum {string}
+             */
+            sign: "debit" | "credit";
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+        };
+        /**
          * AliasDraft
          * @description A merchant rewrite. The pattern is stored, not compiled.
          */
@@ -718,11 +2165,117 @@ export interface components {
             priority: number;
         };
         /**
+         * AllocationDraft
+         * @description One labelled part of a line. The parts of a line sum to its amount.
+         */
+        AllocationDraft: {
+            /** Scope Code */
+            scope_code: string;
+            /** Category Code */
+            category_code: string;
+            /** Subcategory Code */
+            subcategory_code?: string | null;
+            /** Beneficiary Id */
+            beneficiary_id?: string | null;
+            /**
+             * Tags
+             * @default []
+             */
+            tags: string[];
+            /** Amount Minor */
+            amount_minor: number;
+            /** Note */
+            note?: string | null;
+            source: components["schemas"]["AllocationSource"];
+        };
+        /**
+         * AllocationReplace
+         * @description A full replacement of the parts of one line.
+         */
+        AllocationReplace: {
+            /** Allocations */
+            allocations: components["schemas"]["AllocationDraft"][];
+            attestation?: components["schemas"]["Attestation"] | null;
+        };
+        /**
+         * AllocationSource
+         * @description Where an allocation's labels came from.
+         * @enum {string}
+         */
+        AllocationSource: "rule" | "history" | "model" | "manual" | "legacy" | "inherited" | "template";
+        /**
+         * ApplyBody
+         * @description Which previewed lines a person accepted.
+         */
+        ApplyBody: {
+            /**
+             * Accept Label Changes
+             * @default false
+             */
+            accept_label_changes: boolean;
+            /** Accepted Scope Change Ids */
+            accepted_scope_change_ids?: string[] | null;
+            attestation?: components["schemas"]["Attestation"] | null;
+        };
+        /**
+         * Attestation
+         * @description The summary a person confirmed before a bulk change.
+         */
+        Attestation: {
+            /** By Scope */
+            by_scope: components["schemas"]["ScopeAttestation"][];
+            /** Total Count */
+            total_count: number;
+            /** Total Minor */
+            total_minor: number;
+        };
+        /**
          * BudgetClass
          * @description The two spending rates, plus none for non-expense categories.
          * @enum {string}
          */
         BudgetClass: "fixed" | "discretionary" | "none";
+        /**
+         * BulkBody
+         * @description One change applied to every listed rule, or to none of them.
+         */
+        BulkBody: {
+            /** Ids */
+            ids: string[];
+            /**
+             * Op
+             * @enum {string}
+             */
+            op: "enable" | "disable" | "archive" | "move";
+            /** Group Id */
+            group_id?: string | null;
+        };
+        /**
+         * BulkConfirm
+         * @description A page of rows and the per-scope summary the dialog showed.
+         */
+        BulkConfirm: {
+            /** Items */
+            items: components["schemas"]["ConfirmItem"][];
+            attestation: components["schemas"]["Attestation"];
+        };
+        /**
+         * BulkUpdate
+         * @description Labels applied to every part of each selected line. Amounts stay put.
+         */
+        BulkUpdate: {
+            /** Ids */
+            ids: string[];
+            /** Scope Code */
+            scope_code?: string | null;
+            /** Category Code */
+            category_code?: string | null;
+            /** Subcategory Code */
+            subcategory_code?: string | null;
+            /** Tags */
+            tags?: string[] | null;
+            attestation?: components["schemas"]["Attestation"] | null;
+        };
         /**
          * CategoryDraft
          * @description A category. Only expenses have a budget class.
@@ -754,10 +2307,132 @@ export interface components {
             /** Active */
             active?: boolean | null;
         };
+        /**
+         * ConfirmBody
+         * @description The allocations the person saw, and the hash of that proposal.
+         */
+        ConfirmBody: {
+            /** Allocations */
+            allocations: components["schemas"]["AllocationDraft"][];
+            /** Proposal Hash */
+            proposal_hash: string;
+        };
+        /**
+         * ConfirmItem
+         * @description One selected row and the hash the person was shown.
+         */
+        ConfirmItem: {
+            /**
+             * Row Id
+             * Format: uuid
+             */
+            row_id: string;
+            /** Proposal Hash */
+            proposal_hash: string;
+        };
+        /**
+         * DismissBody
+         * @description Close a suggestion, or hide it until a date.
+         */
+        DismissBody: {
+            /** Snooze Days */
+            snooze_days?: number | null;
+        };
+        /**
+         * DraftBody
+         * @description An unsaved match and action.
+         */
+        DraftBody: {
+            /** Match */
+            match: {
+                [key: string]: unknown;
+            };
+            /** Action */
+            action: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * FixedPart
+         * @description A constant number of minor units, with the total's sign applied later.
+         */
+        FixedPart: {
+            /** Scope Code */
+            scope_code: string;
+            /** Category Code */
+            category_code: string;
+            /** Subcategory Code */
+            subcategory_code?: string | null;
+            /** Beneficiary Id */
+            beneficiary_id?: string | null;
+            /**
+             * Tags
+             * @default []
+             */
+            tags: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            part: "fixed";
+            /** Minor */
+            minor: number;
+        };
+        /**
+         * GroupBody
+         * @description A folder of rules. Evaluation order stays the global priority.
+         */
+        GroupBody: {
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
+            /**
+             * Sort
+             * @default 0
+             */
+            sort: number;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+        };
+        /**
+         * GroupPatch
+         * @description Fields a group edit may change.
+         */
+        GroupPatch: {
+            /** Name */
+            name?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Sort */
+            sort?: number | null;
+            /** Enabled */
+            enabled?: boolean | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * ImportBody
+         * @description How to read a document. Apply commits every accepted row or none.
+         */
+        ImportBody: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "preview" | "apply";
+            /**
+             * On Name Conflict
+             * @enum {string}
+             */
+            on_name_conflict: "skip" | "replace" | "rename";
+            document: components["schemas"]["PortableDocument"];
         };
         /**
          * LegacyDraft
@@ -786,6 +2461,24 @@ export interface components {
             /** Tag Ids */
             tag_ids?: string[] | null;
         };
+        /**
+         * LinkBody
+         * @description A manual link from this line to another registered line.
+         */
+        LinkBody: {
+            /**
+             * To Txn Id
+             * Format: uuid
+             */
+            to_txn_id: string;
+            link_type: components["schemas"]["LinkType"];
+        };
+        /**
+         * LinkType
+         * @description Relationship between two registered lines.
+         * @enum {string}
+         */
+        LinkType: "fx_fee" | "refund" | "card_settlement" | "cash_withdrawal";
         /**
          * LocaleBody
          * @description The only profile field a user may change.
@@ -816,6 +2509,38 @@ export interface components {
             username: string;
             /** Password */
             password: string;
+        };
+        /**
+         * ManualEntry
+         * @description A cash line. Submitting the form is the confirmation.
+         */
+        ManualEntry: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /**
+             * Booking Date
+             * Format: date
+             */
+            booking_date: string;
+            /**
+             * Value Date
+             * Format: date
+             */
+            value_date: string;
+            /** Description */
+            description: string;
+            txn_type: components["schemas"]["TxnType"];
+            /** Amount Minor */
+            amount_minor: number;
+            /** Currency */
+            currency: string;
+            /** Notes */
+            notes?: string | null;
+            /** Allocations */
+            allocations: components["schemas"]["AllocationDraft"][];
         };
         /**
          * MemberDraft
@@ -862,6 +2587,14 @@ export interface components {
             into_id: string;
         };
         /**
+         * NoteEdit
+         * @description The only field of a registered line a person may rewrite.
+         */
+        NoteEdit: {
+            /** Notes */
+            notes: string | null;
+        };
+        /**
          * PasswordBody
          * @description A password change. The new password must differ from the current one.
          */
@@ -870,6 +2603,149 @@ export interface components {
             current_password: string;
             /** New Password */
             new_password: string;
+        };
+        /**
+         * PercentPart
+         * @description A share in basis points.
+         */
+        PercentPart: {
+            /** Scope Code */
+            scope_code: string;
+            /** Category Code */
+            category_code: string;
+            /** Subcategory Code */
+            subcategory_code?: string | null;
+            /** Beneficiary Id */
+            beneficiary_id?: string | null;
+            /**
+             * Tags
+             * @default []
+             */
+            tags: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            part: "percent";
+            /** Bp */
+            bp: number;
+        };
+        /**
+         * PortableAlias
+         * @description A merchant alias. The pattern is the identity.
+         */
+        PortableAlias: {
+            /** Pattern */
+            pattern: string;
+            /**
+             * Is Regex
+             * @default false
+             */
+            is_regex: boolean;
+            /** Canonical */
+            canonical: string;
+            /**
+             * Priority
+             * @default 0
+             */
+            priority: number;
+        };
+        /**
+         * PortableDocument
+         * @description The export document. `exported_at` is informational.
+         */
+        PortableDocument: {
+            /**
+             * Format
+             * @constant
+             */
+            format: "moneta-rules";
+            /**
+             * Schema Version
+             * @constant
+             */
+            schema_version: 1;
+            /** Exported At */
+            exported_at: string;
+            /** Groups */
+            groups: components["schemas"]["PortableGroup"][];
+            /** Rules */
+            rules: components["schemas"]["PortableRule"][];
+            /** Split Templates */
+            split_templates: components["schemas"]["PortableTemplate"][];
+            /** Merchant Aliases */
+            merchant_aliases: components["schemas"]["PortableAlias"][];
+        };
+        /**
+         * PortableGroup
+         * @description A group folder. The name is the identity across installs.
+         */
+        PortableGroup: {
+            /**
+             * Sort
+             * @default 0
+             */
+            sort: number;
+            /** Name */
+            name: string;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /** Description */
+            description?: string | null;
+        };
+        /**
+         * PortableRule
+         * @description A rule. Accounts in the match are display names.
+         */
+        PortableRule: {
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
+            /** Group */
+            group?: string | null;
+            /** Priority */
+            priority?: number | null;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /** Match */
+            match: {
+                [key: string]: unknown;
+            };
+            /** Action */
+            action: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * PortableTemplate
+         * @description A split template.
+         */
+        PortableTemplate: {
+            /** Name */
+            name: string;
+            /** Parts */
+            parts: {
+                [key: string]: unknown;
+            }[];
+        };
+        /**
+         * PreviewBody
+         * @description An amount and either a saved template or a part list.
+         */
+        PreviewBody: {
+            /** Amount Minor */
+            amount_minor: number;
+            /** Template Id */
+            template_id?: string | null;
+            /** Parts */
+            parts?: (components["schemas"]["FixedPart"] | components["schemas"]["PercentPart"] | components["schemas"]["RatioPart"] | components["schemas"]["RemainderPart"])[] | null;
         };
         /**
          * ProfileDraft
@@ -891,6 +2767,173 @@ export interface components {
             };
             /** Account Id */
             account_id?: string | null;
+        };
+        /**
+         * ProposalEdit
+         * @description A replacement proposal. The row stays in the inbox.
+         */
+        ProposalEdit: {
+            /** Allocations */
+            allocations: components["schemas"]["AllocationDraft"][];
+        };
+        /**
+         * RatioPart
+         * @description A positive weight. The weights share whatever remains.
+         */
+        RatioPart: {
+            /** Scope Code */
+            scope_code: string;
+            /** Category Code */
+            category_code: string;
+            /** Subcategory Code */
+            subcategory_code?: string | null;
+            /** Beneficiary Id */
+            beneficiary_id?: string | null;
+            /**
+             * Tags
+             * @default []
+             */
+            tags: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            part: "ratio";
+            /** Weight */
+            weight: number;
+        };
+        /**
+         * RemainderPart
+         * @description Whatever is left after the other parts. At most one per template.
+         */
+        RemainderPart: {
+            /** Scope Code */
+            scope_code: string;
+            /** Category Code */
+            category_code: string;
+            /** Subcategory Code */
+            subcategory_code?: string | null;
+            /** Beneficiary Id */
+            beneficiary_id?: string | null;
+            /**
+             * Tags
+             * @default []
+             */
+            tags: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            part: "remainder";
+        };
+        /**
+         * ReorderBody
+         * @description Every active rule id, in the new order.
+         */
+        ReorderBody: {
+            /** Ruleset Version */
+            ruleset_version: number;
+            /** Ordered Ids */
+            ordered_ids: string[];
+        };
+        /**
+         * RestoreBody
+         * @description The historical version to copy forward. History itself is not rewritten.
+         */
+        RestoreBody: {
+            /** Version */
+            version: number;
+            /** Change Note */
+            change_note?: string | null;
+        };
+        /**
+         * RuleBody
+         * @description A new rule. Priority is omitted to place it last.
+         */
+        RuleBody: {
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
+            /** Group Id */
+            group_id?: string | null;
+            /** Match */
+            match: {
+                [key: string]: unknown;
+            };
+            /** Action */
+            action: {
+                [key: string]: unknown;
+            };
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /** Priority */
+            priority?: number | null;
+            /** Change Note */
+            change_note?: string | null;
+        };
+        /**
+         * RulePatch
+         * @description Fields a rule edit may change. `If-Match` carries the version.
+         */
+        RulePatch: {
+            /** Name */
+            name?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Group Id */
+            group_id?: string | null;
+            /**
+             * Clear Group
+             * @default false
+             */
+            clear_group: boolean;
+            /** Match */
+            match?: {
+                [key: string]: unknown;
+            } | null;
+            /** Action */
+            action?: {
+                [key: string]: unknown;
+            } | null;
+            /** Enabled */
+            enabled?: boolean | null;
+            /** Priority */
+            priority?: number | null;
+            /** Change Note */
+            change_note?: string | null;
+        };
+        /**
+         * RunBody
+         * @description A request to preview rule changes on registered lines.
+         */
+        RunBody: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "rule" | "ruleset";
+            /** Rule Id */
+            rule_id?: string | null;
+            filter: components["schemas"]["Window"];
+        };
+        /**
+         * ScopeAttestation
+         * @description How many selected lines, and their total, fall in one scope.
+         */
+        ScopeAttestation: {
+            /**
+             * Scope Id
+             * Format: uuid
+             */
+            scope_id: string;
+            /** Count */
+            count: number;
+            /** Total Minor */
+            total_minor: number;
         };
         /**
          * ScopeDraft
@@ -944,6 +2987,19 @@ export interface components {
             shares: components["schemas"]["ShareDraft"][];
         };
         /**
+         * SkipBody
+         * @description Rows the person set aside, and why.
+         */
+        SkipBody: {
+            /** Row Ids */
+            row_ids: string[];
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "duplicate" | "not_ours" | "other";
+        };
+        /**
          * SubcategoryDraft
          * @description A detail under one category.
          */
@@ -951,6 +3007,8 @@ export interface components {
             /** Code */
             code: string;
             label: components["schemas"]["LocalizedLabel"];
+            /** Active */
+            active?: boolean | null;
         };
         /**
          * TagDraft
@@ -967,6 +3025,60 @@ export interface components {
          * @enum {string}
          */
         TagKind: "trip" | "event" | "project" | "person" | "other";
+        /**
+         * TemplateBody
+         * @description A named split. The parts are checked before they are stored.
+         */
+        TemplateBody: {
+            /** Name */
+            name: string;
+            /** Parts */
+            parts: (components["schemas"]["FixedPart"] | components["schemas"]["PercentPart"] | components["schemas"]["RatioPart"] | components["schemas"]["RemainderPart"])[];
+        };
+        /**
+         * TemplatePatch
+         * @description A rename, a new part list, or both.
+         */
+        TemplatePatch: {
+            /** Name */
+            name?: string | null;
+            /** Parts */
+            parts?: (components["schemas"]["FixedPart"] | components["schemas"]["PercentPart"] | components["schemas"]["RatioPart"] | components["schemas"]["RemainderPart"])[] | null;
+        };
+        /**
+         * TestBody
+         * @description A draft plus a window, or one synthetic line.
+         */
+        TestBody: {
+            /** Match */
+            match: {
+                [key: string]: unknown;
+            };
+            /** Action */
+            action: {
+                [key: string]: unknown;
+            };
+            /** Period */
+            period?: ("3m" | "12m" | "24m" | "all") | null;
+            /** Account Ids */
+            account_ids?: string[] | null;
+            /**
+             * Limit
+             * @default 50
+             */
+            limit: number;
+            /** Cursor */
+            cursor?: string | null;
+            ad_hoc?: components["schemas"]["AdHoc"] | null;
+            /** Priority */
+            priority?: number | null;
+        };
+        /**
+         * TxnType
+         * @description Normalized type of a source line.
+         * @enum {string}
+         */
+        TxnType: "refund" | "purchase" | "direct_debit" | "withdrawal" | "fx_fee" | "fee" | "tax" | "social_security" | "bill_payment" | "investment" | "transfer_out" | "transfer_in" | "other";
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -979,6 +3091,29 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /**
+         * Window
+         * @description The registered lines a preview may consider.
+         */
+        Window: {
+            /**
+             * From
+             * Format: date
+             */
+            from: string;
+            /**
+             * To
+             * Format: date
+             */
+            to: string;
+            /** Account Ids */
+            account_ids?: string[] | null;
+            /**
+             * Include Manual
+             * @default false
+             */
+            include_manual: boolean;
         };
     };
     responses: never;
@@ -1550,7 +3685,9 @@ export interface operations {
     };
     patch_category_api_v1_categories__category_id__patch: {
         parameters: {
-            query?: never;
+            query?: {
+                disable_rules?: boolean;
+            };
             header?: never;
             path: {
                 category_id: string;
@@ -1620,7 +3757,9 @@ export interface operations {
     };
     patch_subcategory_api_v1_subcategories__subcategory_id__patch: {
         parameters: {
-            query?: never;
+            query?: {
+                disable_rules?: boolean;
+            };
             header?: never;
             path: {
                 subcategory_id: string;
@@ -2098,6 +4237,2138 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    list_imports_api_v1_imports_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+                account_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_api_v1_imports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    revert_api_v1_imports__batch_id__revert_post: {
+        parameters: {
+            query?: {
+                force?: boolean;
+            };
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reclassify_api_v1_imports__batch_id__reclassify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_import_api_v1_imports__batch_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_inbox_api_v1_staging_rows_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+                batch_id?: string | null;
+                status?: string | null;
+                confidence_band?: string | null;
+                account_ids?: string[] | null;
+                scope_ids?: string[] | null;
+                is_default_scope?: boolean | null;
+                possible_duplicate?: boolean | null;
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    inbox_summary_api_v1_staging_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    patch_row_api_v1_staging_rows__row_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                row_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposalEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_row_api_v1_staging_rows__row_id__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                row_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_page_api_v1_staging_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkConfirm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    skip_api_v1_staging_rows_skip_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SkipBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reopen_api_v1_staging_rows__row_id__reopen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                row_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_transactions_api_v1_transactions_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+                from?: string | null;
+                to?: string | null;
+                amount_min?: number | null;
+                amount_max?: number | null;
+                kind?: string | null;
+                merchant_key?: string | null;
+                q?: string | null;
+                confirmed_by?: string | null;
+                account_ids?: string[] | null;
+                scope_ids?: string[] | null;
+                category_ids?: string[] | null;
+                subcategory_ids?: string[] | null;
+                tag_ids?: string[] | null;
+                source?: string | null;
+                has_split?: boolean | null;
+                linked?: boolean | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_manual_api_v1_transactions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManualEntry"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_transaction_api_v1_transactions__txn_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                txn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_notes_api_v1_transactions__txn_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                txn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_allocations_api_v1_transactions__txn_id__allocations_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                txn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AllocationReplace"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_bulk_api_v1_transactions_bulk_update_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_link_api_v1_transactions__txn_id__links_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                txn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_link_api_v1_transactions__txn_id__links__link_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                txn_id: string;
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_templates_api_v1_split_templates_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_template_api_v1_split_templates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_preview_api_v1_split_templates_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_template_api_v1_split_templates__template_id__delete: {
+        parameters: {
+            query?: {
+                disable_rules?: boolean;
+            };
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_template_api_v1_split_templates__template_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplatePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_rules_api_v1_rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    post_rule_api_v1_rules_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_rule_api_v1_rules__rule_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_rule_api_v1_rules__rule_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RulePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_revisions_api_v1_rules__rule_id__revisions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_duplicate_api_v1_rules__rule_id__duplicate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_archive_api_v1_rules__rule_id__archive_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_restore_api_v1_rules__rule_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_restore_revision_api_v1_rules__rule_id__restore_revision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestoreBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_reorder_api_v1_rules_reorder_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_bulk_api_v1_rules_bulk_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_groups_api_v1_rule_groups_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_group_api_v1_rule_groups_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_group_api_v1_rule_groups__group_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lint_page_api_v1_rules_lint_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    lint_now_api_v1_rules_lint_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    suggestions_api_v1_rule_suggestions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    accept_api_v1_rule_suggestions__suggestion_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                suggestion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dismiss_api_v1_rule_suggestions__suggestion_id__dismiss_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                suggestion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DismissBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    exported_api_v1_rules_export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    imported_api_v1_rules_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listed_api_v1_reclassify_runs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    preview_api_v1_reclassify_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    one_api_v1_reclassify_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    items_api_v1_reclassify_runs__run_id__items_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_api_v1_reclassify_runs__run_id__apply_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revert_api_v1_reclassify_runs__run_id__revert_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    validate_api_v1_rules_validate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_api_v1_rules_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    from_transaction_api_v1_rules_from_transaction__item_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    explain_api_v1_transactions__txn_id__explain_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                txn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_model_api_v1_model_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    queue_retrain_api_v1_model_retrain_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    read_job_api_v1_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    joint_report_api_v1_reports_joint_get: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                mode?: "corrected" | "legacy";
+                group?: "month" | "semester" | "year";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    member_report_api_v1_reports_members__member_id__get: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                mode?: "corrected" | "legacy";
+                group?: "month" | "semester" | "year";
+            };
+            header?: never;
+            path: {
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dashboard_report_api_v1_reports_dashboard_get: {
+        parameters: {
+            query: {
+                month: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    annual_report_api_v1_reports_annual_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    trend_report_api_v1_reports_trends_get: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                dimension: "category" | "subcategory" | "tag" | "beneficiary" | "merchant";
+                key: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tag_report_api_v1_reports_tags_get: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cashback_report_api_v1_reports_cashback_get: {
+        parameters: {
+            query: {
+                year: number;
+                program?: string;
+                include_inactive?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cash_report_api_v1_reports_cash_get: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    card_report_api_v1_reports_card_reconciliation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    export_report_api_v1_exports_transactions_csv_get: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                lang?: "pt-PT" | "en";
+                dialect?: "rfc4180" | "excel-pt";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

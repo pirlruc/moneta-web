@@ -1,20 +1,12 @@
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { followLink } from "../app/actions.ts";
 import { bindPaletteKeys } from "../app/keys.ts";
-import { PAGES, type PageKey } from "../domain/commands.ts";
+import { pageLabel, PAGES } from "../domain/commands.ts";
 import type { Locale } from "../domain/format.ts";
 import { nextTheme, type Theme } from "../domain/theme.ts";
 import { CommandPalette } from "./CommandPalette.tsx";
-
-function pageKey(path: string): PageKey | "page.unknown" {
-  const found = PAGES.find((page) => page.href === path);
-  if (found === undefined) {
-    return "page.unknown";
-  }
-  return found.labelKey;
-}
 
 /** Signed-in frame: navigation, theme, language, and the palette. */
 export function Shell({
@@ -26,6 +18,7 @@ export function Shell({
   onLocale,
   onPalette,
   onSignOut,
+  children,
 }: {
   readonly path: string;
   readonly theme: Theme;
@@ -35,6 +28,7 @@ export function Shell({
   readonly onLocale: (locale: Locale) => void;
   readonly onPalette: () => void;
   readonly onSignOut: () => void;
+  readonly children?: ReactNode;
 }) {
   const { t } = useTranslation();
   const upcoming = nextTheme(theme);
@@ -76,7 +70,8 @@ export function Shell({
           </button>
         </header>
         <main>
-          <h1 data-testid="page-title">{t(pageKey(path))}</h1>
+          <h1 data-testid="page-title">{t(pageLabel(path))}</h1>
+          {children}
         </main>
         {palette ? <CommandPalette onNavigate={onNavigate} /> : null}
       </div>

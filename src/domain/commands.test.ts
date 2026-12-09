@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { isPaletteShortcut, matchCommand, transactionSearchHref, visibleCommands } from "./commands.ts";
+import { isPaletteShortcut, matchCommand, pageLabel, transactionSearchHref, visibleCommands } from "./commands.ts";
 
 void test("commands match translated labels and a transaction search", () => {
   assert.equal(matchCommand("Painel", ""), true);
@@ -14,6 +14,12 @@ void test("commands match translated labels and a transaction search", () => {
   assert.equal(open.some((item) => item.id === "find"), false);
   assert.equal(visibleCommands("pai", label)[0]?.href, "/dashboard");
   assert.equal(visibleCommands("nope", label).at(-1)?.id, "find");
+});
+
+void test("a page title follows the path, including a nested import route", () => {
+  assert.equal(pageLabel("/import"), "nav.import");
+  assert.equal(pageLabel("/import/history"), "nav.import");
+  assert.equal(pageLabel("/missing"), "page.unknown");
 });
 
 void test("the palette shortcut is Ctrl or Cmd K", () => {

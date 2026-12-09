@@ -79,6 +79,7 @@ a {
 }
 
 .login-form,
+.import-form,
 .topbar,
 .sidebar,
 .palette {
@@ -87,6 +88,7 @@ a {
 }
 
 .login-form,
+.import-form,
 .palette {
   flex-direction: column;
   background: var(--surface);

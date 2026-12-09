@@ -17,6 +17,7 @@
 | P7 T2 | Typed client, pagination cap, `parseMinor`, and `MoneyInput`. fast-check round-trips both locales. |
 | P7 T3a | Catalog checks, namespaces, and the pre-login locale. |
 | P7 T3b | Login form, shell, theme, language menu, and command palette. Page bodies are titles only. |
+| P7 T4 | Upload wizard on `/import`. A CSV with no saved profile collects a mapping and stores it. The upload is still the account file, so the mapping does not change the parser. History is `/import/history`. Review is a link. Nothing is registered here. |
 
 ## Commands
 
@@ -44,10 +45,12 @@ Host Node older than 24 runs that script in `node:24-bookworm`. CI calls nodedev
 - `moneta.theme` stores `light` or `dark`. Anything else follows `prefers-color-scheme`. Tokens live in `src/styles/tokens.css`.
 - Routes are `history.pushState` paths (`/login`, `/dashboard`, …). Do not add a second router beside `src/app/location.ts`. react-router arrives with the page set.
 - A failed login is HTTP 401, and the client reports every 401 through `onUnauthorized`. The form still shows `errors.invalid_credentials` because that callback only changes the path.
-- Tests install `localStorage` from the jsdom window. Node 22 does not provide that global, and assigning it with `Object.assign` fails where the property is getter-only.
+- Tests install `localStorage` from the jsdom window. Node 22 does not provide that global, and assigning it with `Object.assign` fails where the property is getter-only. Node 22 also counts import lines as uncovered and can report under 95 while Node 24 passes. Use the Node 24 script as the gate.
+- Import list and detail JSON is an empty object in the engine document, so the generated client types those bodies as unknown. The upload body is `never` because the engine reads raw multipart. The wizard posts with `fetch` and the CSRF header. A saved profile is options only.
+- The history and staged summary show pending, skipped, and possible duplicates. The engine does not return a balance check or confidence bands, so the wizard does not invent them. Revert asks twice. A refusal stays on the page as an errors-catalog notice.
 
 ## Suggested next work
 
-1. Import wizard (P7 T4). Parsers on the engine can start now that the login shell exists. Do not register an imported line without confirmation.
+1. Transactions, the drawer, and the split editor (P7 T5). Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-07*
+*Last updated: 2026-12-09 (import wizard)*
