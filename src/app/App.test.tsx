@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { createElement } from "react";
+import { act, createElement } from "react";
 
 import { createApi } from "../api/client.ts";
 import { App } from "../app/App.tsx";
@@ -31,4 +31,26 @@ void test("a signed-out visit is the form and a session opens the shell", async 
     assert.equal(textByTestId(signedIn.host, "page-title"), instance.t("nav.dashboard"));
     signedIn.unmount();
   }
+});
+
+void test("the import path renders the wizard under the shell title", async () => {
+  const api = createApi("https://moneta.test", {
+    cookie: () => "",
+    onUnauthorized() { return undefined; },
+    fetch: () => Promise.resolve(new Response(JSON.stringify({ items: [], next_cursor: null }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    })),
+  });
+  const instance = await createI18n("pt-PT");
+  const view = await renderWithLocale(
+    createElement(App, { instance, api, user, path: "/import", theme: "light" }),
+    "pt-PT",
+  );
+  await act(async () => {
+    await Promise.resolve();
+  });
+  assert.equal(textByTestId(view.host, "page-title"), instance.t("nav.import"));
+  assert.equal(textByTestId(view.host, "import-upload"), instance.t("import.upload"));
+  view.unmount();
 });

@@ -1,4 +1,4 @@
-import { createElement, type ReactElement } from "react";
+import { act, createElement, type ReactElement } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { I18nextProvider } from "react-i18next";
@@ -17,8 +17,11 @@ export async function renderWithLocale(
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
-  flushSync(() => {
-    root.render(createElement(I18nextProvider, { i18n: instance }, ui));
+  await act(async () => {
+    flushSync(() => {
+      root.render(createElement(I18nextProvider, { i18n: instance }, ui));
+    });
+    await Promise.resolve();
   });
   return {
     host,
