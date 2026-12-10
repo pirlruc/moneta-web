@@ -15,6 +15,12 @@ void test("a signed-out visit is the form and a session opens the shell", async 
   const api = createApi("https://moneta.test", {
     cookie: () => "",
     onUnauthorized() { return undefined; },
+    fetch: () => Promise.resolve(new Response(JSON.stringify({
+      month: "2099-04",
+      pending: { count: 0, total_minor: 0 },
+      transfer_minor: null,
+      items: [],
+    }), { status: 200, headers: { "content-type": "application/json" } })),
   });
   for (const locale of ["pt-PT", "en"] as const) {
     const instance = await createI18n(locale);

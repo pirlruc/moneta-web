@@ -172,6 +172,33 @@ export function parseMinor(raw: string, locale: Locale): MoneyParse {
 }
 
 /** Format an integer amount in minor units. No float carries the amount. */
+/** Savings over income. `10000` basis points is 100%. */
+export function formatRate(basisPoints: number, locale: Locale): string {
+  const negative = basisPoints < 0;
+  const abs = Math.abs(basisPoints);
+  const major = String(Math.trunc(abs / 100));
+  const frac = String(abs % 100).padStart(2, "0");
+  const body = `${major}${locale === "pt-PT" ? "," : "."}${frac}`;
+  const signed = negative ? `${MINUS}${body}` : body;
+  return locale === "pt-PT" ? `${signed}${NBSP}%` : `${signed}%`;
+}
+
+/** A `YYYY-MM` stamp as a month name in the active locale. */
+export function formatMonth(stamp: string, locale: Locale): string {
+  const match = /^(\d{4})-(\d{2})$/.exec(stamp);
+  if (match === null) {
+    return stamp;
+  }
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  if (month < 1 || month > 12) {
+    return stamp;
+  }
+  return new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(
+    new Date(Date.UTC(year, month - 1, 1)),
+  );
+}
+
 export function formatMinor(amountMinor: number, locale: Locale): string {
   const negative = amountMinor < 0;
   const abs = negative ? -amountMinor : amountMinor;

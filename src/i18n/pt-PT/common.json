@@ -137,5 +137,30 @@
     "source_legacy": "Legado",
     "source_inherited": "Herdado",
     "source_template": "Modelo de divisão"
+  },
+  "dash": {
+    "loading": "A carregar",
+    "retry": "Tentar de novo",
+    "previous": "Mês anterior",
+    "next": "Mês seguinte",
+    "pending": "Existem {{count}} movimentos por confirmar neste período; os totais podem mudar. {{amount}}",
+    "income": "Receitas",
+    "expenses": "Despesas",
+    "savings": "Poupança",
+    "rate": "Taxa de poupança",
+    "invested": "Investido",
+    "cashback": "Cashback Cetelem",
+    "categories": "Despesas por categoria",
+    "months": "Últimos 12 meses",
+    "none": "Nada neste mês.",
+    "transfer_missing": "Faltam dois adultos.",
+    "transfer_none": "Não é necessário transferir.",
+    "transfer_amount": "A transferir {{amount}}",
+    "unexplained": "Dinheiro não justificado {{amount}}",
+    "imports": "Últimas importações",
+    "merchants": "Principais comerciantes",
+    "status_open": "Aberta",
+    "status_done": "Concluída",
+    "status_reverted": "Anulada"
   }
 }
