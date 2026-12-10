@@ -120,6 +120,10 @@ a {
   margin-top: var(--space-4);
 }
 
+[data-default="true"] {
+  outline: 2px solid var(--scope-default-warning);
+}
+
 @media (max-width: 1023px) {
   .shell {
     flex-direction: column;
