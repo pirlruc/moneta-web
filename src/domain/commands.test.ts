@@ -21,6 +21,8 @@ void test("a page title follows the path, including a nested import route", () =
   assert.equal(pageLabel("/import/history"), "nav.import");
   assert.equal(pageLabel("/transactions?q=a"), "nav.transactions");
   assert.equal(pageLabel("/review?batch=b1"), "nav.review");
+  assert.equal(pageLabel("/joint?group=month"), "nav.joint");
+  assert.equal(pageLabel("/members/a1"), "nav.personal");
   assert.equal(pageLabel("/missing"), "page.unknown");
 });
 
