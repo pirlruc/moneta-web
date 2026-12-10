@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { act, createElement } from "react";
 
-import type { DashboardActions } from "../api/dashboard.ts";
+import type { DashboardActions, DashboardBundle } from "../api/dashboard.ts";
 import type { Dashboard } from "../domain/dashboard.ts";
 import { formatMinor } from "../domain/format.ts";
 import { createI18n } from "../i18n/index.ts";
@@ -118,4 +118,23 @@ void test("a missing pair and an empty month stay on the page", async () => {
   act(() => { unknown.click(); });
   missing.unmount();
   view.unmount();
+});
+
+void test("a load that finishes after the screen leaves does not update it", async () => {
+  let finish: (value: DashboardBundle) => void = () => undefined;
+  const pending = new Promise<DashboardBundle>((resolve) => {
+    finish = resolve;
+  });
+  const view = await renderWithLocale(
+    createElement(DashboardScreen, {
+      path: "/dashboard?month=2099-04",
+      actions: actions(() => pending),
+      onNavigate: () => undefined,
+    }),
+    "en",
+  );
+  view.unmount();
+  finish({ dashboard, categoryIds: {} });
+  await settle();
+  assert.equal(view.host.isConnected, false);
 });
