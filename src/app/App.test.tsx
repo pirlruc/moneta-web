@@ -82,3 +82,39 @@ void test("the import path renders the wizard under the shell title", async () =
   assert.equal(textByTestId(review.host, "review-empty"), instance.t("review.empty"));
   review.unmount();
 });
+
+void test("joint and personal routes render under the shell", async () => {
+  const api = createApi("https://moneta.test", {
+    cookie: () => "",
+    onUnauthorized() { return undefined; },
+    fetch: () => Promise.resolve(new Response(JSON.stringify({
+      mode: "corrected",
+      group: "month",
+      pending: { count: 0, total_minor: 0 },
+      periods: [],
+      items: [{ id: "a1", display_name: "Membro Fixturea", kind: "adult", active: true }],
+      next_cursor: null,
+    }), { status: 200, headers: { "content-type": "application/json" } })),
+  });
+  const instance = await createI18n("pt-PT");
+  const joint = await renderWithLocale(
+    createElement(App, { instance, api, user, path: "/joint", theme: "light" }),
+    "pt-PT",
+  );
+  await act(async () => {
+    await Promise.resolve();
+  });
+  assert.equal(textByTestId(joint.host, "page-title"), instance.t("nav.joint"));
+  assert.equal(textByTestId(joint.host, "joint-empty"), instance.t("report.none"));
+  joint.unmount();
+  const members = await renderWithLocale(
+    createElement(App, { instance, api, user, path: "/members", theme: "light" }),
+    "pt-PT",
+  );
+  await act(async () => {
+    await Promise.resolve();
+  });
+  assert.equal(textByTestId(members.host, "page-title"), instance.t("nav.personal"));
+  assert.equal(textByTestId(members.host, "member-a1"), "Membro Fixturea");
+  members.unmount();
+});

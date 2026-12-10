@@ -35,6 +35,7 @@ void test("a field error stays a result", () => {
   assert.deepEqual(parseMinor("00", "en"), { ok: false });
   assert.deepEqual(parseMinor("1 234\u00a0567", "pt-PT"), { ok: false });
   assert.deepEqual(parseMinor("99999999999999999", "en"), { ok: false });
+  assert.deepEqual(parseMinor("12345,678", "en"), { ok: false });
 });
 
 void test("parse reverses format for every amount in range", () => {

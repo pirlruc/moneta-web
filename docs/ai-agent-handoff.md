@@ -21,6 +21,7 @@
 | P7 T5 | On `main` as `d24b23b` (PR #8). Registered lines on `/transactions`. The drawer edits the split: equal shares, percents, add, remove, and a remainder that must be zero before save. A scope change asks for confirmation and sends the attestation. A part that already has a subcategory cannot be replaced, because the engine has no subcategory list. The detail has no beneficiary, so a save sends none. Tags are names. The list filter is the `q` query only. Explain, templates, bulk edit, and link editing are not on this page. |
 | P7 T6 | On `main` as `f2d9010` (PR #12). Card mode and table mode on `/review`. A pending line is confirmed with the proposal hash the person saw. Changing the scope or category patches the proposal first, then confirms. A `proposal_changed` refusal replaces the card. Skip and confirm take the whole confirmation group. Table mode selects at most the loaded page. "Confirmar selecionados" shows the per-scope summary and sends it with `POST /api/v1/staging:confirm`. A high-confidence row brings the rest of its confirmation group with it. |
 | P8 T1 | On `main` as `0e4ce67` (PR #14). Dashboard on `/dashboard`. The month comes from `GET /api/v1/reports/dashboard`. Pending rows stay out of the totals and, when any are waiting, a banner links to Rever. Category bars and the twelve-month columns are drawn from `chartOptions.ts`. A bar opens Movimentos filtered by that category id. The transfer figure has no adult name: null means the household has no pair, zero means nothing is owed. |
+| P8 T2 | Conjunta on `/joint`. Pessoal lists active adults on `/members` and opens one adult at `/members/:id`. The year and the grouping come from the query, and both reports ask for corrected mode. Pending rows stay out of the totals and, when any are waiting, a banner links to Rever. Conjunta shows each period's category totals. Pessoal shows received, own expenses, joint share, expenses, and difference. The joint document has no transfer figure and no rates. The member document has no own-category columns and no yearly rates. |
 
 ## Commands
 
@@ -54,10 +55,11 @@ Host Node older than 24 runs that script in `node:24-bookworm`. CI calls nodedev
 - Allocation replace wants a subcategory code, and there is no list of subcategories. A part that has a subcategory id is left unchanged. Saving `subcategory_code: null` would clear it. The detail also omits `beneficiary_id`, so a save sends null. Tag ids on the detail are resolved through `GET /api/v1/tags` by name. An unknown tag blocks the save.
 - Playwright is not in this repo. The list, the split editor, the review cards, the attestation dialog, and the dashboard are covered by component tests and fast-check. A staged line is registered only by confirm. Charts are CSS bars from `chartOptions.ts`. ECharts is not a dependency.
 - The transaction list reads `q` and `category`. `category` is a category id sent as `category_ids`. The dashboard bar uses it. The list still has no other filters.
+- The joint report is periods of category totals. The member report is received, own expenses, joint share, expenses, and difference. Neither document includes a transfer figure, a partner name, own-category columns, or yearly rates, so those pages do not invent them. Both requests use corrected mode.
 - Confirm compares the posted allocations with the stored proposal hash. An edited card is patched first, which stores a new hash, and that hash is what confirm sends. A 409 `proposal_changed` body includes `proposal` and no row id, so a bulk refusal reloads the page. The inbox list does not return an account name. The attestation counts a line once per scope it touches and sums the part amounts; `total_count` is the number of lines and `total_minor` is the sum of the line amounts. An edit after the dialog opens disables confirm. Top-3 suggestions, Alt+1..9, and the nav badge are not on this page.
 
 ## Suggested next work
 
-1. Conjunta and Pessoal (P8 T2). Do not register an imported line without confirmation.
+1. Relatórios, Cashback, and Dinheiro (P8 T3). Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-10 (`0e4ce67`, dashboard)*
+*Last updated: 2026-12-10 (joint and member)*

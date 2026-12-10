@@ -162,5 +162,19 @@
     "status_open": "Open",
     "status_done": "Done",
     "status_reverted": "Reverted"
+  },
+  "report": {
+    "previous": "Previous year",
+    "next": "Next year",
+    "month": "Month",
+    "semester": "Semester",
+    "year": "Year",
+    "total": "Total",
+    "received": "Received",
+    "own": "Own expenses",
+    "share": "Joint share",
+    "expenses": "Expenses",
+    "difference": "Difference",
+    "none": "Nothing in this period."
   }
 }

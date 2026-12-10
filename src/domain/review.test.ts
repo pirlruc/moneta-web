@@ -16,6 +16,7 @@ import {
   selectionReady,
   toggleIds,
   isReviewPath,
+  proposalOf,
   readReviewPage,
   reduceReview,
   reviewBatch,
@@ -178,4 +179,23 @@ void test("a page keeps rows with an id and a changed proposal replaces the part
   assert.equal(batchPending(null, ""), 0);
   assert.equal(codeLabel([{ id: "s1", code: "conjunta", label: { pt: "Conjunta", en: "Joint" } }], "conjunta", "en"), "Joint");
   assert.equal(codeLabel([], "conjunta", "pt-PT"), "conjunta");
+});
+
+void test("a missing proposal and a fractional amount stay out of the page", () => {
+  assert.equal(proposalOf(null), null);
+  assert.equal(proposalOf({}), null);
+  assert.equal(batchPending({ batches: [null, { count: 1.5 }] }, ""), 0);
+  const page = readReviewPage({
+    items: [{
+      id: "line",
+      proposal_hash: hash,
+      parsed: { description: "TAXA TESTE", value_date: "2024-01-02", amount_minor: 1.5, currency: "EUR" },
+      proposal: { allocations: "no" },
+    }],
+  });
+  assert.equal(page.length, 1);
+  const row = page[0];
+  assert.ok(row !== undefined);
+  assert.equal(row.parts.length, 0);
+  assert.equal(row.amountMinor, 0);
 });

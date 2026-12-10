@@ -162,5 +162,19 @@
     "status_open": "Aberta",
     "status_done": "Concluída",
     "status_reverted": "Anulada"
+  },
+  "report": {
+    "previous": "Ano anterior",
+    "next": "Ano seguinte",
+    "month": "Mensal",
+    "semester": "Semestral",
+    "year": "Anual",
+    "total": "Total",
+    "received": "Recebido",
+    "own": "Despesas próprias",
+    "share": "Parte conjunta",
+    "expenses": "Despesas",
+    "difference": "Diferença",
+    "none": "Nada neste período."
   }
 }
