@@ -51,4 +51,12 @@ void test("a dashboard month is read and a bad body is refused", () => {
   assert.equal(readDashboard(null), null);
   assert.deepEqual(categoryIds({ items: [{ id: "c1", code: "varias" }, { id: "", code: "casa" }, { code: "x" }] }), { varias: "c1" });
   assert.deepEqual(categoryIds(null), {});
+  assert.deepEqual(categoryIds({ items: "no" }), {});
+  const thin = readDashboard({
+    month: "2099-04",
+    months: [{ period: "2099-04", categories: "no" }, { income_minor: 1 }],
+  });
+  const month = thin?.months[0];
+  assert.equal(thin?.months.length, 1);
+  assert.equal(month?.categories.length, 0);
 });

@@ -39,7 +39,7 @@ Host Node older than 24 runs that script in `node:24-bookworm`. CI calls nodedev
 - The host may be Node 22. The coverage gate is Node 24. `Greeting.tsx` line 6 is two `BRDA` counts, so the tsx loader attributes TSX branches.
 - `src/main.tsx` and `src/generated/**` are outside the coverage include. Do not hide a TSX branch that way.
 - `openapi-typescript` 7.13 declares a TypeScript 5 peer. `.npmrc` sets `legacy-peer-deps` so `npm ci` can install TypeScript 6. The generated schema typechecks.
-- `coverage/coverage-summary.json` counts every lcov `DA` line, including imports Node records as uncovered. New source needs tests so that total stays at or above 95.
+- `coverage/coverage-summary.json` counts every lcov `DA` line, including imports Node records as uncovered. New source needs tests so that total stays at or above 95. Node's own line percent can clear 95 while that statement total is still under it.
 - A one-digit fraction is tenths (`1,5` is `1,50`), so `parseMinor` pads with `padEnd`.
 - `.gitignore` ignores `/coverage/` only. `src/coverage/` is the adapter under test. A bare `coverage/` pattern hides it from git, and CI then misses those tests.
 - Node's lcov reporter does not create `coverage/`. `test:coverage` runs `mkdir -p coverage` first. A clean checkout fails with ENOENT otherwise.
