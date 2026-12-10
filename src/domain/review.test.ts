@@ -190,7 +190,7 @@ void test("a missing proposal and a fractional amount stay out of the page", () 
       id: "line",
       proposal_hash: hash,
       parsed: { description: "TAXA TESTE", value_date: "2024-01-02", amount_minor: 1.5, currency: "EUR" },
-      proposal: { allocations: "no" },
+      proposal: { allocations: ["no", null] },
     }],
   });
   assert.equal(page.length, 1);
@@ -198,4 +198,10 @@ void test("a missing proposal and a fractional amount stay out of the page", () 
   assert.ok(row !== undefined);
   assert.equal(row.parts.length, 0);
   assert.equal(row.amountMinor, 0);
+});
+
+void test("a hole in the parts does not match the draft", () => {
+  const left = card("line", null);
+  const right = { ...left, parts: [undefined] as unknown as ReviewCard["parts"] };
+  assert.equal(sameDraft(left, right), false);
 });
