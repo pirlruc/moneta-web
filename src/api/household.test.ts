@@ -41,6 +41,11 @@ void test("joint and member reads stay in corrected mode", async () => {
   assert.equal("group" in page ? page.group : "", "month");
 });
 
+void test("a refused adult list keeps the problem code", async () => {
+  const refused = await loadAdults(client(401, { code: "unauthenticated" }, []));
+  assert.equal("code" in refused ? refused.code : "", "unauthenticated");
+});
+
 void test("a member report and the adult list follow the response", async () => {
   const seen: { path: string; query: unknown }[] = [];
   const member = await loadMember(client(200, { ...joint, periods: [{ period: "2099-04", received_minor: 5000 }] }, seen), "a1", span);

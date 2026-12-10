@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { act, createElement } from "react";
 
 import type { HouseholdActions } from "../api/household.ts";
-import type { MemberReport } from "../domain/household.ts";
+import type { Adult, MemberReport } from "../domain/household.ts";
 import { formatMinor } from "../domain/format.ts";
 import { createI18n } from "../i18n/index.ts";
 import { renderWithLocale, textByTestId } from "../test/render.tsx";
@@ -121,4 +121,41 @@ void test("one adult's report shows the five figures", async () => {
   await settle();
   assert.equal(textByTestId(blank.host, "member-empty"), english.t("report.none"));
   blank.unmount();
+});
+
+void test("a member load that finishes after the screen leaves does not update it", async () => {
+  let finishList: (value: { readonly adults: readonly Adult[] }) => void = () => undefined;
+  const pendingList = new Promise<{ readonly adults: readonly Adult[] }>((resolve) => {
+    finishList = resolve;
+  });
+  const list = await renderWithLocale(
+    createElement(MemberScreen, {
+      path: "/members",
+      now: new Date(2099, 3, 2),
+      actions: actions({ loadAdults: () => pendingList }),
+      onNavigate: () => undefined,
+    }),
+    "en",
+  );
+  list.unmount();
+  finishList({ adults: [] });
+  await settle();
+  assert.equal(list.host.isConnected, false);
+  let finishReport: (value: MemberReport) => void = () => undefined;
+  const pendingReport = new Promise<MemberReport>((resolve) => {
+    finishReport = resolve;
+  });
+  const reportView = await renderWithLocale(
+    createElement(MemberScreen, {
+      path: "/members/a1",
+      now: new Date(2099, 3, 2),
+      actions: actions({ loadMember: () => pendingReport }),
+      onNavigate: () => undefined,
+    }),
+    "en",
+  );
+  reportView.unmount();
+  finishReport(report);
+  await settle();
+  assert.equal(reportView.host.isConnected, false);
 });

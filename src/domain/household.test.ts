@@ -61,6 +61,7 @@ void test("a report window follows the query and refuses a reversed span", () =>
   assert.equal(reportWindow("/joint?from=2099-06-01&to=2099-01-01", now).from, "2099-01-01");
   assert.equal(shiftYear(year, -1).from, "2098-01-01");
   assert.equal(shiftYear(reportWindow("/joint?from=0001-01-01&to=0001-12-31", now), -1).from, "0001-01-01");
+  assert.equal(shiftYear({ from: "9999-01-01", to: "9999-12-31", group: "month" }, 1).from, "9999-01-01");
   assert.equal(jointHref(year), "/joint?from=2099-01-01&to=2099-12-31&group=month");
   assert.equal(memberHref("a 1", year), "/members/a%201?from=2099-01-01&to=2099-12-31&group=month");
 });
@@ -76,6 +77,10 @@ void test("joint and member documents keep the figures the engine returns", () =
   assert.ok(category !== undefined);
   assert.equal(category.label.pt, "Várias");
   assert.equal(readJoint({ mode: "corrected", group: "month", periods: "no" })?.periods.length, 0);
+  const bare = readJoint({ mode: "corrected", group: "month", periods: [{ period: "2099-04", categories: "no" }] });
+  const thin = bare?.periods[0];
+  assert.equal(bare?.periods.length, 1);
+  assert.equal(thin?.categories.length, 0);
   assert.equal(readJoint({}), null);
   assert.equal(readJoint(null), null);
   const adult = readMember(member);
@@ -85,6 +90,7 @@ void test("joint and member documents keep the figures the engine returns", () =
   assert.equal(row.receivedMinor, 5000);
   assert.equal(row.differenceMinor, 3500);
   assert.equal(readMember({ mode: "corrected", group: "month", periods: [{ received_minor: 1 }] })?.periods.length, 0);
+  assert.equal(readMember({ mode: "corrected", group: "month", periods: "no" })?.periods.length, 0);
   assert.equal(readMember({ mode: "corrected" }), null);
 });
 
