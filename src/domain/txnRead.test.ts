@@ -74,6 +74,12 @@ void test("a detail drops a missing id and keeps a partial part", () => {
   assert.deepEqual(at(odd.allocations).tagIds, ["t1"]);
   assert.equal(odd.links.length, 0);
   assert.equal(at(odd.audit).action, "edit");
+  const bare = opened({ id: "line-3", allocations: "no", links: "no", audit: "no" });
+  assert.equal(bare.allocations.length, 0);
+  assert.equal(bare.links.length, 0);
+  assert.equal(bare.audit.length, 0);
+  const untagged = opened({ id: "line-4", allocations: [{ id: "part-3", tags: "no" }] });
+  assert.equal(at(untagged.allocations).tagIds.length, 0);
 });
 
 void test("labels fall back and unknown tags block a round trip", () => {

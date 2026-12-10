@@ -24,5 +24,6 @@
   "scope_required": "A scope is required.",
   "sign": "A part has the wrong sign.",
   "proposal_changed": "The proposal changed.",
-  "group_incomplete": "A confirmation group has to be confirmed together."
+  "group_incomplete": "A confirmation group has to be confirmed together.",
+  "cash_account_required": "The account must be cash."
 }

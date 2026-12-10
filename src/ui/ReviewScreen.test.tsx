@@ -213,6 +213,9 @@ void test("an edited scope is saved before confirm and a new proposal stays on t
   const section = blocked.host.querySelector("[data-testid='review-card']");
   assert.ok(section instanceof HTMLElement);
   act(() => {
+    section.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", altKey: true, bubbles: true }));
+    section.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    section.dispatchEvent(new KeyboardEvent("keydown", { key: "d", bubbles: true }));
     section.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
   });
   assert.equal(textByTestId(blocked.host, "review-description"), "TAXA TESTE");

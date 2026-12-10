@@ -4,6 +4,7 @@ import type { Client } from "openapi-fetch";
 import { I18nextProvider } from "react-i18next";
 
 import { dashboardActions } from "../api/dashboard.ts";
+import { extraActions } from "../api/extra.ts";
 import { householdActions } from "../api/household.ts";
 import { importActions } from "../api/imports.ts";
 import { ledgerActions } from "../api/ledger.ts";
@@ -13,6 +14,7 @@ import { shellDeps } from "./deps.ts";
 import { initialScreen, type Screen } from "./screen.ts";
 import type { paths } from "../generated/schema.ts";
 import { isDashboardPath } from "../domain/dashboard.ts";
+import { isCashbackPath, isCashPath, isReportsPath } from "../domain/extra.ts";
 import { isJointPath, isMemberPath } from "../domain/household.ts";
 import { isImportPath } from "../domain/importWizard.ts";
 import { isReviewPath } from "../domain/review.ts";
@@ -20,13 +22,22 @@ import { isTxnPath } from "../domain/txnPath.ts";
 import type { SessionUser } from "../domain/session.ts";
 import type { Theme } from "../domain/theme.ts";
 import { DashboardScreen } from "../ui/DashboardScreen.tsx";
+import { CashbackScreen } from "../ui/CashbackScreen.tsx";
+import { CashScreen } from "../ui/CashScreen.tsx";
 import { ImportScreen } from "../ui/ImportScreen.tsx";
 import { JointScreen } from "../ui/JointScreen.tsx";
 import { MemberScreen } from "../ui/MemberScreen.tsx";
+import { ReportsScreen } from "../ui/ReportsScreen.tsx";
 import { ReviewScreen } from "../ui/ReviewScreen.tsx";
 import { TxnScreen } from "../ui/TxnScreen.tsx";
 import { LoginForm } from "../ui/LoginForm.tsx";
 import { Shell } from "../ui/Shell.tsx";
+import type { DashboardActions } from "../api/dashboard.ts";
+import type { ExtraActions } from "../api/extra.ts";
+import type { HouseholdActions } from "../api/household.ts";
+import type { ImportActions } from "../ui/ImportScreen.tsx";
+import type { LedgerActions } from "../api/ledger.ts";
+import type { ReviewActions } from "../api/review.ts";
 
 function useShell(instance: i18n, api: Client<paths>, screen: Screen, theme: Theme) {
   const [current, setScreen] = useState(screen);
@@ -55,6 +66,7 @@ export function App({
 }) {
   const shell = useShell(instance, api, initialScreen(user, path), theme);
   const dashboard = useMemo(() => dashboardActions(api), [api]);
+  const extra = useMemo(() => extraActions(api), [api]);
   const household = useMemo(() => householdActions(api), [api]);
   const importing = useMemo(() => importActions(api), [api]);
   const ledger = useMemo(() => ledgerActions(api), [api]);
@@ -78,46 +90,81 @@ export function App({
           onPalette={shell.actions.togglePalette}
           onSignOut={shell.actions.signOut}
         >
-          {isDashboardPath(shell.current.path) ? (
-            <DashboardScreen
-              path={shell.current.path}
-              actions={dashboard}
-              onNavigate={shell.actions.navigate}
-            />
-          ) : null}
-          {isImportPath(shell.current.path) ? (
-            <ImportScreen
-              path={shell.current.path}
-              actions={importing}
-              onNavigate={shell.actions.navigate}
-            />
-          ) : null}
-          {isTxnPath(shell.current.path) ? (
-            <TxnScreen
-              path={shell.current.path}
-              actions={ledger}
-              onNavigate={shell.actions.navigate}
-            />
-          ) : null}
-          {isReviewPath(shell.current.path) ? (
-            <ReviewScreen path={shell.current.path} actions={reviewing} />
-          ) : null}
-          {isJointPath(shell.current.path) ? (
-            <JointScreen
-              path={shell.current.path}
-              actions={household}
-              onNavigate={shell.actions.navigate}
-            />
-          ) : null}
-          {isMemberPath(shell.current.path) ? (
-            <MemberScreen
-              path={shell.current.path}
-              actions={household}
-              onNavigate={shell.actions.navigate}
-            />
-          ) : null}
+          <LedgerPages
+            path={shell.current.path}
+            dashboard={dashboard}
+            importing={importing}
+            ledger={ledger}
+            reviewing={reviewing}
+            onNavigate={shell.actions.navigate}
+          />
+          <ReportPages
+            path={shell.current.path}
+            household={household}
+            extra={extra}
+            onNavigate={shell.actions.navigate}
+          />
         </Shell>
       )}
     </I18nextProvider>
   );
+}
+
+function LedgerPages({
+  path,
+  dashboard,
+  importing,
+  ledger,
+  reviewing,
+  onNavigate,
+}: {
+  readonly path: string;
+  readonly dashboard: DashboardActions;
+  readonly importing: ImportActions;
+  readonly ledger: LedgerActions;
+  readonly reviewing: ReviewActions;
+  readonly onNavigate: (path: string) => void;
+}) {
+  if (isDashboardPath(path)) {
+    return <DashboardScreen path={path} actions={dashboard} onNavigate={onNavigate} />;
+  }
+  if (isImportPath(path)) {
+    return <ImportScreen path={path} actions={importing} onNavigate={onNavigate} />;
+  }
+  if (isTxnPath(path)) {
+    return <TxnScreen path={path} actions={ledger} onNavigate={onNavigate} />;
+  }
+  if (isReviewPath(path)) {
+    return <ReviewScreen path={path} actions={reviewing} />;
+  }
+  return null;
+}
+
+function ReportPages({
+  path,
+  household,
+  extra,
+  onNavigate,
+}: {
+  readonly path: string;
+  readonly household: HouseholdActions;
+  readonly extra: ExtraActions;
+  readonly onNavigate: (path: string) => void;
+}) {
+  if (isJointPath(path)) {
+    return <JointScreen path={path} actions={household} onNavigate={onNavigate} />;
+  }
+  if (isMemberPath(path)) {
+    return <MemberScreen path={path} actions={household} onNavigate={onNavigate} />;
+  }
+  if (isReportsPath(path)) {
+    return <ReportsScreen path={path} actions={extra} onNavigate={onNavigate} />;
+  }
+  if (isCashbackPath(path)) {
+    return <CashbackScreen path={path} actions={extra} onNavigate={onNavigate} />;
+  }
+  if (isCashPath(path)) {
+    return <CashScreen path={path} actions={extra} onNavigate={onNavigate} />;
+  }
+  return null;
 }

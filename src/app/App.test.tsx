@@ -118,3 +118,55 @@ void test("joint and personal routes render under the shell", async () => {
   assert.equal(textByTestId(members.host, "member-a1"), "Membro Fixturea");
   members.unmount();
 });
+
+void test("reports, cashback, and cash render under the shell", async () => {
+  const api = createApi("https://moneta.test", {
+    cookie: () => "",
+    onUnauthorized() { return undefined; },
+    fetch: () => Promise.resolve(new Response(JSON.stringify({
+      pending: { count: 0, total_minor: 0 },
+      years: [],
+      points: [],
+      tags: [],
+      statements: [],
+      months: [],
+      lines: [],
+      program: "cetelem",
+      year: 2099,
+      cumulative_minor: 0,
+      items: [],
+    }), { status: 200, headers: { "content-type": "application/json" } })),
+  });
+  const instance = await createI18n("pt-PT");
+  const reports = await renderWithLocale(
+    createElement(App, { instance, api, user, path: "/reports", theme: "light" }),
+    "pt-PT",
+  );
+  await act(async () => {
+    await Promise.resolve();
+  });
+  assert.equal(textByTestId(reports.host, "page-title"), instance.t("nav.reports"));
+  assert.equal(textByTestId(reports.host, "reports-empty"), instance.t("report.none"));
+  reports.unmount();
+  const cashback = await renderWithLocale(
+    createElement(App, { instance, api, user, path: "/cashback", theme: "light" }),
+    "pt-PT",
+  );
+  await act(async () => {
+    await Promise.resolve();
+  });
+  assert.equal(textByTestId(cashback.host, "page-title"), instance.t("nav.cashback"));
+  assert.equal(textByTestId(cashback.host, "cashback-empty"), instance.t("report.none"));
+  cashback.unmount();
+  const cash = await renderWithLocale(
+    createElement(App, { instance, api, user, path: "/cash", theme: "light" }),
+    "pt-PT",
+  );
+  await act(async () => {
+    await Promise.resolve();
+  });
+  assert.equal(textByTestId(cash.host, "page-title"), instance.t("nav.cash"));
+  assert.equal(textByTestId(cash.host, "cash-empty"), instance.t("report.none"));
+  cash.unmount();
+});
+

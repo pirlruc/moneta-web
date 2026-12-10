@@ -74,6 +74,8 @@ void test("confirm, skip, and save follow the response", async () => {
   assert.equal("hash" in saved ? saved.hash : "", "c".repeat(64));
   const blank = await saveCard(client(200, {}), card());
   assert.equal("code" in blank ? blank.code : "", "invalid_body");
+  const refused = await saveCard(client(422, { code: "invalid_body" }), card());
+  assert.equal("code" in refused ? refused.code : "", "invalid_body");
   const wired = reviewActions(client(200, { items: [], batches: [] }));
   const page = await wired.load("");
   assert.equal("cards" in page ? page.cards.length : -1, 0);
