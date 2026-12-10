@@ -137,5 +137,30 @@
     "source_legacy": "Legacy",
     "source_inherited": "Inherited",
     "source_template": "Split template"
+  },
+  "dash": {
+    "loading": "Loading",
+    "retry": "Try again",
+    "previous": "Previous month",
+    "next": "Next month",
+    "pending": "{{count}} transactions in this period are awaiting confirmation; totals may change. {{amount}}",
+    "income": "Income",
+    "expenses": "Expenses",
+    "savings": "Savings",
+    "rate": "Savings rate",
+    "invested": "Invested",
+    "cashback": "Cetelem cashback",
+    "categories": "Expenses by category",
+    "months": "Last 12 months",
+    "none": "Nothing in this month.",
+    "transfer_missing": "Two adults are required.",
+    "transfer_none": "No transfer is needed.",
+    "transfer_amount": "To transfer {{amount}}",
+    "unexplained": "Unexplained cash {{amount}}",
+    "imports": "Recent imports",
+    "merchants": "Top merchants",
+    "status_open": "Open",
+    "status_done": "Done",
+    "status_reverted": "Reverted"
   }
 }

@@ -6,7 +6,7 @@ import { reportValue } from "../app/actions.ts";
 import { formatMinor, parseMinor, type Locale } from "../domain/format.ts";
 import { parsePercent, reduceSplit, remainder, type SplitState } from "../domain/split.ts";
 import { allocationSave } from "../domain/txnDraft.ts";
-import { listPath, txnHref, txnId, txnQuery } from "../domain/txnPath.ts";
+import { listPath, txnCategory, txnHref, txnId, txnQuery } from "../domain/txnPath.ts";
 import {
   labelText,
   splitFrom,
@@ -34,10 +34,11 @@ export function TxnScreen({
   const [failure, setFailure] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const query = txnQuery(path);
+  const categoryId = txnCategory(path);
   const id = txnId(path);
   useEffect(() => {
     let live = true;
-    void actions.load(query).then((value) => {
+    void actions.load(query, categoryId).then((value) => {
       if (!live) {
         return;
       }
@@ -52,7 +53,7 @@ export function TxnScreen({
     return () => {
       live = false;
     };
-  }, [actions, query, attempt]);
+  }, [actions, query, categoryId, attempt]);
   useEffect(() => {
     if (id === null) {
       return;

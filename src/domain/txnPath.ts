@@ -27,13 +27,27 @@ export function txnId(path: string): string | null {
   return id;
 }
 
+/** A category id carried in the query, or an empty string. */
+export function txnCategory(path: string): string {
+  return queryValue(path, "category");
+}
+
 /** The text filter carried in the query. */
 export function txnQuery(path: string): string {
+  return queryValue(path, "q");
+}
+
+function queryValue(path: string, key: string): string {
   const mark = path.indexOf("?");
   if (mark < 0) {
     return "";
   }
-  return new URLSearchParams(path.slice(mark)).get("q") ?? "";
+  return new URLSearchParams(path.slice(mark)).get(key) ?? "";
+}
+
+/** The list href for one category. */
+export function categoryHref(categoryId: string): string {
+  return `/transactions?category=${encodeURIComponent(categoryId)}`;
 }
 
 /** The registered-line list, without a query. */

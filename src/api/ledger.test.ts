@@ -58,7 +58,24 @@ void test("a ledger page follows the first problem", async () => {
   assert.equal("page" in queried ? queried.page.items.length : -1, 0);
   const refused = await loadLedger(client(401, { code: "unauthenticated" }), "");
   assert.equal("code" in refused ? refused.code : "", "unauthenticated");
+  const seen: { query?: unknown } = {};
+  await loadLedger(capturing(seen), "loja", "c1");
+  const query = seen.query as { q?: string; category_ids?: string[] };
+  assert.equal(query.q, "loja");
+  assert.deepEqual(query.category_ids, ["c1"]);
 });
+
+function capturing(seen: { query?: unknown }): Client<paths> {
+  const response = new Response(null, { status: 200 });
+  const sent = Promise.resolve({ data: { items: [] }, response });
+  return {
+    GET: (_path: string, init?: { params?: { query?: unknown } }) => {
+      seen.query = init?.params?.query;
+      return sent;
+    },
+    PUT: () => sent,
+  } as unknown as Client<paths>;
+}
 
 void test("a detail and a save follow the response status", async () => {
   const detail = await loadDetail(client(200, line), "line-1");

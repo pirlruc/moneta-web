@@ -7,7 +7,7 @@ import type { paths } from "../generated/schema.ts";
 
 /** What the transactions page asks the engine to do. None of these register an import. */
 export interface LedgerActions {
-  readonly load: (query: string) => Promise<{ readonly catalog: TxnCatalog; readonly page: TxnPage } | { readonly code: string }>;
+  readonly load: (query: string, categoryId?: string) => Promise<{ readonly catalog: TxnCatalog; readonly page: TxnPage } | { readonly code: string }>;
   readonly detail: (id: string) => Promise<TxnDetail | { readonly code: string }>;
   readonly save: (id: string, body: AllocationSave & { readonly ok: true }) => Promise<TxnDetail | { readonly code: string }>;
 }
@@ -15,7 +15,7 @@ export interface LedgerActions {
 /** Engine calls for the registered-line list and its split. */
 export function ledgerActions(api: Client<paths>): LedgerActions {
   return {
-    load: (query) => loadLedger(api, query),
+    load: (query, categoryId) => loadLedger(api, query, categoryId ?? ""),
     detail: (id) => loadDetail(api, id),
     save: (id, body) => saveAllocations(api, id, body),
   };
@@ -25,12 +25,13 @@ export function ledgerActions(api: Client<paths>): LedgerActions {
 export async function loadLedger(
   api: Client<paths>,
   query: string,
+  categoryId = "",
 ): Promise<{ readonly catalog: TxnCatalog; readonly page: TxnPage } | { readonly code: string }> {
   const accounts = await api.GET("/api/v1/accounts", { params: { query: { limit: 200 } } });
   const scopes = await api.GET("/api/v1/scopes", { params: { query: { limit: 200 } } });
   const categories = await api.GET("/api/v1/categories", { params: { query: { limit: 200 } } });
   const tags = await api.GET("/api/v1/tags", { params: { query: { limit: 200 } } });
-  const page = await api.GET("/api/v1/transactions", { params: { query: listQuery(query) } });
+  const page = await api.GET("/api/v1/transactions", { params: { query: listQuery(query, categoryId) } });
   const refused = firstProblem([accounts, scopes, categories, tags, page]);
   if (refused !== null) {
     return { code: refused };
@@ -85,11 +86,12 @@ export async function saveAllocations(
   return detail;
 }
 
-function listQuery(query: string): { q?: string; limit: number } {
-  if (query.length === 0) {
-    return { limit: 50 };
+function listQuery(query: string, categoryId: string): { q?: string; limit: number; category_ids?: string[] } {
+  const page = query.length === 0 ? { limit: 50 } : { q: query, limit: 50 };
+  if (categoryId.length === 0) {
+    return page;
   }
-  return { q: query, limit: 50 };
+  return { ...page, category_ids: [categoryId] };
 }
 
 function firstProblem(sent: readonly { readonly response: Response; readonly data?: unknown }[]): string | null {

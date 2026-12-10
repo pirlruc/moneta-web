@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import type { SplitState } from "./split.ts";
 import { allocationSave, type AllocationSave } from "./txnDraft.ts";
-import { barePath, isTxnPath, listPath, txnHref, txnId, txnQuery } from "./txnPath.ts";
+import { barePath, categoryHref, isTxnPath, listPath, txnCategory, txnHref, txnId, txnQuery } from "./txnPath.ts";
 import { labelText, partSource, readCatalog, readTxnDetail, readTxnPage, splitFrom, type TxnDetail } from "./txnRead.ts";
 
 const line = {
@@ -108,6 +108,9 @@ void test("transaction paths keep the list and one id", () => {
   assert.equal(txnQuery("/transactions"), "");
   assert.equal(txnHref("  "), listPath());
   assert.equal(txnHref("café"), "/transactions?q=caf%C3%A9");
+  assert.equal(txnCategory("/transactions?category=c1"), "c1");
+  assert.equal(txnCategory("/transactions"), "");
+  assert.equal(categoryHref("c1"), "/transactions?category=c1");
 });
 
 function state(): SplitState {
