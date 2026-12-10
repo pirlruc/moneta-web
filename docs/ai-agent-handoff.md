@@ -19,7 +19,7 @@
 | P7 T3b | Login form, shell, theme, language menu, and command palette. Page bodies are titles only. |
 | P7 T4 | On `main` as `3e2144b` (PR #6). Upload wizard on `/import`. A CSV with no saved profile collects a mapping and stores it. The upload is still the account file, so the mapping does not change the parser. History is `/import/history`. Review is a link. Nothing is registered here. |
 | P7 T5 | On `main` as `d24b23b` (PR #8). Registered lines on `/transactions`. The drawer edits the split: equal shares, percents, add, remove, and a remainder that must be zero before save. A scope change asks for confirmation and sends the attestation. A part that already has a subcategory cannot be replaced, because the engine has no subcategory list. The detail has no beneficiary, so a save sends none. Tags are names. The list filter is the `q` query only. Explain, templates, bulk edit, and link editing are not on this page. |
-| P7 T6 | On `main` as `bf15927` (PR #10). Card mode on `/review`. A pending line is confirmed with the proposal hash the person saw. Changing the scope or category patches the proposal first, then confirms. A `proposal_changed` refusal replaces the card. Skip and confirm take the whole confirmation group. Table mode and the bulk attestation dialog are still open. |
+| P7 T6 | Card mode and table mode on `/review`. A pending line is confirmed with the proposal hash the person saw. Changing the scope or category patches the proposal first, then confirms. A `proposal_changed` refusal replaces the card. Skip and confirm take the whole confirmation group. Table mode selects at most the loaded page. "Confirmar selecionados" shows the per-scope summary and sends it with `POST /api/v1/staging:confirm`. A high-confidence row brings the rest of its confirmation group with it. |
 
 ## Commands
 
@@ -51,11 +51,11 @@ Host Node older than 24 runs that script in `node:24-bookworm`. CI calls nodedev
 - Import list and detail JSON is an empty object in the engine document, so the generated client types those bodies as unknown. The upload body is `never` because the engine reads raw multipart. The wizard posts with `fetch` and the CSRF header. A saved profile is options only.
 - The history and staged summary show pending, skipped, and possible duplicates. The engine does not return a balance check or confidence bands, so the wizard does not invent them. Revert asks twice. A refusal stays on the page as an errors-catalog notice.
 - Allocation replace wants a subcategory code, and there is no list of subcategories. A part that has a subcategory id is left unchanged. Saving `subcategory_code: null` would clear it. The detail also omits `beneficiary_id`, so a save sends null. Tag ids on the detail are resolved through `GET /api/v1/tags` by name. An unknown tag blocks the save.
-- Playwright is not in this repo. The list, the split editor, and the review cards are covered by component tests and fast-check. A staged line is registered only by confirm.
-- Confirm compares the posted allocations with the stored proposal hash. An edited card is patched first, which stores a new hash, and that hash is what confirm sends. A 409 `proposal_changed` body includes `proposal`. The inbox list does not return an account name. Table mode and `POST /staging:confirm` are not on the page yet.
+- Playwright is not in this repo. The list, the split editor, the review cards, and the attestation dialog are covered by component tests and fast-check. A staged line is registered only by confirm.
+- Confirm compares the posted allocations with the stored proposal hash. An edited card is patched first, which stores a new hash, and that hash is what confirm sends. A 409 `proposal_changed` body includes `proposal` and no row id, so a bulk refusal reloads the page. The inbox list does not return an account name. The attestation counts a line once per scope it touches and sums the part amounts; `total_count` is the number of lines and `total_minor` is the sum of the line amounts. An edit after the dialog opens disables confirm. Top-3 suggestions, Alt+1..9, and the nav badge are not on this page.
 
 ## Suggested next work
 
-1. Rever table mode and the bulk attestation dialog (rest of P7 T6). Do not register an imported line without confirmation.
+1. Painel (P8 T1). Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-09 (`bf15927`, review cards)*
+*Last updated: 2026-12-09 (review table)*

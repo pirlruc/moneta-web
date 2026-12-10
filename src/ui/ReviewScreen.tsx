@@ -1,25 +1,32 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { ReviewActions } from "../api/review.ts";
 import { changedCard } from "../api/review.ts";
 import { reportValue } from "../app/actions.ts";
+import { sameSummary, summarize, type AttestationSummary } from "../domain/attestation.ts";
 import { formatMinor, type Locale } from "../domain/format.ts";
 import {
   canConfirm,
+  chosenCards,
   codeLabel,
+  dropIds,
   groupIds,
   heads,
   reduceReview,
   reviewBatch,
   reviewCommand,
   sameDraft,
+  selectHigh,
+  toggleIds,
   type ReviewCard,
   type ReviewEvent,
   type ReviewState,
 } from "../domain/review.ts";
 import type { CodedChoice } from "../domain/txnRead.ts";
 import { errorText } from "../i18n/messages.ts";
+import { AttestDialog } from "./AttestDialog.tsx";
+import { ReviewTable } from "./ReviewTable.tsx";
 
 /** Pending imported lines. Confirm is the only action that registers one. */
 export function ReviewScreen({
@@ -29,7 +36,7 @@ export function ReviewScreen({
   readonly path: string;
   readonly actions: ReviewActions;
 }) {
-  const { t, i18n } = useTranslation();
+  const { i18n } = useTranslation();
   const locale = i18n.language === "en" ? "en" : "pt-PT";
   const batch = reviewBatch(path);
   const [bundle, setBundle] = useState<Awaited<ReturnType<ReviewActions["load"]>> | null>(null);
@@ -38,10 +45,20 @@ export function ReviewScreen({
   const [failure, setFailure] = useState<string | null>(null);
   const [changed, setChanged] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [mode, setMode] = useState<"cards" | "table">("cards");
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [opened, setOpened] = useState<AttestationSummary | null>(null);
+  const holdNotice = useRef<string | null>(null);
   useEffect(() => {
     let live = true;
     void actions.load(batch).then((value) => {
       acceptLoad(live, value, setBundle, setQueue, setSeen, setFailure);
+      if (!live || holdNotice.current === null) {
+        return;
+      }
+      setFailure(holdNotice.current);
+      setChanged(holdNotice.current === "proposal_changed");
+      holdNotice.current = null;
     });
     return () => {
       live = false;
@@ -50,12 +67,111 @@ export function ReviewScreen({
   if (bundle === null || "code" in bundle) {
     return <Waiting bundle={bundle} failure={failure} onRetry={() => { setAttempt(attempt + 1); setFailure(null); setBundle(null); }} />;
   }
+  return (
+    <Loaded
+      bundle={bundle}
+      queue={queue}
+      setQueue={setQueue}
+      seen={seen}
+      setSeen={setSeen}
+      failure={failure}
+      setFailure={setFailure}
+      changed={changed}
+      setChanged={setChanged}
+      actions={actions}
+      locale={locale}
+      mode={mode}
+      setMode={setMode}
+      selected={selected}
+      setSelected={setSelected}
+      opened={opened}
+      setOpened={setOpened}
+      attempt={attempt}
+      setAttempt={setAttempt}
+      holdNotice={holdNotice}
+    />
+  );
+}
+
+function isStale(opened: AttestationSummary | null, current: AttestationSummary | null): boolean {
+  if (opened === null) {
+    return false;
+  }
+  if (current === null) {
+    return true;
+  }
+  return !sameSummary(current, opened);
+}
+
+function Loaded({
+  bundle,
+  queue,
+  setQueue,
+  seen,
+  setSeen,
+  failure,
+  setFailure,
+  changed,
+  setChanged,
+  actions,
+  locale,
+  mode,
+  setMode,
+  selected,
+  setSelected,
+  opened,
+  setOpened,
+  attempt,
+  setAttempt,
+  holdNotice,
+}: {
+  readonly bundle: Exclude<Awaited<ReturnType<ReviewActions["load"]>>, { code: string }>;
+  readonly queue: ReviewState;
+  readonly setQueue: (value: ReviewState) => void;
+  readonly seen: ReviewCard | null;
+  readonly setSeen: (value: ReviewCard | null) => void;
+  readonly failure: string | null;
+  readonly setFailure: (value: string | null) => void;
+  readonly changed: boolean;
+  readonly setChanged: (value: boolean) => void;
+  readonly actions: ReviewActions;
+  readonly locale: Locale;
+  readonly mode: "cards" | "table";
+  readonly setMode: (mode: "cards" | "table") => void;
+  readonly selected: ReadonlySet<string>;
+  readonly setSelected: (value: ReadonlySet<string>) => void;
+  readonly opened: AttestationSummary | null;
+  readonly setOpened: (value: AttestationSummary | null) => void;
+  readonly attempt: number;
+  readonly setAttempt: (value: number) => void;
+  readonly holdNotice: { current: string | null };
+}) {
+  const { t } = useTranslation();
   const card = heads(queue.cards)[queue.index] ?? null;
   if (card === null) {
     return <p data-testid="review-empty">{t("review.empty")}</p>;
   }
   const original = seen?.id === card.id ? seen : card;
+  const rows = chosenCards(queue.cards, selected);
+  const current = summarize(rows, bundle.scopes);
   return (
+    <section data-testid="review-inbox">
+      <ModeSwitch mode={mode} onMode={setMode} />
+      {mode === "table" ? (
+        <ReviewTable
+          cards={queue.cards}
+          scopes={bundle.scopes}
+          categories={bundle.categories}
+          locale={locale}
+          selected={selected}
+          failure={failure}
+          changed={changed}
+          onToggle={(id) => { setSelected(toggleIds(queue.cards, selected, id)); }}
+          onSelectHigh={() => { setSelected(new Set(selectHigh(queue.cards))); }}
+          onConfirmSelected={() => { openDialog(rows, bundle.scopes, setOpened, setFailure); }}
+          onEvent={(event) => { setQueue(reduceReview(queue, event)); setChanged(false); }}
+        />
+      ) : (
     <ReviewCardView
       card={card}
       members={queue.cards.filter((item) => item.groupId !== null && item.groupId === card.groupId)}
@@ -96,7 +212,105 @@ export function ReviewScreen({
         });
       }}
     />
+      )}
+      {opened === null ? null : (
+        <AttestDialog
+          summary={opened}
+          cards={rows}
+          scopes={bundle.scopes}
+          locale={locale}
+          stale={isStale(opened, current)}
+          onCancel={() => { setOpened(null); }}
+          onConfirm={() => {
+            if (current === null || isStale(opened, current)) {
+              return;
+            }
+            void register(actions, rows, current, queue, selected).then((outcome) => {
+              applyBulk(outcome, holdNotice, attempt, setQueue, setSeen, setSelected, setOpened, setFailure, setChanged, setAttempt);
+            });
+          }}
+        />
+      )}
+    </section>
   );
+}
+
+function ModeSwitch({ mode, onMode }: { readonly mode: "cards" | "table"; readonly onMode: (mode: "cards" | "table") => void }) {
+  const { t } = useTranslation();
+  return (
+    <div>
+      <button data-testid="review-mode-cards" type="button" aria-pressed={mode === "cards"} onClick={() => { onMode("cards"); }}>{t("review.cards")}</button>
+      <button data-testid="review-mode-table" type="button" aria-pressed={mode === "table"} onClick={() => { onMode("table"); }}>{t("review.table")}</button>
+    </div>
+  );
+}
+
+function openDialog(
+  rows: readonly ReviewCard[],
+  scopes: readonly CodedChoice[],
+  setOpened: (value: AttestationSummary | null) => void,
+  setFailure: (value: string | null) => void,
+): void {
+  const summary = summarize(rows, scopes);
+  if (summary === null) {
+    setFailure("scope_required");
+    return;
+  }
+  setFailure(null);
+  setOpened(summary);
+}
+
+type BulkOutcome =
+  | { readonly kind: "done"; readonly state: ReviewState }
+  | { readonly kind: "reload"; readonly code: string }
+  | { readonly kind: "fail"; readonly code: string };
+
+async function register(
+  actions: ReviewActions,
+  rows: readonly ReviewCard[],
+  summary: AttestationSummary,
+  queue: ReviewState,
+  selected: ReadonlySet<string>,
+): Promise<BulkOutcome> {
+  const result = await actions.bulk(rows, summary);
+  if (result.ok) {
+    return { kind: "done", state: dropIds(queue, selected) };
+  }
+  if (result.code === "attestation_mismatch" || result.code === "proposal_changed") {
+    return { kind: "reload", code: result.code };
+  }
+  return { kind: "fail", code: result.code };
+}
+
+function applyBulk(
+  outcome: BulkOutcome,
+  holdNotice: { current: string | null },
+  attempt: number,
+  setQueue: (value: ReviewState) => void,
+  setSeen: (value: ReviewCard | null) => void,
+  setSelected: (value: ReadonlySet<string>) => void,
+  setOpened: (value: AttestationSummary | null) => void,
+  setFailure: (value: string | null) => void,
+  setChanged: (value: boolean) => void,
+  setAttempt: (value: number) => void,
+): void {
+  if (outcome.kind === "done") {
+    setQueue(outcome.state);
+    setSeen(heads(outcome.state.cards)[outcome.state.index] ?? null);
+    setSelected(new Set());
+    setOpened(null);
+    setFailure(null);
+    setChanged(false);
+    return;
+  }
+  if (outcome.kind === "reload") {
+    holdNotice.current = outcome.code;
+    setSelected(new Set());
+    setOpened(null);
+    setAttempt(attempt + 1);
+    return;
+  }
+  setFailure(outcome.code);
 }
 
 function acceptLoad(

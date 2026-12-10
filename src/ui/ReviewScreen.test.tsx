@@ -20,6 +20,7 @@ function card(id = "line", groupId: string | null = null, scope = "conjunta"): R
     amountMinor: -1000,
     currency: "EUR",
     hash,
+    band: id === "fee" ? "medium" : "high",
     defaultScope: id === "line",
     duplicateOf: id === "line" ? "row-9" : null,
     parts: [{
@@ -44,6 +45,7 @@ function actions(overrides: Partial<ReviewActions> = {}): ReviewActions {
     confirm: () => Promise.resolve({ ok: true }),
     skip: () => Promise.resolve({ ok: true }),
     save: (row) => Promise.resolve({ ...row, hash: "b".repeat(64) }),
+    bulk: () => Promise.resolve({ ok: true }),
     ...overrides,
   };
 }
@@ -217,4 +219,148 @@ void test("an edited scope is saved before confirm and a new proposal stays on t
   press(blocked.host, "review-skip-other");
   await settle();
   blocked.unmount();
+});
+
+void test("table mode confirms the selected page through the attestation dialog", async () => {
+  const posted: { ids: string[]; total: number }[] = [];
+  let loads = 0;
+  const view = await renderWithLocale(
+    createElement(ReviewScreen, {
+      path: "/review",
+      actions: actions({
+        load: () => {
+          loads += 1;
+          return Promise.resolve({
+            cards: [card("line", "g1"), card("fee", "g1"), { ...card("other", null, "pessoal"), band: "low" }, { ...card("blank", null), band: "" }],
+            pending: 3,
+            scopes,
+            categories,
+          });
+        },
+        bulk: (rows, summary) => {
+          posted.push({ ids: rows.map((row) => row.id), total: summary.totalCount });
+          if (posted.length === 1) {
+            return Promise.resolve({ ok: false, code: "attestation_mismatch", proposal: null });
+          }
+          return Promise.resolve({ ok: true });
+        },
+      }),
+    }),
+    "pt-PT",
+  );
+  await settle();
+  const instance = await createI18n("pt-PT");
+  press(view.host, "review-mode-table");
+  press(view.host, "review-select-high");
+  const line = view.host.querySelector("[data-testid='review-check-line']");
+  const fee = view.host.querySelector("[data-testid='review-check-fee']");
+  const other = view.host.querySelector("[data-testid='review-check-other']");
+  assert.ok(line instanceof HTMLInputElement && fee instanceof HTMLInputElement && other instanceof HTMLInputElement);
+  assert.equal(line.checked, true);
+  assert.equal(fee.checked, true);
+  assert.equal(other.checked, false);
+  assert.equal(view.host.querySelector("[data-testid='review-row-line']")?.getAttribute("data-default"), "true");
+  press(view.host, "review-confirm-selected");
+  assert.equal(textByTestId(view.host, "review-attest").includes(instance.t("review.attest_title")), true);
+  const scope = view.host.querySelector("[data-testid='review-table-scope-line']");
+  assert.ok(scope instanceof HTMLSelectElement);
+  act(() => {
+    scope.value = "pessoal";
+    scope.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  assert.equal(textByTestId(view.host, "review-attest-stale"), instance.t("review.attest_stale"));
+  const held = view.host.querySelector("[data-testid='review-attest-confirm']");
+  assert.ok(held instanceof HTMLButtonElement);
+  assert.equal(held.disabled, true);
+  press(view.host, "review-attest-cancel");
+  const category = view.host.querySelector("[data-testid='review-table-category-line']");
+  assert.ok(category instanceof HTMLSelectElement);
+  act(() => {
+    scope.value = "conjunta";
+    scope.dispatchEvent(new Event("change", { bubbles: true }));
+    category.value = "varias";
+    category.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  press(view.host, "review-confirm-selected");
+  press(view.host, "review-attest-confirm");
+  await settle();
+  await settle();
+  assert.equal(textByTestId(view.host, "review-notice"), instance.t("errors:attestation_mismatch"));
+  assert.equal(loads, 2);
+  press(view.host, "review-select-high");
+  press(view.host, "review-confirm-selected");
+  press(view.host, "review-attest-confirm");
+  await settle();
+  assert.deepEqual(posted.map((item) => item.ids), [["line", "fee"], ["line", "fee"]]);
+  assert.equal(posted[0]?.total, 2);
+  assert.equal(view.host.querySelector("[data-testid='review-check-line']"), null);
+  assert.ok(view.host.querySelector("[data-testid='review-check-other']") instanceof HTMLInputElement);
+  view.unmount();
+  let reloads = 0;
+  const changed = await renderWithLocale(
+    createElement(ReviewScreen, {
+      path: "/review",
+      actions: actions({
+        load: () => {
+          reloads += 1;
+          return Promise.resolve({ cards: [card("line", "g1"), card("fee", "g1")], pending: 2, scopes, categories });
+        },
+        bulk: () => Promise.resolve({ ok: false, code: "proposal_changed", proposal: null }),
+      }),
+    }),
+    "en",
+  );
+  await settle();
+  const english = await createI18n("en");
+  press(changed.host, "review-mode-table");
+  press(changed.host, "review-select-high");
+  press(changed.host, "review-confirm-selected");
+  press(changed.host, "review-attest-confirm");
+  await settle();
+  await settle();
+  assert.equal(textByTestId(changed.host, "review-changed"), english.t("review.changed"));
+  assert.equal(reloads, 2);
+  changed.unmount();
+  const blockedGroup = await renderWithLocale(
+    createElement(ReviewScreen, {
+      path: "/review",
+      actions: actions({
+        load: () => Promise.resolve({ cards: [card()], pending: 1, scopes, categories }),
+        bulk: () => Promise.resolve({ ok: false, code: "group_incomplete", proposal: null }),
+      }),
+    }),
+    "en",
+  );
+  await settle();
+  press(blockedGroup.host, "review-mode-table");
+  press(blockedGroup.host, "review-select-high");
+  press(blockedGroup.host, "review-confirm-selected");
+  press(blockedGroup.host, "review-attest-confirm");
+  await settle();
+  assert.equal(textByTestId(blockedGroup.host, "review-notice"), english.t("errors:group_incomplete"));
+  blockedGroup.unmount();
+  const unknown = card();
+  const part = unknown.parts[0];
+  assert.ok(part !== undefined);
+  const missing = await renderWithLocale(
+    createElement(ReviewScreen, {
+      path: "/review",
+      actions: actions({
+        load: () => Promise.resolve({
+          cards: [{ ...unknown, parts: [{ ...part, scopeCode: "outra" }] }],
+          pending: 1,
+          scopes,
+          categories,
+        }),
+      }),
+    }),
+    "en",
+  );
+  await settle();
+  press(missing.host, "review-mode-table");
+  press(missing.host, "review-select-high");
+  press(missing.host, "review-confirm-selected");
+  assert.equal(textByTestId(missing.host, "review-notice"), english.t("errors:scope_required"));
+  assert.equal(missing.host.querySelector("[data-testid='review-attest']"), null);
+  missing.unmount();
 });

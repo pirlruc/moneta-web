@@ -1,5 +1,6 @@
 import type { Client } from "openapi-fetch";
 
+import type { AttestationSummary } from "../domain/attestation.ts";
 import { problemCode } from "./errors.ts";
 import {
   applyProposal,
@@ -19,6 +20,7 @@ export interface ReviewActions {
   readonly confirm: (card: ReviewCard) => Promise<ConfirmResult>;
   readonly skip: (ids: readonly string[], reason: "duplicate" | "not_ours") => Promise<{ readonly ok: true } | { readonly code: string }>;
   readonly save: (card: ReviewCard) => Promise<ReviewCard | { readonly code: string }>;
+  readonly bulk: (cards: readonly ReviewCard[], summary: AttestationSummary) => Promise<ConfirmResult>;
 }
 
 /** The pending queue and the labels the card can show. */
@@ -41,6 +43,7 @@ export function reviewActions(api: Client<paths>): ReviewActions {
     confirm: (card) => confirmCard(api, card),
     skip: (ids, reason) => skipCards(api, ids, reason),
     save: (card) => saveCard(api, card),
+    bulk: (cards, summary) => confirmMany(api, cards, summary),
   };
 }
 
@@ -86,6 +89,32 @@ export async function skipCards(
   });
   if (!sent.response.ok) {
     return { code: problemCode(sent.data) };
+  }
+  return { ok: true };
+}
+
+/** Register every selected row. The attestation is the summary the dialog showed. */
+export async function confirmMany(
+  api: Client<paths>,
+  cards: readonly ReviewCard[],
+  summary: AttestationSummary,
+): Promise<ConfirmResult> {
+  const sent = await api.POST("/api/v1/staging:confirm", {
+    body: {
+      items: cards.map((card) => ({ row_id: card.id, proposal_hash: card.hash })),
+      attestation: {
+        by_scope: summary.byScope.map((row) => ({
+          scope_id: row.scopeId,
+          count: row.count,
+          total_minor: row.totalMinor,
+        })),
+        total_count: summary.totalCount,
+        total_minor: summary.totalMinor,
+      },
+    },
+  });
+  if (!sent.response.ok) {
+    return { ok: false, code: problemCode(sent.data), proposal: proposalOf(sent.data) };
   }
   return { ok: true };
 }

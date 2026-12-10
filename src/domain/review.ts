@@ -12,6 +12,9 @@ export interface ReviewPart {
   readonly source: PartSource;
 }
 
+/** Confidence the engine stored on the staged row. */
+type ConfidenceBand = "high" | "medium" | "low" | "";
+
 /** One staged line. A group shares `groupId` and is decided together. */
 export interface ReviewCard {
   readonly id: string;
@@ -21,6 +24,7 @@ export interface ReviewCard {
   readonly amountMinor: number;
   readonly currency: string;
   readonly hash: string;
+  readonly band: ConfidenceBand;
   readonly defaultScope: boolean;
   readonly duplicateOf: string | null;
   readonly parts: readonly ReviewPart[];
@@ -39,8 +43,8 @@ export type ReviewEvent =
   | { readonly type: "prev" }
   | { readonly type: "drop" }
   | { readonly type: "replace"; readonly card: ReviewCard }
-  | { readonly type: "scope"; readonly index: number; readonly scopeCode: string }
-  | { readonly type: "category"; readonly index: number; readonly categoryCode: string };
+  | { readonly type: "scope"; readonly index: number; readonly scopeCode: string; readonly id?: string }
+  | { readonly type: "category"; readonly index: number; readonly categoryCode: string; readonly id?: string };
 
 const HASH = 64;
 
@@ -89,6 +93,55 @@ export function heads(cards: readonly ReviewCard[]): readonly ReviewCard[] {
     }
   }
   return found;
+}
+
+/** Check or clear a whole confirmation group. */
+export function toggleIds(cards: readonly ReviewCard[], selected: ReadonlySet<string>, id: string): ReadonlySet<string> {
+  const members = groupIds(cards, id);
+  const next = new Set(selected);
+  const on = members.length > 0 && members.every((item) => next.has(item));
+  for (const item of members) {
+    if (on) {
+      next.delete(item);
+    } else {
+      next.add(item);
+    }
+  }
+  return next;
+}
+
+/** High-confidence rows on this page, plus the rest of each of their groups. */
+export function selectHigh(cards: readonly ReviewCard[]): readonly string[] {
+  const chosen = new Set<string>();
+  for (const card of cards) {
+    if (card.band !== "high") {
+      continue;
+    }
+    for (const id of groupIds(cards, card.id)) {
+      chosen.add(id);
+    }
+  }
+  return cards.filter((item) => chosen.has(item.id)).map((item) => item.id);
+}
+
+/** The selected rows, in page order. */
+export function chosenCards(cards: readonly ReviewCard[], ids: ReadonlySet<string>): readonly ReviewCard[] {
+  return cards.filter((item) => ids.has(item.id));
+}
+
+/** A bulk confirm needs a complete group, a hash, and a matching split, at most one page. */
+export function selectionReady(cards: readonly ReviewCard[], ids: ReadonlySet<string>): boolean {
+  const chosen = cards.filter((item) => ids.has(item.id));
+  if (chosen.length === 0 || chosen.length > 200 || chosen.length !== ids.size) {
+    return false;
+  }
+  return chosen.every((item) => canConfirm(item) && groupIds(cards, item.id).every((id) => ids.has(id)));
+}
+
+/** Drop the rows a bulk confirm registered. */
+export function dropIds(state: ReviewState, ids: ReadonlySet<string>): ReviewState {
+  const cards = state.cards.filter((item) => !ids.has(item.id));
+  return { cards, index: clamp(state.index, heads(cards).length) };
 }
 
 /** Every id decided with this row. A row without a group is alone. */
@@ -205,6 +258,7 @@ export function applyProposal(card: ReviewCard, proposal: unknown): ReviewCard |
   return {
     ...card,
     hash: text(body.hash),
+    band: bandOf(body.band).length === 0 ? card.band : bandOf(body.band),
     defaultScope: body.default_scope === true,
     duplicateOf: duplicate.length === 0 ? null : duplicate,
     parts: readParts(body.allocations),
@@ -253,8 +307,15 @@ function replace(state: ReviewState, card: ReviewCard): ReviewState {
   return { ...state, cards: state.cards.map((item) => item.id === card.id ? card : item) };
 }
 
+function focused(state: ReviewState, id: string | undefined): ReviewCard | undefined {
+  if (id === undefined) {
+    return heads(state.cards)[state.index];
+  }
+  return state.cards.find((item) => item.id === id);
+}
+
 function edit(state: ReviewState, event: Extract<ReviewEvent, { type: "scope" | "category" }>): ReviewState {
-  const card = heads(state.cards)[state.index];
+  const card = focused(state, event.id);
   if (card === undefined) {
     return state;
   }
@@ -296,6 +357,7 @@ function readCard(value: unknown): ReviewCard | null {
     amountMinor: num(parsed.amount_minor),
     currency: text(parsed.currency),
     hash: text(body.proposal_hash),
+    band: bandOf(body.confidence_band),
     defaultScope: proposal.default_scope === true,
     duplicateOf: duplicate.length === 0 ? null : duplicate,
     parts: readParts(proposal.allocations),
@@ -347,6 +409,13 @@ function strings(value: unknown): readonly string[] {
     }
   }
   return found;
+}
+
+function bandOf(value: unknown): ConfidenceBand {
+  if (value === "high" || value === "medium" || value === "low") {
+    return value;
+  }
+  return "";
 }
 
 function batchCount(value: unknown, batchId: string): number {

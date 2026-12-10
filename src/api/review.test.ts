@@ -5,7 +5,7 @@ import type { Client } from "openapi-fetch";
 
 import type { paths } from "../generated/schema.ts";
 import type { ReviewCard } from "../domain/review.ts";
-import { changedCard, confirmCard, loadReview, reviewActions, saveCard, skipCards } from "./review.ts";
+import { changedCard, confirmCard, confirmMany, loadReview, reviewActions, saveCard, skipCards } from "./review.ts";
 
 const hash = "a".repeat(64);
 
@@ -27,6 +27,7 @@ function card(): ReviewCard {
     amountMinor: -1000,
     currency: "EUR",
     hash,
+    band: "high",
     defaultScope: false,
     duplicateOf: null,
     parts: [{
@@ -77,3 +78,32 @@ void test("confirm, skip, and save follow the response", async () => {
   const page = await wired.load("");
   assert.equal("cards" in page ? page.cards.length : -1, 0);
 });
+
+void test("a bulk confirm sends the summary the dialog showed", async () => {
+  const summary = {
+    byScope: [{ scopeId: "s1", count: 1, totalMinor: -1000 }],
+    totalCount: 1,
+    totalMinor: -1000,
+  };
+  const seen: { body?: unknown } = {};
+  const posted = await confirmMany(capturing(409, { code: "attestation_mismatch" }, seen), [card()], summary);
+  assert.equal(posted.ok, false);
+  const body = seen.body as { items?: { row_id: string }[]; attestation?: { total_count: number } };
+  assert.equal(body.items?.[0]?.row_id, "line");
+  assert.equal(body.attestation?.total_count, 1);
+  const registered = await confirmMany(client(200, { status: "confirmed", txn_ids: [] }), [card()], summary);
+  assert.equal(registered.ok, true);
+});
+
+function capturing(status: number, data: unknown, seen: { body?: unknown }): Client<paths> {
+  const response = new Response(null, { status });
+  const sent = Promise.resolve({ data, response });
+  return {
+    GET: () => sent,
+    POST: (_path: string, init?: { body?: unknown }) => {
+      seen.body = init?.body;
+      return sent;
+    },
+    PATCH: () => sent,
+  } as unknown as Client<paths>;
+}
