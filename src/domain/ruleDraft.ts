@@ -177,6 +177,20 @@ export function actionOf(action: Action): Record<string, unknown> | null {
   return body;
 }
 
+/** A suggestion draft has a match and an action, and no saved id. */
+export function draftFromProposal(value: unknown): Draft | null {
+  const body = record(value);
+  if (body === null) {
+    return null;
+  }
+  const root = parseGroup(body.match, "root");
+  const action = parseAction(body.action);
+  if (root === null || action === null) {
+    return null;
+  }
+  return { ...blankDraft(), root, action };
+}
+
 /** Read a stored rule. An unreadable tree is locked so a save cannot replace it. */
 export function draftFromRule(value: unknown): Draft | null {
   const body = record(value);
