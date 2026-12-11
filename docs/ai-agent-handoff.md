@@ -24,7 +24,7 @@
 | P8 T2 | On `main` as `61f7517` (PR #16). Conjunta on `/joint`. Pessoal lists active adults on `/members` and opens one adult at `/members/:id`. The year and the grouping come from the query, and both reports ask for corrected mode. Pending rows stay out of the totals and, when any are waiting, a banner links to Rever. Conjunta shows each period's category totals. Pessoal shows received, own expenses, joint share, expenses, and difference. The joint document has no transfer figure and no rates. The member document has no own-category columns and no yearly rates. |
 | P8 T3 | On `main` as `fc4a262` (PR #18). Relatórios on `/reports/:tab` (annual history, one trend series, tag totals, card reconciliation). Cashback on `/cashback` for one programme and one year. Dinheiro on `/cash` lists withdrawals, recorded cash, unexplained cash, and the cash lines. The cash form posts `POST /api/v1/transactions`; that save is the confirmation. |
 | P8 T4 | On `main` as `2bd174e` (PR #20). Categorias on `/taxonomy` (bilingual labels, missing-English filter, tags, legacy map). Definições on `/settings` (language, CSV export). |
-| P8 T5 | On this branch. Regras on `/rules`: the active list, groups, reorder of the full list, and bulk enable, disable, archive, and move. |
+| P8 T5 | On `main` as `9f3ee8b` (PR #22). Regras on `/rules`: the active list, groups, reorder of the full list, and bulk enable, disable, archive, and move. |
 
 ## Commands
 
@@ -68,4 +68,4 @@ Host Node older than 24 runs that script in `node:24-bookworm`. CI calls nodedev
 
 1. Rule editor, condition builder, and test panel (P8 T6). Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-10 (rules list on this branch; categories remain `2bd174e`)*
+*Last updated: 2026-12-11 (`9f3ee8b`, rules list, groups, and reorder)*
