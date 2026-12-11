@@ -20,6 +20,7 @@ import {
   type RuleRow,
 } from "../domain/rules.ts";
 import { errorText } from "../i18n/messages.ts";
+import { BenchNav } from "./Workbench.tsx";
 
 const RULE = "rule";
 const BLANK = "";
@@ -46,6 +47,7 @@ export function RulesScreen({
   return (
     <div>
       <a data-testid={`${RULE}-new`} href="/rules/new" onClick={(event) => { event.preventDefault(); onNavigate("/rules/new"); }}>{t("rule.new")}</a>
+      <BenchNav onNavigate={onNavigate} />
       <Filters path={path} groups={loaded.bundle.groups} onNavigate={onNavigate} />
       <GroupBar groups={loaded.bundle.groups} actions={actions} onChanged={reload} />
       <RuleList

@@ -27,6 +27,7 @@
 | P8 T5 | On `main` as `9f3ee8b` (PR #22). Regras on `/rules`: the active list, groups, reorder of the full list, and bulk enable, disable, archive, and move. |
 | P8 T6 | On `main` as `7a07395` (PR #24). `/rules/new` and `/rules/:id` edit one rule: a condition tree, classify / tag / split, a 400 ms test, and a version conflict dialog. Saving, validating, and testing do not register a line. |
 | P8 T7 | On `main` as `4b9298d` (PR #26). `/rules/runs/:id` previews a ruleset, accepts each scope change on its own and category changes together, then queues the apply and can undo it. Movimentos opens that preview. Applying changes registered lines. It does not register an import. |
+| P8 T8 | On this branch. `/rules/suggestions`, `/rules/diagnostics`, `/rules/merchants`, `/rules/exchange`, and `/rules/:id/history`. Accepting a suggestion opens the editor and does not save the rule. Restore copies a snapshot forward. Export warns that the file holds merchant names. None of these register a line. |
 
 ## Commands
 
@@ -65,11 +66,12 @@ Host Node older than 24 runs that script in `node:24-bookworm`. CI calls nodedev
 - Categorias has no subcategory list, so the page cannot show a tree of existing children or a merge picker. A subcategory created in the session is the POST response only. Deactivating a category that rules still name returns `referenced_by_rules` until the save sends `disable_rules`. Legacy apply marks mappings applied and does not register a line. CSV export downloads confirmed allocations. Language reuses `PATCH /api/v1/auth/me`.
 - Reorder sends every active rule id and the ruleset version. It is offered only on the unfiltered list, because a filtered subset is not the active set. A `ruleset_changed` refusal reloads the list. Bulk enable, disable, archive, and move do not register a line.
 - The editor saves a rule and does not register a line. Validate and test write nothing. An unreadable tree is locked. Amounts are integer minor units (`low,high` for between). The history test waits 400 ms. A version conflict reloads the returned rule or resubmits on its version.
-- A reclassify preview does not change a line. Apply sends `If-Match` with the preview hash and queues a job. Each scope change needs its own tick. Category changes share one toggle. A scope summary is required only when a chosen line changes scope. The preview item has parts, not a description or a date. Undo restores lines that still match the applied parts. The explain panel is a later slice.
+- A reclassify preview does not change a line. Apply sends `If-Match` with the preview hash and queues a job. Each scope change needs its own tick. Category changes share one toggle. A scope summary is required only when a chosen line changes scope. The preview item has parts, not a description or a date. Undo restores lines that still match the applied parts.
+- A suggestion list has the merchant, the sign, the support, and the share. The proposed action arrives only from accept, and the rule is not saved until the editor is saved. The draft is held in memory until that editor opens; a reload opens a blank rule. Lint queues a job and there is no job-status route. Saving an alias queues a merchant-key recompute and does not rewrite descriptions. Export warns that the file holds merchant names. Import apply writes the accepted rules or none of them. Restore appends a new version and does not rewrite history. The explain panel is a later slice.
 - Confirm compares the posted allocations with the stored proposal hash. An edited card is patched first, which stores a new hash, and that hash is what confirm sends. A 409 `proposal_changed` body includes `proposal` and no row id, so a bulk refusal reloads the page. The inbox list does not return an account name. The attestation counts a line once per scope it touches and sums the part amounts; `total_count` is the number of lines and `total_minor` is the sum of the line amounts. An edit after the dialog opens disables confirm. Top-3 suggestions, Alt+1..9, and the nav badge are not on this page.
 
 ## Suggested next work
 
-1. Rule history, suggestions, diagnostics, merchant aliases, and import/export (P8 T8). Do not register an imported line without confirmation.
+1. Explain panel in the transaction drawer and the override hint (P8 T9). Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-11 (`4b9298d`, reclassify preview, apply, and undo)*
+*Last updated: 2026-12-11 (rule history, suggestions, diagnostics, merchants, and import/export)*

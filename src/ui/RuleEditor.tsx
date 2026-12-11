@@ -5,6 +5,7 @@ import type { Choice, EditorActions, EditorCatalog, TestReport } from "../api/ru
 import {
   actionOf,
   blankDraft,
+  draftFromProposal,
   canAdd,
   canNegate,
   canWrap,
@@ -20,6 +21,7 @@ import {
   type Node,
 } from "../domain/ruleDraft.ts";
 import { ruleEditorId } from "../domain/rules.ts";
+import { takeProposal } from "../domain/workbench.ts";
 import { ruleSummary } from "../domain/ruleSummary.ts";
 import { errorText } from "../i18n/messages.ts";
 
@@ -146,6 +148,7 @@ function EditorForm({
       <TestPane catalog={catalog} actions={actions} draft={draft} />
       <button data-testid={`${EDITOR}-save`} type="submit" disabled={!ready}>{t("rule.save")}</button>
       <button data-testid={`${EDITOR}-cancel`} type="button" onClick={() => { onNavigate("/rules"); }}>{t("rule.cancel")}</button>
+      {draft.ruleId === null ? null : <button data-testid={`${EDITOR}-history`} type="button" onClick={() => { onNavigate(`/rules/${draft.ruleId ?? ""}/history`); }}>{t("bench.history")}</button>}
     </form>
   );
 }
@@ -500,13 +503,20 @@ function useTest(actions: EditorActions, draft: Draft): {
   return { report, period, setPeriod };
 }
 
+function proposalDraft(value: unknown): Draft {
+  if (value === null) {
+    return blankDraft();
+  }
+  return draftFromProposal(value) ?? blankDraft();
+}
+
 async function openEditor(actions: EditorActions, id: string): Promise<{ readonly catalog: EditorCatalog; readonly draft: Draft } | { readonly code: string }> {
   const catalog = await actions.loadCatalog();
   if ("code" in catalog) {
     return catalog;
   }
   if (id === NEW) {
-    return { catalog, draft: blankDraft() };
+    return { catalog, draft: proposalDraft(takeProposal()) };
   }
   const loaded = await actions.loadRule(id);
   if ("code" in loaded) {
