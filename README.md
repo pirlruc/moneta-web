@@ -11,6 +11,20 @@ npm run dev
 
 The dev server is Vite. The engine is a separate process. This repository does not store bank files.
 
+## Image
+
+A `v*` tag publishes `ghcr.io/pirlruc/moneta-web`. Pin the digest from that release. The process listens on port 8080 and serves the built client. API calls stay on the same origin, so the proxy sends `/api/` to the engine.
+
+```bash
+docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges \
+  --tmpfs /tmp \
+  --tmpfs /var/cache/nginx \
+  -p 127.0.0.1:8080:8080 \
+  ghcr.io/pirlruc/moneta-web@sha256:DIGEST
+```
+
+The page does not register a line. Confirmation stays on the engine.
+
 ## Check
 
 ```bash
