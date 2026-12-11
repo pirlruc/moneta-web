@@ -26,5 +26,8 @@
   "proposal_changed": "The proposal changed.",
   "group_incomplete": "A confirmation group has to be confirmed together.",
   "cash_account_required": "The account must be cash.",
-  "referenced_by_rules": "Active rules use this item."
+  "referenced_by_rules": "Active rules use this item.",
+  "ruleset_changed": "The rules changed. The list was reloaded.",
+  "rule_order_invalid": "The order must list every active rule once.",
+  "rule_reference_invalid": "The rule names an unknown code."
 }

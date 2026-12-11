@@ -29,6 +29,9 @@ const ERROR_KEYS = {
   group_incomplete: "errors:group_incomplete",
   cash_account_required: "errors:cash_account_required",
   referenced_by_rules: "errors:referenced_by_rules",
+  ruleset_changed: "errors:ruleset_changed",
+  rule_order_invalid: "errors:rule_order_invalid",
+  rule_reference_invalid: "errors:rule_reference_invalid",
 } as const;
 
 type ErrorKey = (typeof ERROR_KEYS)[keyof typeof ERROR_KEYS];
