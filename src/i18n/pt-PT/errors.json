@@ -26,5 +26,8 @@
   "proposal_changed": "A proposta mudou.",
   "group_incomplete": "Um grupo tem de ser confirmado em conjunto.",
   "cash_account_required": "A conta tem de ser dinheiro.",
-  "referenced_by_rules": "Regras ativas usam este item."
+  "referenced_by_rules": "Regras ativas usam este item.",
+  "ruleset_changed": "As regras mudaram. A lista foi atualizada.",
+  "rule_order_invalid": "A ordem tem de incluir cada regra ativa uma vez.",
+  "rule_reference_invalid": "A regra usa um código desconhecido."
 }

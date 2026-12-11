@@ -197,5 +197,15 @@ void test("taxonomy and settings render under the shell", async () => {
   assert.equal(textByTestId(settings.host, "page-title"), instance.t("nav.settings"));
   assert.equal(textByTestId(settings.host, "set-locale-pt"), instance.t("locale.pt"));
   settings.unmount();
+  const rules = await renderWithLocale(
+    createElement(App, { instance, api, user, path: "/rules", theme: "light" }),
+    "pt-PT",
+  );
+  await act(async () => {
+    await Promise.resolve();
+  });
+  assert.equal(textByTestId(rules.host, "page-title"), instance.t("nav.rules"));
+  assert.equal(textByTestId(rules.host, "rule-empty"), instance.t("rule.empty"));
+  rules.unmount();
 });
 
