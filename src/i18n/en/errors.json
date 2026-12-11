@@ -32,5 +32,7 @@
   "rule_reference_invalid": "The rule names an unknown code.",
   "rule_invalid": "The rule is not valid.",
   "invalid_regex": "The pattern is not valid.",
-  "rule_version_conflict": "Someone else changed the rule."
+  "rule_version_conflict": "Someone else changed the rule.",
+  "preview_stale": "The preview is out of date.",
+  "precondition_required": "The preview version is missing."
 }

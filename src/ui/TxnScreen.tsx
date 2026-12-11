@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { LedgerActions } from "../api/ledger.ts";
+import type { RunActions } from "../api/reclassify.ts";
 import { reportValue } from "../app/actions.ts";
 import { formatMinor, parseMinor, type Locale } from "../domain/format.ts";
 import { parsePercent, reduceSplit, remainder, type SplitState } from "../domain/split.ts";
@@ -14,17 +15,28 @@ import {
   type TxnDetail,
   type TxnPage,
 } from "../domain/txnRead.ts";
+import { runHref, windowReady, type RunWindow } from "../domain/reclassify.ts";
 import { errorText } from "../i18n/messages.ts";
 import { MoneyInput } from "./MoneyInput.tsx";
+import { WindowFields } from "./RunScreen.tsx";
+
+const IDLE_RUNS: RunActions = {
+  preview: () => Promise.resolve({ code: "not_found" }),
+  load: () => Promise.resolve({ code: "not_found" }),
+  apply: () => Promise.resolve({ code: "not_found" }),
+  revert: () => Promise.resolve({ code: "not_found" }),
+};
 
 /** Registered lines and the drawer that edits their split. */
 export function TxnScreen({
   path,
   actions,
+  runs = IDLE_RUNS,
   onNavigate,
 }: {
   readonly path: string;
   readonly actions: LedgerActions;
+  readonly runs?: RunActions;
   readonly onNavigate: (path: string) => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -83,6 +95,7 @@ export function TxnScreen({
         catalog={bundle.catalog}
         locale={locale}
         query={query}
+        runs={runs}
         onNavigate={onNavigate}
       />
     );
@@ -113,6 +126,54 @@ export function TxnScreen({
   );
 }
 
+function Reapply({
+  catalog,
+  runs,
+  onNavigate,
+}: {
+  readonly catalog: TxnCatalog;
+  readonly runs: RunActions;
+  readonly onNavigate: (path: string) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState<RunWindow>({ from: "", to: "", accountId: "", includeManual: false });
+  const [failure, setFailure] = useState<string | null>(null);
+  if (!open) {
+    return <button data-testid="txn-reapply" type="button" onClick={() => { setOpen(true); }}>{t("run.reapply")}</button>;
+  }
+  return (
+    <form
+      data-testid="txn-reapply-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void preview(runs, draft, onNavigate, setFailure);
+      }}
+    >
+      <WindowFields value={draft} accounts={catalog.accounts} onChange={setDraft} />
+      {failure === null ? null : <p data-testid="txn-reapply-error">{errorText(i18n, failure)}</p>}
+      <button data-testid="txn-reapply-go" type="submit" disabled={!windowReady(draft)}>{t("run.preview")}</button>
+    </form>
+  );
+}
+
+async function preview(
+  runs: RunActions,
+  draft: RunWindow,
+  onNavigate: (path: string) => void,
+  setFailure: (code: string | null) => void,
+): Promise<void> {
+  if (!windowReady(draft)) {
+    return;
+  }
+  const result = await runs.preview(draft);
+  if ("code" in result) {
+    setFailure(result.code);
+    return;
+  }
+  onNavigate(runHref(result.id, draft));
+}
+
 function ErrorPanel({ code, onRetry }: { readonly code: string; readonly onRetry: () => void }) {
   const { t, i18n } = useTranslation();
   return (
@@ -128,18 +189,21 @@ function TxnList({
   catalog,
   locale,
   query,
+  runs,
   onNavigate,
 }: {
   readonly page: TxnPage;
   readonly catalog: TxnCatalog;
   readonly locale: Locale;
   readonly query: string;
+  readonly runs: RunActions;
   readonly onNavigate: (path: string) => void;
 }) {
   const { t } = useTranslation();
   const [text, setText] = useState(query);
   return (
     <section data-testid="txn-list">
+      <Reapply catalog={catalog} runs={runs} onNavigate={onNavigate} />
       <form
         onSubmit={(event) => {
           event.preventDefault();

@@ -32,5 +32,7 @@
   "rule_reference_invalid": "A regra usa um código desconhecido.",
   "rule_invalid": "A regra não é válida.",
   "invalid_regex": "A expressão não é válida.",
-  "rule_version_conflict": "A regra foi alterada por outra pessoa."
+  "rule_version_conflict": "A regra foi alterada por outra pessoa.",
+  "preview_stale": "A pré-visualização ficou desatualizada.",
+  "precondition_required": "Falta a versão da pré-visualização."
 }

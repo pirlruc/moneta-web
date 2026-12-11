@@ -9,6 +9,7 @@ import { householdActions } from "../api/household.ts";
 import { importActions } from "../api/imports.ts";
 import { ledgerActions } from "../api/ledger.ts";
 import { reviewActions } from "../api/review.ts";
+import { runActions } from "../api/reclassify.ts";
 import { editorActions } from "../api/ruleEditor.ts";
 import { rulesActions } from "../api/rules.ts";
 import { taxonomyActions } from "../api/taxonomy.ts";
@@ -21,6 +22,7 @@ import { isCashbackPath, isCashPath, isReportsPath } from "../domain/extra.ts";
 import { isJointPath, isMemberPath } from "../domain/household.ts";
 import { isImportPath } from "../domain/importWizard.ts";
 import { isReviewPath } from "../domain/review.ts";
+import { runId } from "../domain/reclassify.ts";
 import { isRulesPath, ruleEditorId } from "../domain/rules.ts";
 import { isSettingsPath, isTaxonomyPath } from "../domain/taxonomy.ts";
 import { isTxnPath } from "../domain/txnPath.ts";
@@ -33,6 +35,7 @@ import { ImportScreen } from "../ui/ImportScreen.tsx";
 import { JointScreen } from "../ui/JointScreen.tsx";
 import { MemberScreen } from "../ui/MemberScreen.tsx";
 import { ReportsScreen } from "../ui/ReportsScreen.tsx";
+import { RunScreen } from "../ui/RunScreen.tsx";
 import { RuleEditor } from "../ui/RuleEditor.tsx";
 import { RulesScreen } from "../ui/RulesScreen.tsx";
 import { ReviewScreen } from "../ui/ReviewScreen.tsx";
@@ -46,6 +49,7 @@ import type { HouseholdActions } from "../api/household.ts";
 import type { ImportActions } from "../ui/ImportScreen.tsx";
 import type { LedgerActions } from "../api/ledger.ts";
 import type { ReviewActions } from "../api/review.ts";
+import type { RunActions } from "../api/reclassify.ts";
 import type { EditorActions } from "../api/ruleEditor.ts";
 import type { RulesActions } from "../api/rules.ts";
 import type { TaxonomyActions } from "../api/taxonomy.ts";
@@ -84,6 +88,7 @@ export function App({
   const reviewing = useMemo(() => reviewActions(api), [api]);
   const rules = useMemo(() => rulesActions(api), [api]);
   const editor = useMemo(() => editorActions(api), [api]);
+  const runs = useMemo(() => runActions(api), [api]);
   const taxonomy = useMemo(() => taxonomyActions(api), [api]);
   return (
     <I18nextProvider i18n={instance}>
@@ -110,6 +115,7 @@ export function App({
             importing={importing}
             ledger={ledger}
             reviewing={reviewing}
+            runs={runs}
             onNavigate={shell.actions.navigate}
           />
           <ReportPages
@@ -125,6 +131,7 @@ export function App({
             onLocale={shell.actions.chooseLocale}
             rules={rules}
             editor={editor}
+            runs={runs}
           />
         </Shell>
       )}
@@ -138,6 +145,7 @@ function LedgerPages({
   importing,
   ledger,
   reviewing,
+  runs,
   onNavigate,
 }: {
   readonly path: string;
@@ -145,6 +153,7 @@ function LedgerPages({
   readonly importing: ImportActions;
   readonly ledger: LedgerActions;
   readonly reviewing: ReviewActions;
+  readonly runs: RunActions;
   readonly onNavigate: (path: string) => void;
 }) {
   if (isDashboardPath(path)) {
@@ -154,7 +163,7 @@ function LedgerPages({
     return <ImportScreen path={path} actions={importing} onNavigate={onNavigate} />;
   }
   if (isTxnPath(path)) {
-    return <TxnScreen path={path} actions={ledger} onNavigate={onNavigate} />;
+    return <TxnScreen path={path} actions={ledger} runs={runs} onNavigate={onNavigate} />;
   }
   if (isReviewPath(path)) {
     return <ReviewScreen path={path} actions={reviewing} />;
@@ -198,6 +207,7 @@ function CatalogPages({
   onLocale,
   rules,
   editor,
+  runs,
 }: {
   readonly path: string;
   readonly taxonomy: TaxonomyActions;
@@ -205,7 +215,11 @@ function CatalogPages({
   readonly onLocale: (locale: "pt-PT" | "en") => void;
   readonly rules: RulesActions;
   readonly editor: EditorActions;
+  readonly runs: RunActions;
 }) {
+  if (runId(path) !== null) {
+    return <RunScreen path={path} actions={runs} onNavigate={onNavigate} />;
+  }
   if (ruleEditorId(path) !== null) {
     return <RuleEditor path={path} actions={editor} onNavigate={onNavigate} />;
   }
