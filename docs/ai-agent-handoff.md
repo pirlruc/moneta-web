@@ -26,7 +26,7 @@
 | P8 T4 | On `main` as `2bd174e` (PR #20). Categorias on `/taxonomy` (bilingual labels, missing-English filter, tags, legacy map). Definições on `/settings` (language, CSV export). |
 | P8 T5 | On `main` as `9f3ee8b` (PR #22). Regras on `/rules`: the active list, groups, reorder of the full list, and bulk enable, disable, archive, and move. |
 | P8 T6 | On `main` as `7a07395` (PR #24). `/rules/new` and `/rules/:id` edit one rule: a condition tree, classify / tag / split, a 400 ms test, and a version conflict dialog. Saving, validating, and testing do not register a line. |
-| P8 T7 | On this branch. `/rules/runs/:id` previews a ruleset, accepts each scope change on its own and category changes together, then queues the apply and can undo it. Movimentos opens that preview. Applying changes registered lines. It does not register an import. |
+| P8 T7 | On `main` as `4b9298d` (PR #26). `/rules/runs/:id` previews a ruleset, accepts each scope change on its own and category changes together, then queues the apply and can undo it. Movimentos opens that preview. Applying changes registered lines. It does not register an import. |
 
 ## Commands
 
@@ -72,4 +72,4 @@ Host Node older than 24 runs that script in `node:24-bookworm`. CI calls nodedev
 
 1. Rule history, suggestions, diagnostics, merchant aliases, and import/export (P8 T8). Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-11 (reclassify preview, apply, and undo)*
+*Last updated: 2026-12-11 (`4b9298d`, reclassify preview, apply, and undo)*
