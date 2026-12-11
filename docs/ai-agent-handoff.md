@@ -25,7 +25,7 @@
 | P8 T3 | On `main` as `fc4a262` (PR #18). Relatórios on `/reports/:tab` (annual history, one trend series, tag totals, card reconciliation). Cashback on `/cashback` for one programme and one year. Dinheiro on `/cash` lists withdrawals, recorded cash, unexplained cash, and the cash lines. The cash form posts `POST /api/v1/transactions`; that save is the confirmation. |
 | P8 T4 | On `main` as `2bd174e` (PR #20). Categorias on `/taxonomy` (bilingual labels, missing-English filter, tags, legacy map). Definições on `/settings` (language, CSV export). |
 | P8 T5 | On `main` as `9f3ee8b` (PR #22). Regras on `/rules`: the active list, groups, reorder of the full list, and bulk enable, disable, archive, and move. |
-| P8 T6 | On this branch. `/rules/new` and `/rules/:id` edit one rule: a condition tree, classify / tag / split, a 400 ms test, and a version conflict dialog. Saving, validating, and testing do not register a line. |
+| P8 T6 | On `main` as `7a07395` (PR #24). `/rules/new` and `/rules/:id` edit one rule: a condition tree, classify / tag / split, a 400 ms test, and a version conflict dialog. Saving, validating, and testing do not register a line. |
 
 ## Commands
 
@@ -70,4 +70,4 @@ Host Node older than 24 runs that script in `node:24-bookworm`. CI calls nodedev
 
 1. Reclassify preview, apply, and undo, with the diff table and Reaplicar regras (P8 T7). Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-11 (rule editor, condition builder, and test panel)*
+*Last updated: 2026-12-11 (`7a07395`, rule editor, condition builder, and test panel)*
