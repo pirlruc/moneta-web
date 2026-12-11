@@ -1,0 +1,22 @@
+schemaVersion: "2.0.0"
+metadataTest:
+  user: "nginx"
+  cmd: ["-g", "daemon off;"]
+  entrypoint: ["nginx"]
+fileContentTests:
+  - name: "index is present"
+    path: "/usr/share/nginx/html/index.html"
+    expectedContents: ["id=\"root\""]
+fileExistenceTests:
+  - name: "nginx config"
+    path: "/etc/nginx/conf.d/default.conf"
+    shouldExist: true
+  - name: "node absent"
+    path: "/usr/local/bin/node"
+    shouldExist: false
+  - name: "npm absent"
+    path: "/usr/local/bin/npm"
+    shouldExist: false
+  - name: "apk absent"
+    path: "/sbin/apk"
+    shouldExist: false

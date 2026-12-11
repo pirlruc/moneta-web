@@ -7,7 +7,7 @@
 | System | moneta-web: browser client for the moneta ledger |
 | Checkout | this repository |
 | Engine | https://github.com/pirlruc/moneta-engine |
-| Pins | guardrails 1.19.1 `3d404035`, scaffold 1.18.0 `a9a98af`, nodedevops 1.3.0 `0840bcd1` |
+| Pins | guardrails 1.19.1 `3d404035`, scaffold 1.18.0 `a9a98af`, nodedevops 1.3.0 `0840bcd1`, containerdevops 6.14.0 `58b3c3ce` |
 
 ## Delivery status
 
@@ -28,6 +28,7 @@
 | P8 T6 | On `main` as `7a07395` (PR #24). `/rules/new` and `/rules/:id` edit one rule: a condition tree, classify / tag / split, a 400 ms test, and a version conflict dialog. Saving, validating, and testing do not register a line. |
 | P8 T7 | On `main` as `4b9298d` (PR #26). `/rules/runs/:id` previews a ruleset, accepts each scope change on its own and category changes together, then queues the apply and can undo it. Movimentos opens that preview. Applying changes registered lines. It does not register an import. |
 | P8 T8 | `1fe3a30` (PR #28). `/rules/suggestions`, `/rules/diagnostics`, `/rules/merchants`, `/rules/exchange`, and `/rules/:id/history`. Accepting a suggestion opens the editor and does not save the rule. Restore copies a snapshot forward. Export warns that the file holds merchant names. None of these register a line. |
+| P9 T1 | On this branch. The web image serves the built client on port 8080 as the nginx user. nginx comes from the Alpine package on the Node 24 base, and Node is removed from the final stage. The content-security policy is same-origin. A `v*` tag publishes and signs the image. The page does not register a line. Container lint runs hadolint only. The nested ci-lint image is not readable from this repository, and the quality workflow still scans secrets. |
 | P8 T9 | `ee116ae` (PR #30). The transaction drawer explains the line from `GET /transactions/{id}/explain`. A deciding rule links to the editor. A stale version offers the existing reapply preview. "Criar regra" prefills the editor and does not save the rule. The override hint appears when a part came from a rule that already has a `high_override` finding. The finding has no count. None of this registers an import. |
 
 ## Commands
@@ -74,6 +75,6 @@ Host Node older than 24 runs that script in `node:24-bookworm`. CI calls nodedev
 
 ## Suggested next work
 
-1. Engine and web images, then `v0.1.0` (P9 T1, engine first). Do not register an imported line without confirmation.
+1. Release `v0.1.0` (P9 T2), engine first, then pin the OpenAPI asset here. Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-11 (P8 T9 `ee116ae`)*
+*Last updated: 2026-12-11 (web image, on this branch)*
