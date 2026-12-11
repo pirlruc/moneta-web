@@ -18,7 +18,6 @@ A `v*` tag publishes `ghcr.io/pirlruc/moneta-web`. Pin the digest from that rele
 ```bash
 docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges \
   --tmpfs /tmp \
-  --tmpfs /var/cache/nginx \
   -p 127.0.0.1:8080:8080 \
   ghcr.io/pirlruc/moneta-web@sha256:DIGEST
 ```

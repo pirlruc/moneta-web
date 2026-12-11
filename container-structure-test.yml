@@ -1,13 +1,12 @@
 schemaVersion: "2.0.0"
 metadataTest:
-  user: "101"
+  user: "nginx"
   cmd: ["-g", "daemon off;"]
   entrypoint: ["nginx"]
-commandTests:
+fileContentTests:
   - name: "index is present"
-    command: "/usr/bin/wget"
-    args: ["-q", "-O", "-", "file:///usr/share/nginx/html/index.html"]
-    expectedOutput: ["id=\"root\""]
+    path: "/usr/share/nginx/html/index.html"
+    expectedContents: ["id=\"root\""]
 fileExistenceTests:
   - name: "nginx config"
     path: "/etc/nginx/conf.d/default.conf"
@@ -17,4 +16,7 @@ fileExistenceTests:
     shouldExist: false
   - name: "npm absent"
     path: "/usr/local/bin/npm"
+    shouldExist: false
+  - name: "apk absent"
+    path: "/sbin/apk"
     shouldExist: false
