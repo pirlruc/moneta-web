@@ -9,6 +9,7 @@ import { householdActions } from "../api/household.ts";
 import { importActions } from "../api/imports.ts";
 import { ledgerActions } from "../api/ledger.ts";
 import { reviewActions } from "../api/review.ts";
+import { taxonomyActions } from "../api/taxonomy.ts";
 import { createActions } from "./actions.ts";
 import { shellDeps } from "./deps.ts";
 import { initialScreen, type Screen } from "./screen.ts";
@@ -18,6 +19,7 @@ import { isCashbackPath, isCashPath, isReportsPath } from "../domain/extra.ts";
 import { isJointPath, isMemberPath } from "../domain/household.ts";
 import { isImportPath } from "../domain/importWizard.ts";
 import { isReviewPath } from "../domain/review.ts";
+import { isSettingsPath, isTaxonomyPath } from "../domain/taxonomy.ts";
 import { isTxnPath } from "../domain/txnPath.ts";
 import type { SessionUser } from "../domain/session.ts";
 import type { Theme } from "../domain/theme.ts";
@@ -29,6 +31,7 @@ import { JointScreen } from "../ui/JointScreen.tsx";
 import { MemberScreen } from "../ui/MemberScreen.tsx";
 import { ReportsScreen } from "../ui/ReportsScreen.tsx";
 import { ReviewScreen } from "../ui/ReviewScreen.tsx";
+import { SettingsScreen, TaxonomyScreen } from "../ui/TaxonomyScreen.tsx";
 import { TxnScreen } from "../ui/TxnScreen.tsx";
 import { LoginForm } from "../ui/LoginForm.tsx";
 import { Shell } from "../ui/Shell.tsx";
@@ -38,6 +41,7 @@ import type { HouseholdActions } from "../api/household.ts";
 import type { ImportActions } from "../ui/ImportScreen.tsx";
 import type { LedgerActions } from "../api/ledger.ts";
 import type { ReviewActions } from "../api/review.ts";
+import type { TaxonomyActions } from "../api/taxonomy.ts";
 
 function useShell(instance: i18n, api: Client<paths>, screen: Screen, theme: Theme) {
   const [current, setScreen] = useState(screen);
@@ -71,6 +75,7 @@ export function App({
   const importing = useMemo(() => importActions(api), [api]);
   const ledger = useMemo(() => ledgerActions(api), [api]);
   const reviewing = useMemo(() => reviewActions(api), [api]);
+  const taxonomy = useMemo(() => taxonomyActions(api), [api]);
   return (
     <I18nextProvider i18n={instance}>
       {shell.current.kind === "login" ? (
@@ -103,6 +108,12 @@ export function App({
             household={household}
             extra={extra}
             onNavigate={shell.actions.navigate}
+          />
+          <CatalogPages
+            path={shell.current.path}
+            taxonomy={taxonomy}
+            onNavigate={shell.actions.navigate}
+            onLocale={shell.actions.chooseLocale}
           />
         </Shell>
       )}
@@ -165,6 +176,33 @@ function ReportPages({
   }
   if (isCashPath(path)) {
     return <CashScreen path={path} actions={extra} onNavigate={onNavigate} />;
+  }
+  return null;
+}
+
+function CatalogPages({
+  path,
+  taxonomy,
+  onNavigate,
+  onLocale,
+}: {
+  readonly path: string;
+  readonly taxonomy: TaxonomyActions;
+  readonly onNavigate: (path: string) => void;
+  readonly onLocale: (locale: "pt-PT" | "en") => void;
+}) {
+  if (isTaxonomyPath(path)) {
+    return <TaxonomyScreen path={path} actions={taxonomy} onNavigate={onNavigate} />;
+  }
+  if (isSettingsPath(path)) {
+    return (
+      <SettingsScreen
+        path={path}
+        actions={taxonomy}
+        onNavigate={onNavigate}
+        onLocale={onLocale}
+      />
+    );
   }
   return null;
 }

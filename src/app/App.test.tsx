@@ -170,3 +170,32 @@ void test("reports, cashback, and cash render under the shell", async () => {
   cash.unmount();
 });
 
+void test("taxonomy and settings render under the shell", async () => {
+  const api = createApi("https://moneta.test", {
+    cookie: () => "",
+    onUnauthorized() { return undefined; },
+    fetch: () => Promise.resolve(new Response(JSON.stringify({ items: [] }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    })),
+  });
+  const instance = await createI18n("pt-PT");
+  const taxonomy = await renderWithLocale(
+    createElement(App, { instance, api, user, path: "/taxonomy", theme: "light" }),
+    "pt-PT",
+  );
+  await act(async () => {
+    await Promise.resolve();
+  });
+  assert.equal(textByTestId(taxonomy.host, "page-title"), instance.t("nav.categories"));
+  assert.equal(textByTestId(taxonomy.host, "tax-empty"), instance.t("tax.empty"));
+  taxonomy.unmount();
+  const settings = await renderWithLocale(
+    createElement(App, { instance, api, user, path: "/settings", theme: "light" }),
+    "pt-PT",
+  );
+  assert.equal(textByTestId(settings.host, "page-title"), instance.t("nav.settings"));
+  assert.equal(textByTestId(settings.host, "set-locale-pt"), instance.t("locale.pt"));
+  settings.unmount();
+});
+

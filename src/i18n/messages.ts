@@ -28,6 +28,7 @@ const ERROR_KEYS = {
   proposal_changed: "errors:proposal_changed",
   group_incomplete: "errors:group_incomplete",
   cash_account_required: "errors:cash_account_required",
+  referenced_by_rules: "errors:referenced_by_rules",
 } as const;
 
 type ErrorKey = (typeof ERROR_KEYS)[keyof typeof ERROR_KEYS];

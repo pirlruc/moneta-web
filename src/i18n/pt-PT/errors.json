@@ -25,5 +25,6 @@
   "sign": "Uma parte tem o sinal errado.",
   "proposal_changed": "A proposta mudou.",
   "group_incomplete": "Um grupo tem de ser confirmado em conjunto.",
-  "cash_account_required": "A conta tem de ser dinheiro."
+  "cash_account_required": "A conta tem de ser dinheiro.",
+  "referenced_by_rules": "Regras ativas usam este item."
 }
