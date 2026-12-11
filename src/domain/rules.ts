@@ -48,6 +48,19 @@ export function isRulesPath(path: string): boolean {
   return bare(path) === "/rules";
 }
 
+/** `/rules/new` or `/rules/:id`. Null on the list. */
+export function ruleEditorId(path: string): string | null {
+  const value = bare(path);
+  if (!value.startsWith("/rules/")) {
+    return null;
+  }
+  const id = value.slice("/rules/".length);
+  if (id === "" || id.includes("/")) {
+    return null;
+  }
+  return id;
+}
+
 /** Read the list filters from the address. */
 export function ruleQuery(path: string): RuleQuery {
   const params = new URLSearchParams(path.split("?")[1] ?? "");

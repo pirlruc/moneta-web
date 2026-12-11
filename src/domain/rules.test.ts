@@ -6,6 +6,7 @@ import {
   byPriority,
   canReorder,
   isRulesPath,
+  ruleEditorId,
   listQuery,
   moveId,
   moveKey,
@@ -36,6 +37,13 @@ function row(patch: Partial<RuleRow> & Pick<RuleRow, "id" | "name">): RuleRow {
     ...patch,
   };
 }
+
+void test("the editor path is the rule id", () => {
+  assert.equal(ruleEditorId("/rules/new"), "new");
+  assert.equal(ruleEditorId("/rules/r1"), "r1");
+  assert.equal(ruleEditorId("/rules"), null);
+  assert.equal(ruleEditorId("/rules/r1/extra"), null);
+});
 
 void test("the list path and its filters round-trip", () => {
   assert.equal(isRulesPath("/rules"), true);

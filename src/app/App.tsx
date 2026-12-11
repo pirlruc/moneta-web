@@ -9,6 +9,7 @@ import { householdActions } from "../api/household.ts";
 import { importActions } from "../api/imports.ts";
 import { ledgerActions } from "../api/ledger.ts";
 import { reviewActions } from "../api/review.ts";
+import { editorActions } from "../api/ruleEditor.ts";
 import { rulesActions } from "../api/rules.ts";
 import { taxonomyActions } from "../api/taxonomy.ts";
 import { createActions } from "./actions.ts";
@@ -20,7 +21,7 @@ import { isCashbackPath, isCashPath, isReportsPath } from "../domain/extra.ts";
 import { isJointPath, isMemberPath } from "../domain/household.ts";
 import { isImportPath } from "../domain/importWizard.ts";
 import { isReviewPath } from "../domain/review.ts";
-import { isRulesPath } from "../domain/rules.ts";
+import { isRulesPath, ruleEditorId } from "../domain/rules.ts";
 import { isSettingsPath, isTaxonomyPath } from "../domain/taxonomy.ts";
 import { isTxnPath } from "../domain/txnPath.ts";
 import type { SessionUser } from "../domain/session.ts";
@@ -32,6 +33,7 @@ import { ImportScreen } from "../ui/ImportScreen.tsx";
 import { JointScreen } from "../ui/JointScreen.tsx";
 import { MemberScreen } from "../ui/MemberScreen.tsx";
 import { ReportsScreen } from "../ui/ReportsScreen.tsx";
+import { RuleEditor } from "../ui/RuleEditor.tsx";
 import { RulesScreen } from "../ui/RulesScreen.tsx";
 import { ReviewScreen } from "../ui/ReviewScreen.tsx";
 import { SettingsScreen, TaxonomyScreen } from "../ui/TaxonomyScreen.tsx";
@@ -44,6 +46,7 @@ import type { HouseholdActions } from "../api/household.ts";
 import type { ImportActions } from "../ui/ImportScreen.tsx";
 import type { LedgerActions } from "../api/ledger.ts";
 import type { ReviewActions } from "../api/review.ts";
+import type { EditorActions } from "../api/ruleEditor.ts";
 import type { RulesActions } from "../api/rules.ts";
 import type { TaxonomyActions } from "../api/taxonomy.ts";
 
@@ -80,6 +83,7 @@ export function App({
   const ledger = useMemo(() => ledgerActions(api), [api]);
   const reviewing = useMemo(() => reviewActions(api), [api]);
   const rules = useMemo(() => rulesActions(api), [api]);
+  const editor = useMemo(() => editorActions(api), [api]);
   const taxonomy = useMemo(() => taxonomyActions(api), [api]);
   return (
     <I18nextProvider i18n={instance}>
@@ -120,6 +124,7 @@ export function App({
             onNavigate={shell.actions.navigate}
             onLocale={shell.actions.chooseLocale}
             rules={rules}
+            editor={editor}
           />
         </Shell>
       )}
@@ -192,13 +197,18 @@ function CatalogPages({
   onNavigate,
   onLocale,
   rules,
+  editor,
 }: {
   readonly path: string;
   readonly taxonomy: TaxonomyActions;
   readonly onNavigate: (path: string) => void;
   readonly onLocale: (locale: "pt-PT" | "en") => void;
   readonly rules: RulesActions;
+  readonly editor: EditorActions;
 }) {
+  if (ruleEditorId(path) !== null) {
+    return <RuleEditor path={path} actions={editor} onNavigate={onNavigate} />;
+  }
   if (isRulesPath(path)) {
     return <RulesScreen path={path} actions={rules} onNavigate={onNavigate} />;
   }
