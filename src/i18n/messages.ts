@@ -35,6 +35,8 @@ const ERROR_KEYS = {
   rule_invalid: "errors:rule_invalid",
   invalid_regex: "errors:invalid_regex",
   rule_version_conflict: "errors:rule_version_conflict",
+  preview_stale: "errors:preview_stale",
+  precondition_required: "errors:precondition_required",
 } as const;
 
 type ErrorKey = (typeof ERROR_KEYS)[keyof typeof ERROR_KEYS];
