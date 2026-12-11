@@ -1,15 +1,24 @@
 import type { Client } from "openapi-fetch";
 
 import { problemCode } from "./errors.ts";
+import { readExplain, ruleWasOverridden, type ExplainTrace } from "../domain/explain.ts";
 import type { AllocationSave } from "../domain/txnDraft.ts";
 import { readCatalog, readTxnDetail, readTxnPage, type TxnCatalog, type TxnDetail, type TxnPage } from "../domain/txnRead.ts";
+import { readFindings } from "../domain/workbench.ts";
 import type { paths } from "../generated/schema.ts";
+
+export interface ExplainView {
+  readonly trace: ExplainTrace;
+  readonly override: boolean;
+}
 
 /** What the transactions page asks the engine to do. None of these register an import. */
 export interface LedgerActions {
   readonly load: (query: string, categoryId?: string) => Promise<{ readonly catalog: TxnCatalog; readonly page: TxnPage } | { readonly code: string }>;
   readonly detail: (id: string) => Promise<TxnDetail | { readonly code: string }>;
   readonly save: (id: string, body: AllocationSave & { readonly ok: true }) => Promise<TxnDetail | { readonly code: string }>;
+  readonly explain: (id: string) => Promise<ExplainView | { readonly code: string }>;
+  readonly prefill: (id: string) => Promise<{ readonly draft: unknown } | { readonly code: string }>;
 }
 
 /** Engine calls for the registered-line list and its split. */
@@ -18,6 +27,8 @@ export function ledgerActions(api: Client<paths>): LedgerActions {
     load: (query, categoryId) => loadLedger(api, query, categoryId ?? ""),
     detail: (id) => loadDetail(api, id),
     save: (id, body) => saveAllocations(api, id, body),
+    explain: (id) => loadExplain(api, id),
+    prefill: (id) => prefillRule(api, id),
   };
 }
 
@@ -92,6 +103,34 @@ function listQuery(query: string, categoryId: string): { q?: string; limit: numb
     return page;
   }
   return { ...page, category_ids: [categoryId] };
+}
+
+/** The trace, plus whether the deciding rule is already past the override threshold. */
+export async function loadExplain(api: Client<paths>, id: string): Promise<ExplainView | { readonly code: string }> {
+  const sent = await api.GET("/api/v1/transactions/{txn_id}/explain", { params: { path: { txn_id: id } } });
+  if (!sent.response.ok) {
+    return { code: problemCode(bodyOf(sent)) };
+  }
+  const trace = readExplain(bodyOf(sent));
+  if (trace === null) {
+    return { code: "invalid_body" };
+  }
+  const lint = await api.GET("/api/v1/rules:lint", { params: { query: { limit: 200 } as never } });
+  const findings = lint.response.ok ? readFindings(bodyOf(lint)) : [];
+  return { trace, override: ruleWasOverridden(trace.ruleId, findings) };
+}
+
+/** Prefill a rule from this line. The rule is not saved. */
+export async function prefillRule(api: Client<paths>, id: string): Promise<{ readonly draft: unknown } | { readonly code: string }> {
+  const sent = await api.POST("/api/v1/rules/from-transaction/{item_id}", { params: { path: { item_id: id } } });
+  if (!sent.response.ok) {
+    return { code: problemCode(bodyOf(sent)) };
+  }
+  return { draft: bodyOf(sent) };
+}
+
+function bodyOf(sent: { readonly data?: unknown; readonly error?: unknown }): unknown {
+  return sent.error ?? sent.data;
 }
 
 function firstProblem(sent: readonly { readonly response: Response; readonly data?: unknown }[]): string | null {

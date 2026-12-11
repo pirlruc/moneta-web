@@ -92,7 +92,20 @@
     "hold": "A part has a subcategory, so this split cannot be replaced.",
     "sign": "A part has the wrong sign.",
     "catalog": "A code or a tag is missing.",
-    "none": "None"
+    "none": "None",
+    "why": "Why this category?",
+    "explain_loading": "Loading the explanation",
+    "step_linker": "A link decided.",
+    "step_rule": "A rule decided.",
+    "step_none": "No rule decided.",
+    "matched": "{{count}} conditions matched",
+    "history": "{{count}} lines, {{share}}%",
+    "stale": "The rule changed after this line.",
+    "action": "The current rule would {{type}}.",
+    "override": "This rule has been corrected many times — adjust the rule?",
+    "create_rule": "Create a rule from this line",
+    "version": "Version {{version}}",
+    "archived": "{{name}} is archived"
   },
   "review": {
     "loading": "Loading",

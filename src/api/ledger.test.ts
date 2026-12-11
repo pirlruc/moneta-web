@@ -4,7 +4,7 @@ import { test } from "node:test";
 import type { Client } from "openapi-fetch";
 
 import type { paths } from "../generated/schema.ts";
-import { ledgerActions, loadDetail, loadLedger, saveAllocations } from "./ledger.ts";
+import { ledgerActions, loadDetail, loadExplain, loadLedger, prefillRule, saveAllocations } from "./ledger.ts";
 
 const line = {
   id: "line-1",
@@ -23,12 +23,13 @@ const line = {
   audit: [],
 };
 
-function client(status: number, data: unknown): Client<paths> {
+function client(status: number, data: unknown, error?: unknown): Client<paths> {
   const response = new Response(null, { status });
-  const sent = Promise.resolve({ data, response });
+  const sent = Promise.resolve({ data, error, response });
   return {
     GET: () => sent,
     PUT: () => sent,
+    POST: () => sent,
   } as unknown as Client<paths>;
 }
 
@@ -100,4 +101,29 @@ void test("ledger actions reuse the page loader", async () => {
   assert.equal("code" in detail ? detail.code : "", "invalid_body");
   const saved = await wired.save("line-1", { ...body, attestation: null });
   assert.equal("code" in saved ? saved.code : "", "invalid_body");
+  const explained = await wired.explain("line-1");
+  assert.equal("code" in explained ? explained.code : "", "invalid_body");
+});
+
+void test("an explanation names the rule and a prefill is not saved", async () => {
+  const document = {
+    step: "linker",
+    linker: "refund",
+    rule: { id: "r1", version: 1, tag_rules: [], tags: [], trace: [] },
+    inactive_higher: "no",
+    history: null,
+    model: null,
+    stale_rule_version: false,
+    current: null,
+    items: [{ id: "f1", rule_id: "r1", code: "high_override" }],
+  };
+  const explained = await loadExplain(client(200, document), "line-1");
+  assert.equal("trace" in explained ? explained.trace.linker : "", "refund");
+  assert.equal("override" in explained ? explained.override : false, true);
+  const missing = await loadExplain(client(404, null, { code: "not_found" }), "line-1");
+  assert.equal("code" in missing ? missing.code : "", "not_found");
+  const draft = await prefillRule(client(200, { match: { all: [] }, action: { type: "classify" } }), "line-1");
+  assert.equal("draft" in draft, true);
+  const refused = await prefillRule(client(404, null, { code: "not_found" }), "line-1");
+  assert.equal("code" in refused ? refused.code : "", "not_found");
 });
