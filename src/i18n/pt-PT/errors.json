@@ -29,5 +29,8 @@
   "referenced_by_rules": "Regras ativas usam este item.",
   "ruleset_changed": "As regras mudaram. A lista foi atualizada.",
   "rule_order_invalid": "A ordem tem de incluir cada regra ativa uma vez.",
-  "rule_reference_invalid": "A regra usa um código desconhecido."
+  "rule_reference_invalid": "A regra usa um código desconhecido.",
+  "rule_invalid": "A regra não é válida.",
+  "invalid_regex": "A expressão não é válida.",
+  "rule_version_conflict": "A regra foi alterada por outra pessoa."
 }

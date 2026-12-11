@@ -25,6 +25,7 @@
 | P8 T3 | On `main` as `fc4a262` (PR #18). Relatórios on `/reports/:tab` (annual history, one trend series, tag totals, card reconciliation). Cashback on `/cashback` for one programme and one year. Dinheiro on `/cash` lists withdrawals, recorded cash, unexplained cash, and the cash lines. The cash form posts `POST /api/v1/transactions`; that save is the confirmation. |
 | P8 T4 | On `main` as `2bd174e` (PR #20). Categorias on `/taxonomy` (bilingual labels, missing-English filter, tags, legacy map). Definições on `/settings` (language, CSV export). |
 | P8 T5 | On `main` as `9f3ee8b` (PR #22). Regras on `/rules`: the active list, groups, reorder of the full list, and bulk enable, disable, archive, and move. |
+| P8 T6 | On this branch. `/rules/new` and `/rules/:id` edit one rule: a condition tree, classify / tag / split, a 400 ms test, and a version conflict dialog. Saving, validating, and testing do not register a line. |
 
 ## Commands
 
@@ -61,11 +62,12 @@ Host Node older than 24 runs that script in `node:24-bookworm`. CI calls nodedev
 - The joint report is periods of category totals. The member report is received, own expenses, joint share, expenses, and difference. Neither document includes a transfer figure, a partner name, own-category columns, or yearly rates, so those pages do not invent them. Both requests use corrected mode.
 - Relatórios draws annual years, one trend series, tag totals, and card status. There is no beneficiary catalog and no second year on the trend. Cashback is one programme for one year; a missing programme stays on the page as `not_found`. Dinheiro lists withdrawals, recorded cash, unexplained cash, and the lines. The cash form posts a manual line, and that save is the confirmation. Charts stay CSS bars.
 - Categorias has no subcategory list, so the page cannot show a tree of existing children or a merge picker. A subcategory created in the session is the POST response only. Deactivating a category that rules still name returns `referenced_by_rules` until the save sends `disable_rules`. Legacy apply marks mappings applied and does not register a line. CSV export downloads confirmed allocations. Language reuses `PATCH /api/v1/auth/me`.
-- Reorder sends every active rule id and the ruleset version. It is offered only on the unfiltered list, because a filtered subset is not the active set. A `ruleset_changed` refusal reloads the list. Bulk enable, disable, archive, and move do not register a line. The condition sentence, the editor, and the explain panel are the next slices.
+- Reorder sends every active rule id and the ruleset version. It is offered only on the unfiltered list, because a filtered subset is not the active set. A `ruleset_changed` refusal reloads the list. Bulk enable, disable, archive, and move do not register a line.
+- The editor saves a rule and does not register a line. Validate and test write nothing. An unreadable tree is locked. Amounts are integer minor units (`low,high` for between). The history test waits 400 ms. A version conflict reloads the returned rule or resubmits on its version. The explain panel is a later slice.
 - Confirm compares the posted allocations with the stored proposal hash. An edited card is patched first, which stores a new hash, and that hash is what confirm sends. A 409 `proposal_changed` body includes `proposal` and no row id, so a bulk refusal reloads the page. The inbox list does not return an account name. The attestation counts a line once per scope it touches and sums the part amounts; `total_count` is the number of lines and `total_minor` is the sum of the line amounts. An edit after the dialog opens disables confirm. Top-3 suggestions, Alt+1..9, and the nav badge are not on this page.
 
 ## Suggested next work
 
-1. Rule editor, condition builder, and test panel (P8 T6). Do not register an imported line without confirmation.
+1. Reclassify preview, apply, and undo, with the diff table and Reaplicar regras (P8 T7). Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-11 (`9f3ee8b`, rules list, groups, and reorder)*
+*Last updated: 2026-12-11 (rule editor, condition builder, and test panel)*

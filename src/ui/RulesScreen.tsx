@@ -37,6 +37,7 @@ export function RulesScreen({
   readonly onNavigate: (path: string) => void;
 }) {
   const [nonce, setNonce] = useState(0);
+  const { t } = useTranslation();
   const loaded = useBundle(actions, path, nonce);
   const reload = () => { setNonce((value) => value + 1); };
   if (loaded.bundle === null) {
@@ -44,6 +45,7 @@ export function RulesScreen({
   }
   return (
     <div>
+      <a data-testid={`${RULE}-new`} href="/rules/new" onClick={(event) => { event.preventDefault(); onNavigate("/rules/new"); }}>{t("rule.new")}</a>
       <Filters path={path} groups={loaded.bundle.groups} onNavigate={onNavigate} />
       <GroupBar groups={loaded.bundle.groups} actions={actions} onChanged={reload} />
       <RuleList
@@ -52,6 +54,7 @@ export function RulesScreen({
         groups={loaded.bundle.groups}
         actions={actions}
         onChanged={reload}
+        onNavigate={onNavigate}
       />
     </div>
   );
@@ -195,12 +198,14 @@ function RuleList({
   groups,
   actions,
   onChanged,
+  onNavigate,
 }: {
   readonly path: string;
   readonly rules: RuleList;
   readonly groups: readonly RuleGroup[];
   readonly actions: RulesActions;
   readonly onChanged: () => void;
+  readonly onNavigate: (path: string) => void;
 }) {
   const { t, i18n } = useTranslation();
   const query = ruleQuery(path);
@@ -238,6 +243,7 @@ function RuleList({
           onDuplicate={(id) => { void actions.duplicate(id).then((result) => { finish(result, setFailure, onChanged); }); }}
           onArchive={(id) => { setConfirm(id); }}
           onConfirmArchive={(id) => { void actions.archive(id).then((result) => { setConfirm(""); finish(result, setFailure, onChanged); }); }}
+          onOpen={(id) => { onNavigate(`/rules/${id}`); }}
         />
       ))}
       <GroupSection
@@ -255,6 +261,7 @@ function RuleList({
         onDuplicate={(id) => { void actions.duplicate(id).then((result) => { finish(result, setFailure, onChanged); }); }}
         onArchive={(id) => { setConfirm(id); }}
         onConfirmArchive={(id) => { void actions.archive(id).then((result) => { setConfirm(""); finish(result, setFailure, onChanged); }); }}
+        onOpen={(id) => { onNavigate(`/rules/${id}`); }}
       />
       <button
         data-testid={`${RULE}-save-order`}
@@ -294,6 +301,7 @@ function GroupSection({
   onDuplicate,
   onArchive,
   onConfirmArchive,
+  onOpen,
 }: {
   readonly group: RuleGroup | null;
   readonly rules: readonly RuleRow[];
@@ -309,6 +317,7 @@ function GroupSection({
   readonly onDuplicate: (id: string) => void;
   readonly onArchive: (id: string) => void;
   readonly onConfirmArchive: (id: string) => void;
+  readonly onOpen: (id: string) => void;
 }) {
   const { t } = useTranslation();
   const label = group === null ? t("rule.ungrouped") : group.name;
@@ -335,6 +344,7 @@ function GroupSection({
           onDuplicate={onDuplicate}
           onArchive={onArchive}
           onConfirmArchive={onConfirmArchive}
+          onOpen={onOpen}
         />
       ))}
     </section>
@@ -354,6 +364,7 @@ function RuleCard({
   onDuplicate,
   onArchive,
   onConfirmArchive,
+  onOpen,
 }: {
   readonly rule: RuleRow;
   readonly allowed: boolean;
@@ -367,6 +378,7 @@ function RuleCard({
   readonly onDuplicate: (id: string) => void;
   readonly onArchive: (id: string) => void;
   readonly onConfirmArchive: (id: string) => void;
+  readonly onOpen: (id: string) => void;
 }) {
   const { t } = useTranslation();
   const percent = overridePercent(rule.overridden, rule.hitsTotal);
@@ -388,7 +400,7 @@ function RuleCard({
         checked={picked}
         onChange={(event) => { onPick(rule.id, event.currentTarget.checked); }}
       />
-      <p data-testid={`${RULE}-name-${rule.id}`}>{rule.name}</p>
+      <a data-testid={`${RULE}-name-${rule.id}`} href={`/rules/${rule.id}`} onClick={(event) => { event.preventDefault(); onOpen(rule.id); }}>{rule.name}</a>
       <p data-testid={`${RULE}-priority-${rule.id}`}>{`${t("rule.priority")} ${rule.priority === null ? "" : String(rule.priority)}`}</p>
       <p data-testid={`${RULE}-action-${rule.id}`}>{rule.action}</p>
       <p data-testid={`${RULE}-hits-${rule.id}`}>{`${t("rule.hits")} ${t("rule.hits_count", { recent: rule.hits30, total: rule.hitsTotal })}`}</p>

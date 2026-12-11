@@ -90,6 +90,19 @@ function check(host: ParentNode, testId: string): void {
   act(() => { field.click(); });
 }
 
+void test("a rule name and the new link open the editor", async () => {
+  const visited: string[] = [];
+  const view = await renderWithLocale(
+    createElement(RulesScreen, { path: "/rules", actions: actions(), onNavigate: (path) => { visited.push(path); } }),
+    "pt-PT",
+  );
+  await settle();
+  press(view.host, "rule-new");
+  press(view.host, "rule-name-r1");
+  assert.deepEqual(visited, ["/rules/new", "/rules/r1"]);
+  view.unmount();
+});
+
 void test("filters, a folded group, and an ungrouped rule stay on the page", async () => {
   const visited: string[] = [];
   const view = await renderWithLocale(

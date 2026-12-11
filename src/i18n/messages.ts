@@ -32,6 +32,9 @@ const ERROR_KEYS = {
   ruleset_changed: "errors:ruleset_changed",
   rule_order_invalid: "errors:rule_order_invalid",
   rule_reference_invalid: "errors:rule_reference_invalid",
+  rule_invalid: "errors:rule_invalid",
+  invalid_regex: "errors:invalid_regex",
+  rule_version_conflict: "errors:rule_version_conflict",
 } as const;
 
 type ErrorKey = (typeof ERROR_KEYS)[keyof typeof ERROR_KEYS];
