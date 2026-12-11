@@ -28,7 +28,7 @@
 | P8 T6 | On `main` as `7a07395` (PR #24). `/rules/new` and `/rules/:id` edit one rule: a condition tree, classify / tag / split, a 400 ms test, and a version conflict dialog. Saving, validating, and testing do not register a line. |
 | P8 T7 | On `main` as `4b9298d` (PR #26). `/rules/runs/:id` previews a ruleset, accepts each scope change on its own and category changes together, then queues the apply and can undo it. Movimentos opens that preview. Applying changes registered lines. It does not register an import. |
 | P8 T8 | `1fe3a30` (PR #28). `/rules/suggestions`, `/rules/diagnostics`, `/rules/merchants`, `/rules/exchange`, and `/rules/:id/history`. Accepting a suggestion opens the editor and does not save the rule. Restore copies a snapshot forward. Export warns that the file holds merchant names. None of these register a line. |
-| P8 T9 | On this branch. The transaction drawer explains the line from `GET /transactions/{id}/explain`. A deciding rule links to the editor. A stale version offers the existing reapply preview. "Criar regra" prefills the editor and does not save the rule. The override hint appears when a part came from a rule that already has a `high_override` finding. The finding has no count. None of this registers an import. |
+| P8 T9 | `ee116ae` (PR #30). The transaction drawer explains the line from `GET /transactions/{id}/explain`. A deciding rule links to the editor. A stale version offers the existing reapply preview. "Criar regra" prefills the editor and does not save the rule. The override hint appears when a part came from a rule that already has a `high_override` finding. The finding has no count. None of this registers an import. |
 
 ## Commands
 
@@ -76,4 +76,4 @@ Host Node older than 24 runs that script in `node:24-bookworm`. CI calls nodedev
 
 1. Engine and web images, then `v0.1.0` (P9 T1, engine first). Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-11 (explain panel and the override hint)*
+*Last updated: 2026-12-11 (P8 T9 `ee116ae`)*
