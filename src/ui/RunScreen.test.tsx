@@ -188,6 +188,8 @@ function ledgerActions(): LedgerActions {
     load: () => Promise.resolve({ catalog, page: ledger }),
     detail: () => Promise.resolve({ code: "not_found" }),
     save: () => Promise.resolve({ code: "not_found" }),
+    explain: () => Promise.resolve({ code: "not_found" }),
+    prefill: () => Promise.resolve({ code: "not_found" }),
   };
 }
 

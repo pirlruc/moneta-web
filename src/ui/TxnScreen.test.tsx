@@ -6,6 +6,7 @@ import { act, createElement } from "react";
 import type { LedgerActions } from "../api/ledger.ts";
 import type { AllocationSave } from "../domain/txnDraft.ts";
 import { formatMinor } from "../domain/format.ts";
+import { takeProposal } from "../domain/workbench.ts";
 import type { TxnCatalog, TxnDetail, TxnPage } from "../domain/txnRead.ts";
 import { createI18n } from "../i18n/index.ts";
 import { renderWithLocale, textByTestId } from "../test/render.tsx";
@@ -68,6 +69,27 @@ function actions(overrides: Partial<LedgerActions> = {}): LedgerActions {
     load: () => Promise.resolve({ catalog, page }),
     detail: () => Promise.resolve(detail()),
     save: () => Promise.resolve(detail()),
+    explain: () => Promise.resolve({
+      trace: {
+        step: "none",
+        linker: "",
+        ruleId: null,
+        version: null,
+        tagRuleIds: [],
+        tags: [],
+        matched: 0,
+        failed: [],
+        inactive: [],
+        historyCount: null,
+        historyShare: null,
+        scopes: [],
+        labels: [],
+        stale: false,
+        actionType: "",
+      },
+      override: false,
+    }),
+    prefill: () => Promise.resolve({ code: "not_found" }),
     ...overrides,
   };
 }
@@ -310,4 +332,72 @@ void test("a detail stays loading until the line arrives", async () => {
   await settle();
   late.unmount();
   act(() => { release(detail()); });
+});
+
+void test("the drawer explains a rule and opens a prefilled editor", async () => {
+  const visited: string[] = [];
+  const view = await renderWithLocale(createElement(TxnScreen, {
+    path: "/transactions/line-1",
+    actions: actions({
+      explain: () => Promise.resolve({
+        trace: {
+          step: "rule",
+          linker: "",
+          ruleId: "r1",
+          version: 2,
+          tagRuleIds: ["r2"],
+          tags: ["viagemteste"],
+          matched: 1,
+          failed: ["/match"],
+          inactive: [{ id: "r3", name: "Regra teste", archived: true }],
+          historyCount: 4,
+          historyShare: 95,
+          scopes: [{ code: "conjunta", percent: 80 }],
+          labels: [{ code: "varias", percent: 20 }],
+          stale: true,
+          actionType: "classify",
+        },
+        override: true,
+      }),
+      prefill: () => Promise.resolve({
+        draft: {
+          match: { all: [{ field: "merchant", op: "equals", value: "LOJA CASA" }] },
+          action: { type: "classify", scope_code: "conjunta", category_code: "varias", tags: [] },
+        },
+      }),
+    }),
+    onNavigate(path) { visited.push(path); },
+  }), "pt-PT");
+  await settle();
+  assert.equal(textByTestId(view.host, "txn-explain-step").length > 0, true);
+  assert.equal(textByTestId(view.host, "txn-explain-override").length > 0, true);
+  assert.equal(textByTestId(view.host, "txn-explain-stale").length > 0, true);
+  assert.equal(textByTestId(view.host, "txn-explain-history").includes("95"), true);
+  press(view.host, "txn-explain-rule");
+  assert.equal(visited[0], "/rules/r1");
+  press(view.host, "txn-explain-tag-r2");
+  assert.equal(visited[1], "/rules/r2");
+  press(view.host, "txn-create-rule");
+  await settle();
+  const held = takeProposal();
+  assert.ok(held !== null && typeof held === "object" && "match" in held);
+  view.unmount();
+});
+
+void test("a refused explanation stays on the drawer", async () => {
+  const view = await renderWithLocale(createElement(TxnScreen, {
+    path: "/transactions/line-1",
+    actions: actions({
+      explain: () => Promise.resolve({ code: "not_found" }),
+      prefill: () => Promise.resolve({ code: "not_found" }),
+    }),
+    onNavigate() { return undefined; },
+  }), "pt-PT");
+  await settle();
+  const instance = await createI18n("pt-PT");
+  assert.equal(textByTestId(view.host, "txn-explain-error"), instance.t("errors:not_found"));
+  press(view.host, "txn-create-rule");
+  await settle();
+  assert.equal(textByTestId(view.host, "txn-explain-prefill"), instance.t("errors:not_found"));
+  view.unmount();
 });

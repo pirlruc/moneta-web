@@ -92,7 +92,20 @@
     "hold": "Uma parte tem uma subcategoria, por isso a divisão não pode ser substituída.",
     "sign": "Uma parte tem o sinal errado.",
     "catalog": "Falta um código ou uma etiqueta.",
-    "none": "Nenhum"
+    "none": "Nenhum",
+    "why": "Porquê esta categoria?",
+    "explain_loading": "A carregar a explicação",
+    "step_linker": "Uma ligação decidiu.",
+    "step_rule": "Uma regra decidiu.",
+    "step_none": "Nenhuma regra decidiu.",
+    "matched": "{{count}} condições acertaram",
+    "history": "{{count}} movimentos, {{share}}%",
+    "stale": "A regra mudou desde esta linha.",
+    "action": "A regra atual faria {{type}}.",
+    "override": "Esta regra foi corrigida muitas vezes — ajustar a regra?",
+    "create_rule": "Criar regra a partir deste movimento",
+    "version": "Versão {{version}}",
+    "archived": "{{name}} está arquivada"
   },
   "review": {
     "loading": "A carregar",
