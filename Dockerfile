@@ -23,7 +23,7 @@ ARG REVISION=unknown
 LABEL org.opencontainers.image.revision="${REVISION}"
 
 RUN apk add --no-cache nginx=1.30.9-r0 \
-    && rm -rf /usr/local/* /sbin/apk
+    && rm -rf /usr/local/bin /usr/local/lib /usr/local/include /usr/local/share /sbin/apk
 
 COPY nginx/nginx.conf /etc/nginx/nginx.conf
 COPY nginx/default.conf /etc/nginx/conf.d/default.conf
