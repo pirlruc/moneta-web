@@ -19,7 +19,7 @@ A `v*` tag publishes `ghcr.io/pirlruc/moneta-web`. Pin the digest from that rele
 docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges \
   --tmpfs /tmp \
   -p 127.0.0.1:8080:8080 \
-  ghcr.io/pirlruc/moneta-web@sha256:DIGEST
+  ghcr.io/pirlruc/moneta-web@sha256:e1bd83e44d3524d6797fb0b3dcb56539fec20aaa33c0f4043dafc4ae458d7562
 ```
 
 The page does not register a line. Confirmation stays on the engine.

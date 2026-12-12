@@ -29,7 +29,7 @@
 | P8 T7 | On `main` as `4b9298d` (PR #26). `/rules/runs/:id` previews a ruleset, accepts each scope change on its own and category changes together, then queues the apply and can undo it. Movimentos opens that preview. Applying changes registered lines. It does not register an import. |
 | P8 T8 | `1fe3a30` (PR #28). `/rules/suggestions`, `/rules/diagnostics`, `/rules/merchants`, `/rules/exchange`, and `/rules/:id/history`. Accepting a suggestion opens the editor and does not save the rule. Restore copies a snapshot forward. Export warns that the file holds merchant names. None of these register a line. |
 | P9 T1 | `7118c21` (PR #32). The web image serves the built client on port 8080 as the nginx user. The final stage is scratch and contains nginx from the Alpine package plus the client. The content-security policy is same-origin. A `v*` tag publishes and signs the image. The page does not register a line. Container lint runs hadolint only. The nested ci-lint image is not readable from this repository, and the quality workflow still scans secrets. The engine image is `6b47f04` (PR #71). |
-| P9 T2 | `40b6c89` (PR #36). `vendor/moneta/VERSION` is `v0.1.0`. The document matches the engine release asset, SHA-256 `8886e2b54de46fa628784fb8c4f4086487049378d884380401ca2c86d1841efa`. The engine index is `ghcr.io/pirlruc/moneta-engine@sha256:9ff48d8593f625529d4b85654b9049ba280490adc9b1ac9236efc56b85b95f73` (`7c1652b`). This repository is not tagged. The page does not register a line. | |
+| P9 T2 | `40b6c89` (PR #36) pins engine `v0.1.0`. Tag `v0.1.0` is `0ed6014`. The signed index is `ghcr.io/pirlruc/moneta-web@sha256:e1bd83e44d3524d6797fb0b3dcb56539fec20aaa33c0f4043dafc4ae458d7562`. The page does not register a line. |
 | P8 T9 | `ee116ae` (PR #30). The transaction drawer explains the line from `GET /transactions/{id}/explain`. A deciding rule links to the editor. A stale version offers the existing reapply preview. "Criar regra" prefills the editor and does not save the rule. The override hint appears when a part came from a rule that already has a `high_override` finding. The finding has no count. None of this registers an import. |
 
 ## Commands
@@ -47,7 +47,7 @@ Host Node older than 24 runs that script in `node:24-bookworm`. CI calls nodedev
 ## Known pitfalls
 
 - The scratch image copies `/lib/ld-musl-*.so.1`. An amd64-only loader path fails the arm64 publish. The build job is amd64, so only the tag publish sees that.
-- Publish smoke is `/usr/sbin/nginx -t`. Busybox wget rejects `file://`, and the verifier runs the command as the entrypoint. Tag `v0.1.0` on `1218d26` pushed `sha256:5976827aafa1d9958330d61adcee5e48fdc509f7fb311ca84a1698277a4351c5` and then failed that smoke, so Cosign did not sign it.
+- Publish smoke is `/usr/sbin/nginx -t`. Busybox wget rejects `file://`, and the verifier runs the command as the entrypoint. Tag `v0.1.0` on `1218d26` pushed `sha256:5976827aafa1d9958330d61adcee5e48fdc509f7fb311ca84a1698277a4351c5` unsigned. The tag is now `0ed6014`. Cosign signed `sha256:e1bd83e44d3524d6797fb0b3dcb56539fec20aaa33c0f4043dafc4ae458d7562`.
 - The host may be Node 22. The coverage gate is Node 24. `Greeting.tsx` line 6 is two `BRDA` counts, so the tsx loader attributes TSX branches.
 - `src/main.tsx` and `src/generated/**` are outside the coverage include. Do not hide a TSX branch that way.
 - `openapi-typescript` 7.13 declares a TypeScript 5 peer. `.npmrc` sets `legacy-peer-deps` so `npm ci` can install TypeScript 6. The generated schema typechecks.
@@ -78,6 +78,6 @@ Host Node older than 24 runs that script in `node:24-bookworm`. CI calls nodedev
 
 ## Suggested next work
 
-1. Homelab stack (P9 T3). Move `v0.1.0` onto the commit that smokes `nginx -t`, confirm Cosign, then pin the index digest. Do not pin `sha256:5976827aafa1d9958330d61adcee5e48fdc509f7fb311ca84a1698277a4351c5`. Do not register an imported line without confirmation.
+1. Homelab stack (P9 T3). Pin `ghcr.io/pirlruc/moneta-web@sha256:e1bd83e44d3524d6797fb0b3dcb56539fec20aaa33c0f4043dafc4ae458d7562`. Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-12 (web tag `v0.1.0` on `1218d26`; publish pushed an unsigned image)*
+*Last updated: 2026-12-12 (web `v0.1.0` on `0ed6014`; signed index `e1bd83e4`)*
