@@ -79,7 +79,8 @@ jobs:
       sign: true
       tag_latest: true
       blocking: true
-      verify_command: /usr/bin/wget -q -O /dev/null file:///usr/share/nginx/html/index.html
+      # Busybox wget rejects file://. The verifier runs this as the entrypoint.
+      verify_command: /usr/sbin/nginx -t
       image_title: moneta-web
       image_description: Web client for a personal expense ledger. It calls the engine on the same origin.
       image_documentation: https://github.com/pirlruc/moneta-web/blob/main/README.md
