@@ -18,7 +18,7 @@ COPY --from=build /src/dist /usr/share/nginx/html
 RUN mkdir -p /export/lib /export/usr/lib /export/usr/sbin /export/usr/bin /export/tmp /export/etc /export/usr/share/nginx \
     && cp -a /usr/sbin/nginx /export/usr/sbin/nginx \
     && cp -a /bin/busybox /export/usr/bin/wget \
-    && cp -a /lib/ld-musl-x86_64.so.1 /export/lib/ld-musl-x86_64.so.1 \
+    && cp -a /lib/ld-musl-*.so.1 /export/lib/ \
     && cp -aL /usr/lib/libpcre2-8.so.0 /usr/lib/libssl.so.3 /usr/lib/libcrypto.so.3 /usr/lib/libz.so.1 /export/usr/lib/ \
     && cp -a /etc/passwd /etc/group /export/etc/ \
     && cp -a /etc/nginx /export/etc/nginx \

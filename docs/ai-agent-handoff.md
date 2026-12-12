@@ -46,6 +46,7 @@ Host Node older than 24 runs that script in `node:24-bookworm`. CI calls nodedev
 
 ## Known pitfalls
 
+- The scratch image copies `/lib/ld-musl-*.so.1`. An amd64-only loader path fails the arm64 publish. The build job is amd64, so only the tag publish sees that.
 - The host may be Node 22. The coverage gate is Node 24. `Greeting.tsx` line 6 is two `BRDA` counts, so the tsx loader attributes TSX branches.
 - `src/main.tsx` and `src/generated/**` are outside the coverage include. Do not hide a TSX branch that way.
 - `openapi-typescript` 7.13 declares a TypeScript 5 peer. `.npmrc` sets `legacy-peer-deps` so `npm ci` can install TypeScript 6. The generated schema typechecks.
@@ -76,6 +77,6 @@ Host Node older than 24 runs that script in `node:24-bookworm`. CI calls nodedev
 
 ## Suggested next work
 
-1. Homelab stack (P9 T3). This repository is not tagged. Its publish job still passes the structure-test config; the engine had to drop that input because the pinned verifier requests amd64 for the arm64 image. Do not register an imported line without confirmation.
+1. Homelab stack (P9 T3). Tag `v0.1.0` is on `f4d0efc` and the arm64 publish failed before the musl loader copy. Move the tag onto the loader fix, then pin the index digest. Publish skips container-structure-test. Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-11 (OpenAPI pin `40b6c89`; engine `v0.1.0` `7c1652b`)*
+*Last updated: 2026-12-12 (web tag `v0.1.0` on `f4d0efc`; arm64 publish needs the musl loader fix)*
