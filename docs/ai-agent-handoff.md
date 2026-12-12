@@ -29,6 +29,7 @@
 | P8 T7 | On `main` as `4b9298d` (PR #26). `/rules/runs/:id` previews a ruleset, accepts each scope change on its own and category changes together, then queues the apply and can undo it. Movimentos opens that preview. Applying changes registered lines. It does not register an import. |
 | P8 T8 | `1fe3a30` (PR #28). `/rules/suggestions`, `/rules/diagnostics`, `/rules/merchants`, `/rules/exchange`, and `/rules/:id/history`. Accepting a suggestion opens the editor and does not save the rule. Restore copies a snapshot forward. Export warns that the file holds merchant names. None of these register a line. |
 | P9 T1 | `7118c21` (PR #32). The web image serves the built client on port 8080 as the nginx user. The final stage is scratch and contains nginx from the Alpine package plus the client. The content-security policy is same-origin. A `v*` tag publishes and signs the image. The page does not register a line. Container lint runs hadolint only. The nested ci-lint image is not readable from this repository, and the quality workflow still scans secrets. The engine image is `6b47f04` (PR #71). |
+| P9 T2 | `40b6c89` (PR #36). `vendor/moneta/VERSION` is `v0.1.0`. The document matches the engine release asset, SHA-256 `8886e2b54de46fa628784fb8c4f4086487049378d884380401ca2c86d1841efa`. The engine index is `ghcr.io/pirlruc/moneta-engine@sha256:9ff48d8593f625529d4b85654b9049ba280490adc9b1ac9236efc56b85b95f73` (`7c1652b`). This repository is not tagged. The page does not register a line. | |
 | P8 T9 | `ee116ae` (PR #30). The transaction drawer explains the line from `GET /transactions/{id}/explain`. A deciding rule links to the editor. A stale version offers the existing reapply preview. "Criar regra" prefills the editor and does not save the rule. The override hint appears when a part came from a rule that already has a `high_override` finding. The finding has no count. None of this registers an import. |
 
 ## Commands
@@ -75,6 +76,6 @@ Host Node older than 24 runs that script in `node:24-bookworm`. CI calls nodedev
 
 ## Suggested next work
 
-1. Release `v0.1.0` (P9 T2), engine first, then pin the OpenAPI asset here. Do not register an imported line without confirmation.
+1. Homelab stack (P9 T3). This repository is not tagged. Its publish job still passes the structure-test config; the engine had to drop that input because the pinned verifier requests amd64 for the arm64 image. Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-11 (web image, `7118c21`; engine image `6b47f04`)*
+*Last updated: 2026-12-11 (OpenAPI pin `40b6c89`; engine `v0.1.0` `7c1652b`)*
