@@ -47,6 +47,7 @@ Host Node older than 24 runs that script in `node:24-bookworm`. CI calls nodedev
 ## Known pitfalls
 
 - The scratch image copies `/lib/ld-musl-*.so.1`. An amd64-only loader path fails the arm64 publish. The build job is amd64, so only the tag publish sees that.
+- Publish smoke is `/usr/sbin/nginx -t`. Busybox wget rejects `file://`, and the verifier runs the command as the entrypoint. Tag `v0.1.0` on `1218d26` pushed `sha256:5976827aafa1d9958330d61adcee5e48fdc509f7fb311ca84a1698277a4351c5` and then failed that smoke, so Cosign did not sign it.
 - The host may be Node 22. The coverage gate is Node 24. `Greeting.tsx` line 6 is two `BRDA` counts, so the tsx loader attributes TSX branches.
 - `src/main.tsx` and `src/generated/**` are outside the coverage include. Do not hide a TSX branch that way.
 - `openapi-typescript` 7.13 declares a TypeScript 5 peer. `.npmrc` sets `legacy-peer-deps` so `npm ci` can install TypeScript 6. The generated schema typechecks.
@@ -77,6 +78,6 @@ Host Node older than 24 runs that script in `node:24-bookworm`. CI calls nodedev
 
 ## Suggested next work
 
-1. Homelab stack (P9 T3). Tag `v0.1.0` is on `f4d0efc` and the arm64 publish failed before the musl loader copy. Move the tag onto the loader fix, then pin the index digest. Publish skips container-structure-test. Do not register an imported line without confirmation.
+1. Homelab stack (P9 T3). Move `v0.1.0` onto the commit that smokes `nginx -t`, confirm Cosign, then pin the index digest. Do not pin `sha256:5976827aafa1d9958330d61adcee5e48fdc509f7fb311ca84a1698277a4351c5`. Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-12 (web tag `v0.1.0` on `f4d0efc`; arm64 publish needs the musl loader fix)*
+*Last updated: 2026-12-12 (web tag `v0.1.0` on `1218d26`; publish pushed an unsigned image)*
