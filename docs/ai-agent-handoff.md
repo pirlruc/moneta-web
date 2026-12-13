@@ -31,6 +31,7 @@
 | P9 T1 | `7118c21` (PR #32). The web image serves the built client on port 8080 as the nginx user. The final stage is scratch and contains nginx from the Alpine package plus the client. The content-security policy is same-origin. A `v*` tag publishes and signs the image. The page does not register a line. Container lint runs hadolint only. The nested ci-lint image is not readable from this repository, and the quality workflow still scans secrets. The engine image is `6b47f04` (PR #71). |
 | P9 T2 | `40b6c89` (PR #36) pins engine `v0.1.0`. Tag `v0.1.0` is `0ed6014`. The signed index is `ghcr.io/pirlruc/moneta-web@sha256:e1bd83e44d3524d6797fb0b3dcb56539fec20aaa33c0f4043dafc4ae458d7562`. The page does not register a line. |
 | P9 T3 | [homelab-docker-catalog](https://github.com/NidavellirMetal/homelab-docker-catalog) `8b84229` pins that index. [homelab-fleet-gitops](https://github.com/NidavellirMetal/homelab-fleet-gitops) `e413a7d` follows the catalog. Traefik sends `/` to this image. The page does not register a line. |
+| P9 T5 | The authored backlog is `docs/issues.yml`. MW-001 is `done`. MW-006-T3 is `done`. MW-006-T4 stays `open` because this repo has no browser end-to-end tests. `docs/continuous-improvement.md` is the reviewer prompt. |
 | P8 T9 | `ee116ae` (PR #30). The transaction drawer explains the line from `GET /transactions/{id}/explain`. A deciding rule links to the editor. A stale version offers the existing reapply preview. "Criar regra" prefills the editor and does not save the rule. The override hint appears when a part came from a rule that already has a `high_override` finding. The finding has no count. None of this registers an import. |
 
 ## Commands
@@ -79,6 +80,6 @@ Host Node older than 24 runs that script in `node:24-bookworm`. CI calls nodedev
 
 ## Suggested next work
 
-1. Close-out (P9 T5). The catalog already pins the signed web index. Backup is the fleet unit, not this image. Do not register an imported line without confirmation.
+1. No further phase-table slice. MW-006-T4 stays open: an English session smoke would need browser end-to-end tests, and this repo does not have them. Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-13 (P9 T4 is the fleet backup unit).*
+*Last updated: 2026-12-13 (P9 T5 authored backlog and reviewer prompt).*

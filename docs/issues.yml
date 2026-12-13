@@ -4,7 +4,7 @@ milestones:
   - name: Phase 1 — Foundation
     epics:
       - id: MW-001
-        status: open
+        status: done
         title: Choose the web stack
         overview:
           problem: >-
@@ -95,7 +95,7 @@ milestones:
               - NODE-TEST-006
               - APP-PAGE-001
           - id: MW-006-T3
-            status: open
+            status: done
             title: Edit bilingual taxonomy labels
             instructions:
               files:
