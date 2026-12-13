@@ -79,6 +79,6 @@ Host Node older than 24 runs that script in `node:24-bookworm`. CI calls nodedev
 
 ## Suggested next work
 
-1. Backup sidecar and a restore drill (P9 T4). The catalog already pins the signed web index. Do not register an imported line without confirmation.
+1. Close-out (P9 T5). The catalog already pins the signed web index. Backup is the fleet unit, not this image. Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-12 (P9 T3 catalog `8b84229`, fleet `e413a7d`).*
+*Last updated: 2026-12-13 (P9 T4 is the fleet backup unit).*
