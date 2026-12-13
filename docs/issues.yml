@@ -51,16 +51,16 @@ milestones:
           goal: >-
             A client that parses and formats amounts in pt-PT and en, and
             calls the engine with the vendored OpenAPI types.
-          decision: >-
-            In the context of a household whose members may prefer different
-            languages, facing UI text, money formats and category names that
-            would otherwise be Portuguese-only, we decided i18next resources
-            per namespace with typed keys, a per-user locale, locale-aware
-            string-math formatting and parsing, bilingual taxonomy labels
-            from the engine, and build-failing checks for literals and key
-            parity, to achieve a complete pt-PT and en interface that
-            switches instantly, accepting translation upkeep on every UI
-            change and an en label that may lag for user-created categories.
+        decision: >-
+          In the context of a household whose members may prefer different
+          languages, facing UI text, money formats and category names that
+          would otherwise be Portuguese-only, we decided i18next resources
+          per namespace with typed keys, a per-user locale, locale-aware
+          string-math formatting and parsing, bilingual taxonomy labels
+          from the engine, and build-failing checks for literals and key
+          parity, to achieve a complete pt-PT and en interface that
+          switches instantly, accepting translation upkeep on every UI
+          change and an en label that may lag for user-created categories.
         acceptance_criteria:
           - parse(format(amount)) equals the amount in both locales
           - A repeated cursor or a null cursor ends pagination
