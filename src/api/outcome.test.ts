@@ -49,3 +49,12 @@ void test("a rejected fetch is offline and an unreadable success is invalid", as
   assert.equal(rejected.code, "invalid_body");
   assert.equal(isFailure(refused(409, "conflict")), true);
 });
+
+void test("a refusal keeps the seconds of Retry-After, and ignores any other form", async () => {
+  const sent = (header: string | null) => outcome(Promise.resolve({
+    error: { code: "busy" },
+    response: new Response(null, { status: 503, headers: header === null ? {} : { "Retry-After": header } }),
+  }));
+  const waits = await Promise.all(["10", "0", null, "Wed, 21 Oct 2099 07:28:00 GMT", "-3"].map(sent));
+  assert.deepEqual(waits.map((item) => item.kind === "refused" ? item.retryAfter : "ok"), [10, undefined, undefined, undefined, undefined]);
+});

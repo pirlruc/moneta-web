@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { Failure } from "../api/outcome.ts";
@@ -5,7 +6,7 @@ import { errorText } from "../i18n/messages.ts";
 
 /**
  * A live region that is on the page before its text is (WEB-A11Y-003). With
- * `onRetry` it also offers the request again.
+ * `onRetry` it also offers the request again, once any `Retry-After` has passed.
  */
 export function Alert({
   testId,
@@ -22,14 +23,22 @@ export function Alert({
   return (
     <div role="alert">
       {failure === null ? null : <p data-testid={testId}>{errorText(i18n, failure)}</p>}
-      {failure === null || onRetry === undefined ? null : <Retry testId={retryTestId} onRetry={onRetry} />}
+      {failure === null || onRetry === undefined ? null : <Retry testId={retryTestId} wait={failure.kind === "refused" ? failure.retryAfter ?? 0 : 0} onRetry={onRetry} />}
     </div>
   );
 }
 
-function Retry({ testId, onRetry }: { readonly testId: string | undefined; readonly onRetry: () => void }) {
+function Retry({ testId, wait, onRetry }: { readonly testId: string | undefined; readonly wait: number; readonly onRetry: () => void }) {
   const { t } = useTranslation();
-  return <button data-testid={testId} type="button" onClick={onRetry}>{t("remote.retry")}</button>;
+  const [waiting, setWaiting] = useState(wait > 0);
+  useEffect(() => {
+    if (wait === 0) {
+      return undefined;
+    }
+    const handle = setTimeout(() => { setWaiting(false); }, wait * 1000);
+    return () => { clearTimeout(handle); };
+  }, [wait]);
+  return <button data-testid={testId} type="button" disabled={waiting} onClick={onRetry}>{t("remote.retry")}</button>;
 }
 
 /** A first read that is still loading, or that failed. */
