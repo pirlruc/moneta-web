@@ -14,6 +14,10 @@ cd "${ROOT}"
 CACHE="${XDG_CACHE_HOME:-${HOME}/.cache}/moneta-web-ci"
 LOGS="${CACHE}/logs"
 mkdir -p "${LOGS}"
+# Worktrees share the logs, the image names, the Compose project, and the port, so one gate
+# runs at a time.
+exec 9>"${CACHE}/lock"
+flock 9
 
 NODE_IMAGE=node:24-bookworm@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f
 GITLEAKS_IMAGE=ghcr.io/gitleaks/gitleaks@sha256:b109bc5f8f76a38196a3e413704fc5b9e3c32360bce4e4b603bd6f45b3721dbb
