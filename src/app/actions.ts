@@ -83,20 +83,6 @@ export function createActions(
   return { login, chooseLocale, chooseTheme, navigate, togglePalette: openPalette, signOut };
 }
 
-/** Stop the browser from following a link, then navigate. */
-export function followLink(navigate: (path: string) => void) {
-  return (event: {
-    preventDefault: () => void;
-    currentTarget: { getAttribute: (name: string) => string | null };
-  }) => {
-    event.preventDefault();
-    const href = event.currentTarget.getAttribute("href");
-    if (href !== null) {
-      navigate(href);
-    }
-  };
-}
-
 /** Read a controlled input. */
 export function reportValue(set: (value: string) => void) {
   return (event: { currentTarget: { value: string } }) => {

@@ -1,13 +1,13 @@
 import { Fragment, useEffect, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import { followLink } from "../app/actions.ts";
 import { bindPaletteKeys } from "../app/keys.ts";
 import { GROUPS, NAVIGATION, pageLabel, titleKey } from "../app/routes.tsx";
 import type { Locale } from "../domain/format.ts";
 import { nextTheme, type Theme } from "../domain/theme.ts";
 import type { Failure } from "../api/outcome.ts";
 import { CommandPalette } from "./CommandPalette.tsx";
+import { openLink } from "./kit/links.ts";
 import { ToastProvider } from "./kit/Toast.tsx";
 import { Alert } from "./Remote.tsx";
 import { useDocumentTitle } from "./useDocumentTitle.ts";
@@ -91,7 +91,7 @@ function Navigation({ onNavigate }: { readonly onNavigate: (path: string) => voi
         <Fragment key={group.id}>
           <h2 data-testid={`nav-group-${group.id}`}>{t(group.labelKey)}</h2>
           {NAVIGATION.filter((page) => page.group === group.id).map((page) => (
-            <a key={page.href} href={page.href} data-testid={page.testId} onClick={followLink(onNavigate)}>
+            <a key={page.href} href={page.href} data-testid={page.testId} onClick={openLink(onNavigate)}>
               {t(page.labelKey)}
             </a>
           ))}

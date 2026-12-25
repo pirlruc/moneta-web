@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 
-import { followLink } from "../app/actions.ts";
+import { openLink } from "./kit/links.ts";
 
 /** An address no page has. */
 export function NotFound({ onNavigate }: { readonly onNavigate: (path: string) => void }) {
@@ -8,7 +8,7 @@ export function NotFound({ onNavigate }: { readonly onNavigate: (path: string) =
   return (
     <section data-testid="not-found">
       <p>{t("page.missing")}</p>
-      <a data-testid="not-found-home" href="/dashboard" onClick={followLink(onNavigate)}>{t("page.home")}</a>
+      <a data-testid="not-found-home" href="/dashboard" onClick={openLink(onNavigate)}>{t("page.home")}</a>
     </section>
   );
 }

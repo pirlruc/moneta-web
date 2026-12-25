@@ -1,7 +1,6 @@
 import { useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
-import { followLink } from "../app/actions.ts";
 import type { HouseholdActions } from "../api/household.ts";
 import {
   memberHref,
@@ -13,6 +12,7 @@ import {
   type ReportWindow,
 } from "../domain/household.ts";
 import { formatMinor, type Locale } from "../domain/format.ts";
+import { openLink } from "./kit/links.ts";
 import { ReportChrome } from "./ReportChrome.tsx";
 import { useLoad } from "./remote.ts";
 import { Reloaded, Waiting } from "./Remote.tsx";
@@ -84,7 +84,7 @@ function AdultList({
     <ul data-testid="members-list">
       {adults.map((adult) => (
         <li key={adult.id}>
-          <a data-testid={`member-${adult.id}`} href={memberHref(adult.id, span)} onClick={followLink(onNavigate)}>
+          <a data-testid={`member-${adult.id}`} href={memberHref(adult.id, span)} onClick={openLink(onNavigate)}>
             {adult.displayName}
           </a>
         </li>

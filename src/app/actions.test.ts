@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { refused, type Failure } from "../api/outcome.ts";
 import type { Locale } from "../domain/format.ts";
 import type { LoginOutcome, SessionUser } from "../domain/session.ts";
-import { followLink, preventThen, reportValue, createActions, type ActionDeps } from "./actions.ts";
+import { preventThen, reportValue, createActions, type ActionDeps } from "./actions.ts";
 import { initialScreen, type Screen } from "./screen.ts";
 
 const user: SessionUser = { id: "1", username: "ada", displayName: "Ada", locale: "en" };
@@ -142,16 +142,4 @@ void test("theme, palette, navigation, and sign-out update the shell", async () 
     value = next;
   })({ currentTarget: { value: "ada" } });
   assert.equal(value, "ada");
-  let href = "";
-  followLink((path) => {
-    href = path;
-  })({
-    preventDefault() { return undefined; },
-    currentTarget: { getAttribute: () => "/rules" },
-  });
-  followLink(() => undefined)({
-    preventDefault() { return undefined; },
-    currentTarget: { getAttribute: () => null },
-  });
-  assert.equal(href, "/rules");
 });
