@@ -128,6 +128,7 @@
     "attest_confirm": "Confirm",
     "attest_cancel": "Cancel",
     "attest_stale": "The selection changed.",
+    "unsaved": "Nothing was registered. A change could not be saved.",
     "column_date": "Date",
     "column_description": "Description",
     "column_amount": "Amount",

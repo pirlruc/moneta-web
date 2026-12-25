@@ -17,6 +17,8 @@ export function ReviewTable({
   selected,
   failure,
   changed,
+  unsaved,
+  busy,
   onToggle,
   onSelectHigh,
   onConfirmSelected,
@@ -29,6 +31,8 @@ export function ReviewTable({
   readonly selected: ReadonlySet<string>;
   readonly failure: Failure | null;
   readonly changed: boolean;
+  readonly unsaved: boolean;
+  readonly busy: boolean;
   readonly onToggle: (id: string) => void;
   readonly onSelectHigh: () => void;
   readonly onConfirmSelected: () => void;
@@ -40,6 +44,7 @@ export function ReviewTable({
       <button data-testid="review-select-high" type="button" onClick={onSelectHigh}>{t("review.select_high")}</button>
       <button data-testid="review-confirm-selected" type="button" disabled={!selectionReady(cards, selected)} onClick={onConfirmSelected}>{t("review.confirm_selected")}</button>
       <Alert testId={NOTICE} failure={failure} />
+      {unsaved ? <p data-testid="review-unsaved">{t("review.unsaved")}</p> : null}
       {changed ? <p data-testid="review-changed">{t("review.changed")}</p> : null}
       <table>
         <thead>
@@ -63,6 +68,7 @@ export function ReviewTable({
               categories={categories}
               locale={locale}
               checked={selected.has(card.id)}
+              busy={busy}
               onToggle={onToggle}
               onEvent={onEvent}
             />
@@ -79,6 +85,7 @@ function ReviewRow({
   categories,
   locale,
   checked,
+  busy,
   onToggle,
   onEvent,
 }: {
@@ -87,6 +94,7 @@ function ReviewRow({
   readonly categories: readonly CodedChoice[];
   readonly locale: Locale;
   readonly checked: boolean;
+  readonly busy: boolean;
   readonly onToggle: (id: string) => void;
   readonly onEvent: (event: ReviewEvent) => void;
 }) {
@@ -99,6 +107,7 @@ function ReviewRow({
           data-testid={`review-check-${card.id}`}
           type="checkbox"
           checked={checked}
+          disabled={busy}
           aria-label={t("review.select_row")}
           onChange={() => { onToggle(card.id); }}
         />
@@ -106,8 +115,8 @@ function ReviewRow({
       <td>{card.valueDate}</td>
       <td>{card.description}</td>
       <td>{formatMinor(card.amountMinor, locale)}</td>
-      <td>{part === undefined ? null : <ScopeCell card={card} part={part} scopes={scopes} locale={locale} onEvent={onEvent} />}</td>
-      <td>{part === undefined ? null : <CategoryCell card={card} part={part} categories={categories} locale={locale} onEvent={onEvent} />}</td>
+      <td>{part === undefined ? null : <ScopeCell card={card} part={part} busy={busy} scopes={scopes} locale={locale} onEvent={onEvent} />}</td>
+      <td>{part === undefined ? null : <CategoryCell card={card} part={part} busy={busy} categories={categories} locale={locale} onEvent={onEvent} />}</td>
       <td>{bandLabel(t, card.band)}</td>
       <td>{part === undefined ? "" : sourceLabel(t, part.source)}</td>
     </tr>
@@ -117,12 +126,14 @@ function ReviewRow({
 function ScopeCell({
   card,
   part,
+  busy,
   scopes,
   locale,
   onEvent,
 }: {
   readonly card: ReviewCard;
   readonly part: ReviewCard["parts"][number];
+  readonly busy: boolean;
   readonly scopes: readonly CodedChoice[];
   readonly locale: Locale;
   readonly onEvent: (event: ReviewEvent) => void;
@@ -134,6 +145,7 @@ function ScopeCell({
   return (
     <select
       data-testid={`review-table-scope-${card.id}`}
+      disabled={busy}
       value={part.scopeCode}
       onChange={(event) => { onEvent({ type: "scope", index: 0, scopeCode: event.target.value, id: card.id }); }}
     >
@@ -146,12 +158,14 @@ function ScopeCell({
 function CategoryCell({
   card,
   part,
+  busy,
   categories,
   locale,
   onEvent,
 }: {
   readonly card: ReviewCard;
   readonly part: ReviewCard["parts"][number];
+  readonly busy: boolean;
   readonly categories: readonly CodedChoice[];
   readonly locale: Locale;
   readonly onEvent: (event: ReviewEvent) => void;
@@ -163,6 +177,7 @@ function CategoryCell({
   return (
     <select
       data-testid={`review-table-category-${card.id}`}
+      disabled={busy}
       value={part.categoryCode}
       onChange={(event) => { onEvent({ type: "category", index: 0, categoryCode: event.target.value, id: card.id }); }}
     >
