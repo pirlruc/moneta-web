@@ -1,4 +1,4 @@
-import { useState, type MouseEvent } from "react";
+import { useCallback, useState, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { BenchActions } from "../api/workbench.ts";
@@ -18,7 +18,7 @@ import {
   type ImportPlan,
   type Suggestion,
 } from "../domain/workbench.ts";
-import { isFailure, unreadable, type Failure } from "../api/outcome.ts";
+import { unreadable, type Failure } from "../api/outcome.ts";
 import { useAction, useLoad, type Action } from "./remote.ts";
 import { Alert, Reloaded, Waiting } from "./Remote.tsx";
 
@@ -218,11 +218,12 @@ function AliasRow({ item, actions, writing, onChanged }: { readonly item: Alias;
 function Exchange({ actions }: { readonly actions: BenchActions }) {
   const { t } = useTranslation();
   const [name, setName] = useState("");
-  const [plan, setPlan] = useState<ImportPlan | null>(null);
   const [conflict, setConflict] = useState<"skip" | "replace" | "rename">(SKIP);
   const [file, setFile] = useState<RuleText | null>(null);
   const working = useAction(conflict);
   const reading = useAction();
+  const previewed = usePreview(actions, conflict, file);
+  const plan = previewed.value;
   return (
     <section>
       <p data-testid={`${BENCH}-warning`}>{t("bench.warning")}</p>
@@ -241,19 +242,32 @@ function Exchange({ actions }: { readonly actions: BenchActions }) {
         {t("bench.upload")}
         <input data-testid={`${BENCH}-upload`} type="file" accept={JSON_TYPE} onChange={(event) => { const chosen = event.currentTarget.files?.item(0) ?? null;
           if (chosen !== null) {
-            preview(reading, actions, chosen, conflict, setFile, setPlan);
+            choose(reading, chosen, setFile);
           } }} />
       </label>
       {plan === null ? null : <PlanView plan={plan} />}
       <button data-testid={`${BENCH}-apply`} type="button" disabled={file === null || plan === null || plan.errors.length > 0} onClick={() => {
         if (file !== null) {
-          working.run(() => actions.importRules("apply", conflict, file), setPlan);
+          working.run(() => actions.importRules("apply", conflict, file), previewed.replace);
         }
       }}>{t("bench.apply")}</button>
-      <Alert testId={`${BENCH}-read-error`} failure={reading.failure} />
+      <Alert
+        testId={`${BENCH}-read-error`}
+        failure={reading.failure ?? previewed.failure}
+        {...(reading.failure === null ? { onRetry: previewed.reload, retryTestId: `${BENCH}-read-retry` } : {})}
+      />
       <Alert testId={`${BENCH}-error`} failure={working.failure} />
     </section>
   );
+}
+
+/** What applying the file would do with this conflict choice. Either one changing asks again. */
+function usePreview(actions: BenchActions, conflict: "skip" | "replace" | "rename", file: RuleText | null) {
+  const read = useCallback(
+    () => file === null ? Promise.resolve(unreadable()) : actions.importRules("preview", conflict, file),
+    [actions, conflict, file],
+  );
+  return useLoad(file === null ? null : read);
 }
 
 function PlanView({ plan }: { readonly plan: ImportPlan }) {
@@ -289,31 +303,10 @@ function download(working: Action, actions: BenchActions, setName: (name: string
   });
 }
 
-/** Read the chosen file and ask the engine what applying it would do. */
-function preview(
-  reading: Action,
-  actions: BenchActions,
-  chosen: File,
-  conflict: "skip" | "replace" | "rename",
-  setFile: (file: RuleText | null) => void,
-  setPlan: (plan: ImportPlan | null) => void,
-): void {
-  setPlan(null);
+/** Read the chosen file. The preview of what it would do follows. */
+function choose(reading: Action, chosen: File, setFile: (file: RuleText | null) => void): void {
   setFile(null);
-  reading.run(
-    async (): Promise<{ readonly document: RuleText; readonly plan: ImportPlan } | Failure> => {
-      const document = parseFile(await chosen.text().catch(() => ""));
-      if (document === null) {
-        return unreadable();
-      }
-      const plan = await actions.importRules("preview", conflict, document);
-      return isFailure(plan) ? plan : { document, plan };
-    },
-    (result) => {
-      setFile(result.document);
-      setPlan(result.plan);
-    },
-  );
+  reading.run(async (): Promise<RuleText | Failure> => parseFile(await chosen.text().catch(() => "")) ?? unreadable(), setFile);
 }
 
 function parseFile(text: string): RuleText | null {

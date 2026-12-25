@@ -13,7 +13,7 @@
   "migrations_pending": "As migrações não estão atualizadas.",
   "not_found": "Não encontrado.",
   "password_is_username": "A palavra-passe não pode ser igual ao nome de utilizador.",
-  "rate_limited": "Demasiadas tentativas de início de sessão.",
+  "rate_limited": "Demasiadas tentativas.",
   "same_category": "A fusão tem de ficar na mesma categoria.",
   "share_sum": "As partes de uma data têm de somar 100%.",
   "unauthenticated": "Inicie sessão.",
@@ -24,7 +24,7 @@
   "scope_required": "Falta o âmbito.",
   "sign": "Uma parte tem o sinal errado.",
   "proposal_changed": "A proposta mudou.",
-  "group_incomplete": "Um grupo tem de ser confirmado em conjunto.",
+  "group_incomplete": "Estas linhas são decididas em conjunto e faltava uma. A lista foi atualizada.",
   "cash_account_required": "A conta tem de ser dinheiro.",
   "referenced_by_rules": "Regras ativas usam este item.",
   "ruleset_changed": "As regras mudaram. A lista foi atualizada.",
@@ -46,6 +46,11 @@
   "layout_unrecognized": "A estrutura do ficheiro não é reconhecida.",
   "no_text_layer": "O PDF não tem texto para ler.",
   "timeout": "A leitura do ficheiro demorou demasiado.",
-  "too_large": "O ficheiro é demasiado grande.",
-  "unsupported_type": "Este tipo de ficheiro não é aceite."
+  "too_large": "O ficheiro é demasiado grande para ser lido. Experimente um ficheiro com um período mais curto.",
+  "unsupported_type": "Este tipo de ficheiro não é aceite.",
+  "busy": "O servidor está ocupado. Tente de novo.",
+  "internal_error": "O servidor não conseguiu tratar o pedido. Tente de novo.",
+  "parser_unavailable": "O servidor não consegue ler ficheiros neste momento. O ficheiro continua escolhido; tente de novo.",
+  "retry_in_seconds": "Tente de novo dentro de {{count}} s.",
+  "retry_in_minutes": "Tente de novo dentro de {{count}} min."
 }

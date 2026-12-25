@@ -20,7 +20,7 @@ function actions(overrides: Partial<ImportActions> = {}): ImportActions {
     load: () => Promise.resolve(accountCatalog),
     upload: () => Promise.resolve(refused(409, "not_found")),
     saveProfile: () => Promise.resolve(refused(409, "conflict")),
-    revert: () => Promise.resolve(null),
+    revert: () => Promise.resolve({ unlinked: 0, reopened: 0 }),
     ...overrides,
   };
 }
@@ -246,7 +246,7 @@ void test("history lists a batch and revert reports a refusal", async () => {
         load: () => Promise.resolve({ accounts: [], profiles: [], history: [row] }),
         revert: () => {
           reverted += 1;
-          return Promise.resolve(reverted === 1 ? refused(409, "conflict") : null);
+          return Promise.resolve(reverted === 1 ? refused(409, "conflict") : { unlinked: 0, reopened: 0 });
         },
       }),
       onNavigate(path) { paths.push(path); },
@@ -279,4 +279,54 @@ void test("history lists a batch and revert reports a refusal", async () => {
   const english = await createI18n("en");
   assert.equal(textByTestId(empty.host, "import-empty"), english.t("import.empty"));
   empty.unmount();
+});
+
+void test("a busy upload waits for Retry-After, offers Retry, and does not repeat itself", async (t) => {
+  let uploads = 0;
+  const view = await shown("/import", actions({
+    load: () => Promise.resolve({ accounts: accountCatalog.accounts, profiles: [{ id: "p1", name: "CSV" }], history: [] }),
+    upload: () => {
+      uploads += 1;
+      return Promise.resolve({ ...refused(503, "busy"), retryAfter: 10 });
+    },
+  }));
+  pick(view.host, "mov.pdf", 8);
+  choose(view.host, "import-account", "acc");
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  press(view.host, "import-upload");
+  await settle();
+  const retry = () => view.host.querySelector<HTMLButtonElement>("[data-testid='import-retry']");
+  assert.equal(textByTestId(view.host, "import-failure").includes("10 s"), true);
+  assert.equal(retry()?.getAttribute("aria-disabled"), "true");
+  press(view.host, "import-retry");
+  assert.equal(uploads, 1);
+  act(() => { t.mock.timers.tick(10_000); });
+  assert.equal(retry()?.getAttribute("aria-disabled"), null);
+  assert.equal(uploads, 1);
+  press(view.host, "import-retry");
+  await settle();
+  assert.equal(uploads, 2);
+  view.unmount();
+});
+
+void test("a revert says which links it removed and which lines it reopened", async () => {
+  const row = { id: "b1", fileName: "mov.csv", accountName: "Conta", status: "staged", pending: 1, lines: 1, createdAt: "2024-01-02" };
+  const answers = [{ unlinked: 2, reopened: 0 }, { unlinked: 0, reopened: 3 }];
+  const view = await shown("/import/history", actions({
+    load: () => Promise.resolve({ accounts: [], profiles: [], history: [row] }),
+    revert: () => Promise.resolve(answers.shift() ?? { unlinked: 0, reopened: 0 }),
+  }));
+  const instance = await createI18n("pt-PT");
+  const revert = async () => {
+    press(view.host, "import-revert-b1");
+    press(view.host, "import-revert-confirm-b1");
+    await settle();
+  };
+  await revert();
+  assert.equal(textByTestId(view.host, "import-unlinked"), instance.t("import.unlinked", { count: 2 }));
+  assert.equal(view.host.querySelector("[data-testid='import-reopened']"), null);
+  await revert();
+  assert.equal(textByTestId(view.host, "import-reopened"), instance.t("import.reopened", { count: 3 }));
+  assert.equal(view.host.querySelector("[data-testid='import-unlinked']"), null);
+  view.unmount();
 });

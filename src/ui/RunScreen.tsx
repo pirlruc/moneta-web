@@ -96,7 +96,7 @@ function RunForm({
       </label>
       <DiffList title={t("run.label_section")} rows={labelsRows} locale={locale} ticked={[]} onTick={() => undefined} />
       <ManualGate include={window.includeManual} typed={typed} onType={setTyped} />
-      <Notices failure={writing.failure} stale={stale} outcome={outcome} undo={undo} window={window} actions={actions} onNavigate={onNavigate} />
+      <Notices accounts={page.accounts} failure={writing.failure} stale={stale} outcome={outcome} undo={undo} window={window} actions={actions} onNavigate={onNavigate} />
       <ApplyBar
         open={open}
         stale={stale}
@@ -123,6 +123,7 @@ function ManualGate({ include, typed, onType }: { readonly include: boolean; rea
 }
 
 function Notices({
+  accounts,
   failure,
   stale,
   outcome,
@@ -131,6 +132,7 @@ function Notices({
   actions,
   onNavigate,
 }: {
+  readonly accounts: RunPage["accounts"];
   readonly failure: Failure | null;
   readonly stale: boolean;
   readonly outcome: ApplyOutcome | null;
@@ -143,7 +145,7 @@ function Notices({
   return (
     <div>
       <Alert testId={`${RUN}-error`} failure={failure} />
-      {stale ? <Stale window={window} actions={actions} onNavigate={onNavigate} /> : null}
+      {stale ? <Stale window={window} accounts={accounts} actions={actions} onNavigate={onNavigate} /> : null}
       {outcome === null ? null : <p data-testid={`${RUN}-written`}>{t("run.written", { count: outcome.written })}</p>}
       {undo === null ? null : <p data-testid={`${RUN}-reverted`}>{t("run.reverted_count", { restored: undo.reverted, skipped: undo.skipped })}</p>}
     </div>
@@ -243,10 +245,12 @@ function Attest({
 
 function Stale({
   window,
+  accounts,
   actions,
   onNavigate,
 }: {
   readonly window: RunWindow;
+  readonly accounts: RunPage["accounts"];
   readonly actions: RunActions;
   readonly onNavigate: (path: string) => void;
 }) {
@@ -262,7 +266,7 @@ function Stale({
       }}
     >
       <p>{t("run.stale")}</p>
-      <WindowFields value={draft} accounts={[]} onChange={setDraft} />
+      <WindowFields value={draft} accounts={accounts} onChange={setDraft} />
       <Alert testId={`${RUN}-again-error`} failure={previewing.failure} />
       <button data-testid={`${RUN}-again`} type="submit" disabled={!windowReady(draft)}>{t("run.again")}</button>
     </form>

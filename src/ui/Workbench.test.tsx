@@ -325,3 +325,37 @@ void test("restoring a revision opens the rule", async () => {
   assert.equal(visited[0], "/rules/r1");
   view.unmount();
 });
+
+void test("changing the conflict choice previews the chosen file again", async () => {
+  const asked: string[] = [];
+  const view = await renderWithLocale(createElement(Workbench, {
+    path: "/rules/exchange",
+    actions: actions({
+      importRules: (mode, conflict) => {
+        asked.push(`${mode}:${conflict}`);
+        return Promise.resolve({ groups: [{ op: conflict, name: "Grupo teste", source: "Grupo teste" }], rules: [], templates: [], aliases: [], errors: [] });
+      },
+    }),
+    onNavigate: () => undefined,
+  }), "pt-PT");
+  await settle();
+  const input = view.host.querySelector("[data-testid='bench-upload']");
+  assert.ok(input instanceof HTMLInputElement);
+  const body = JSON.stringify({ format: "moneta-rules", schema_version: 1, exported_at: "2099-01-01", groups: [], rules: [], split_templates: [], merchant_aliases: [] });
+  await act(async () => {
+    Object.defineProperty(input, "files", { configurable: true, value: { length: 1, item: () => new File([body], "rules.json") } });
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    await Promise.resolve();
+  });
+  await settle();
+  const conflict = view.host.querySelector("[data-testid='bench-conflict']");
+  assert.ok(conflict instanceof HTMLSelectElement);
+  act(() => {
+    Reflect.set(HTMLSelectElement.prototype, "value", "rename", conflict);
+    conflict.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await settle();
+  assert.deepEqual(asked, ["preview:skip", "preview:rename"]);
+  assert.equal(textByTestId(view.host, "bench-plan"), "rename");
+  view.unmount();
+});

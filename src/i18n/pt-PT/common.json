@@ -56,7 +56,8 @@
   },
   "remote": {
     "loading": "A carregar",
-    "retry": "Tentar de novo"
+    "retry": "Tentar de novo",
+    "wait": "Ainda não está disponível."
   },
   "session": {
     "expired": "A sessão terminou. Inicie sessão novamente."

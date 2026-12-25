@@ -11,6 +11,8 @@ export interface Refused {
   readonly code: string;
   readonly fields: readonly FieldIssue[];
   readonly body: unknown;
+  /** Seconds the server asked the client to wait, from `Retry-After`. */
+  readonly retryAfter?: number;
 }
 
 /** No answer arrived. */
@@ -61,7 +63,7 @@ export async function outcome<T>(call: Promise<Sent<T>>): Promise<Outcome<T>> {
     const sent = await call;
     const status = sent.response.status;
     if (!sent.response.ok) {
-      return refused(status, problemCode(sent.error), sent.error ?? null);
+      return { ...refused(status, problemCode(sent.error), sent.error ?? null), ...waitOf(sent.response) };
     }
     return { kind: "ok", status, data: sent.data as T };
   } catch (error) {
@@ -90,6 +92,12 @@ export function parsed<T>(value: Outcome<unknown>, read: (data: unknown) => T | 
 /** Null on success, for calls whose body the client does not use. */
 export function failureOf(value: Outcome<unknown>): Failure | null {
   return value.kind === "ok" ? null : value;
+}
+
+/** The engine sends whole seconds. A date or anything else is ignored. */
+function waitOf(response: Response): { retryAfter?: number } {
+  const value = response.headers.get("Retry-After") ?? "";
+  return /^[1-9]\d*$/u.test(value) ? { retryAfter: Number(value) } : {};
 }
 
 function problemCode(body: unknown): string {

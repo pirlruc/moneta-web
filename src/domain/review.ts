@@ -345,7 +345,7 @@ function clamp(index: number, total: number): number {
 
 function readCard(value: unknown): ReviewCard | null {
   const body = record(value);
-  if (body === null || text(body.id).length === 0) {
+  if (body === null || text(body.id).length === 0 || decided(body.status)) {
     return null;
   }
   const parsed = record(body.parsed) ?? {};
@@ -365,6 +365,11 @@ function readCard(value: unknown): ReviewCard | null {
     duplicateOf: duplicate.length === 0 ? null : duplicate,
     parts: readParts(proposal.allocations),
   };
+}
+
+/** A group arrives whole, so it can bring a member that is already decided. */
+function decided(status: unknown): boolean {
+  return typeof status === "string" && status !== "pending";
 }
 
 function readParts(value: unknown): readonly ReviewPart[] {
