@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { catalogFrom, readBatch, readProfileId } from "./importRead.ts";
 import {
@@ -36,7 +36,7 @@ function ready(): WizardState {
   });
 }
 
-void test("a file is accepted only for the four statement kinds under the cap", () => {
+void test("a file is accepted only for the four statement kinds under the cap", async () => {
   assert.equal(fileKind("MOV.CSV"), "csv");
   assert.equal(fileKind("note.pdf"), "pdf");
   assert.equal(fileKind("book.xls"), "xls");
@@ -47,7 +47,7 @@ void test("a file is accepted only for the four statement kinds under the cap", 
   assert.equal(rejectFile("notes.txt", 12), "kind");
   assert.equal(rejectFile("mov.csv", MAX_UPLOAD_BYTES + 1), "too_large");
   assert.equal(rejectFile("mov.csv", -1), "too_large");
-  fc.assert(fc.property(fc.string(), (name) => {
+  await fc.assert(fc.property(fc.string(), (name) => {
     const kind = fileKind(name);
     const kinds: readonly string[] = ["pdf", "csv", "xls", "xlsx"];
     return kind === null || kinds.includes(kind);

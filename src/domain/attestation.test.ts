@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { sameSummary, summarize } from "./attestation.ts";
 import type { ReviewCard, ReviewPart } from "./review.ts";
@@ -41,7 +41,7 @@ function line(id: string, amountMinor: number, parts: readonly ReviewPart[]): Re
   };
 }
 
-void test("the summary equals the selected lines and changes when a scope changes", () => {
+void test("the summary equals the selected lines and changes when a scope changes", async () => {
   const one = line("line", -1000, [part("conjunta", -400), part("conjunta", -600)]);
   const summary = summarize([one], scopes);
   assert.ok(summary !== null);
@@ -58,7 +58,7 @@ void test("the summary equals the selected lines and changes when a scope change
   assert.ok(before !== null && after !== null);
   assert.equal(sameSummary(before, after), false);
   assert.equal(sameSummary(before, { ...before, byScope: [...before.byScope].reverse() }), true);
-  fc.assert(fc.property(
+  await fc.assert(fc.property(
     fc.array(fc.record({
       amount: fc.integer({ min: -5000, max: -1 }),
       split: fc.boolean(),
