@@ -15,7 +15,6 @@ import {
   selectHigh,
   selectionReady,
   toggleIds,
-  isReviewPath,
   proposalOf,
   readReviewPage,
   reduceReview,
@@ -130,8 +129,6 @@ void test("confirm waits for a hash, a scope, and a matching sum", () => {
   assert.equal(reviewCommand("a", "SECTION"), null);
   assert.equal(reviewBatch("/review?batch=b1"), "b1");
   assert.equal(reviewBatch("/review"), "");
-  assert.equal(isReviewPath("/review?batch=b1"), true);
-  assert.equal(isReviewPath("/transactions"), false);
 });
 
 void test("a page keeps rows with an id and a changed proposal replaces the parts", () => {

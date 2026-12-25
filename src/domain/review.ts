@@ -75,12 +75,6 @@ export function reviewBatch(path: string): string {
   return new URLSearchParams(path.slice(mark)).get("batch") ?? "";
 }
 
-/** True on the confirmation inbox. */
-export function isReviewPath(path: string): boolean {
-  const bare = path.split("?")[0] ?? path;
-  return bare === "/review";
-}
-
 /** One card per confirmation group, in list order. */
 export function heads(cards: readonly ReviewCard[]): readonly ReviewCard[] {
   const seen = new Set<string>();

@@ -122,7 +122,7 @@ void test("tags and cards show the engine rows", async () => {
   tags.unmount();
   const cards = await renderWithLocale(
     createElement(ReportsScreen, {
-      path: "/reports/cards",
+      path: "/statements",
       actions: actions(() => Promise.resolve({
         tab: "cards",
         report: {
@@ -160,7 +160,7 @@ void test("tags and cards show the engine rows", async () => {
   emptyTags.unmount();
   const emptyCards = await renderWithLocale(
     createElement(ReportsScreen, {
-      path: "/reports/cards",
+      path: "/statements",
       actions: actions(() => Promise.resolve({ tab: "cards", report: { pendingCount: 0, pendingMinor: 0, statements: [] } })),
       onNavigate: () => undefined,
     }),

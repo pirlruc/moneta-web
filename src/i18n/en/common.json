@@ -24,7 +24,9 @@
     "find": "Find transactions"
   },
   "page": {
-    "unknown": "Page"
+    "unknown": "Page not found",
+    "missing": "There is no page at this address.",
+    "home": "Go to the dashboard"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -38,7 +40,12 @@
     "cash": "Cash",
     "rules": "Rules",
     "categories": "Categories",
-    "settings": "Settings"
+    "settings": "Settings",
+    "statements": "Card statements",
+    "group_daily": "Daily",
+    "group_household": "Household",
+    "group_analysis": "Analysis",
+    "group_setup": "Setup"
   },
   "title": {
     "transaction": "Transaction",

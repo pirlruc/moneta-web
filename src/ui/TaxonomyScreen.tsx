@@ -757,12 +757,12 @@ function Refusal({ failure }: { readonly failure: Failure | null }) {
 
 function tabHref(tab: TaxonomyTab): string {
   if (tab === "tags") {
-    return "/taxonomy/tags";
+    return "/categories/tags";
   }
   if (tab === "legacy") {
-    return "/taxonomy/legacy";
+    return "/categories/legacy";
   }
-  return "/taxonomy";
+  return "/categories";
 }
 
 function tabLabel(tab: TaxonomyTab): "tax.categories" | "tax.tags" | "tax.legacy" {
@@ -776,7 +776,7 @@ function tabLabel(tab: TaxonomyTab): "tax.categories" | "tax.tags" | "tax.legacy
 }
 
 function settingsHref(tab: SettingsTab): string {
-  return tab === "export" ? "/settings/export" : "/settings";
+  return tab === "export" ? "/settings/inputs" : "/settings/profile";
 }
 
 function settingsLabel(tab: SettingsTab): "set.language" | "set.export" {

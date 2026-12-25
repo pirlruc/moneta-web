@@ -5,7 +5,6 @@ import {
   actionLabel,
   byPriority,
   canReorder,
-  isRulesPath,
   ruleEditorId,
   listQuery,
   moveId,
@@ -46,9 +45,6 @@ void test("the editor path is the rule id", () => {
 });
 
 void test("the list path and its filters round-trip", () => {
-  assert.equal(isRulesPath("/rules"), true);
-  assert.equal(isRulesPath("/rules?q=1"), true);
-  assert.equal(isRulesPath("/rules/new"), false);
   const query = ruleQuery("/rules?q=Regra&group=g1&enabled=true&archived=1&origin=manual&lint=shadow");
   assert.equal(query.q, "Regra");
   assert.equal(query.archived, true);

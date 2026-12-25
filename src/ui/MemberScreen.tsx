@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
 import { followLink } from "../app/actions.ts";
@@ -20,48 +20,51 @@ import { Reloaded, Waiting } from "./Remote.tsx";
 const MEMBERS = "members";
 const MEMBER = "member";
 
-/** The adult list, or one adult's report. Nothing here registers an imported line. */
+/**
+ * One adult's report, under the list of adults. The bare list moves on to the
+ * first one. Nothing here registers an imported line.
+ */
 export function MemberScreen({
   path,
   actions,
   onNavigate,
+  onReplace,
   now = new Date(),
 }: {
   readonly path: string;
   readonly actions: HouseholdActions;
   readonly onNavigate: (path: string) => void;
+  /** Show another address without a history entry. */
+  readonly onReplace: (path: string) => void;
   readonly now?: Date;
 }) {
   const id = memberIdFrom(path);
-  if (id.length === 0) {
-    return <MemberList path={path} actions={actions} onNavigate={onNavigate} now={now} />;
-  }
-  return <MemberReportView id={id} path={path} actions={actions} onNavigate={onNavigate} now={now} />;
-}
-
-function MemberList({
-  path,
-  actions,
-  onNavigate,
-  now,
-}: {
-  readonly path: string;
-  readonly actions: HouseholdActions;
-  readonly onNavigate: (path: string) => void;
-  readonly now: Date;
-}) {
   const span = reportWindow(path, now);
   const read = useCallback(() => actions.loadAdults(), [actions]);
   const loaded = useLoad(read);
-  if (loaded.value === null) {
+  useFirstAdult(id, loaded.value?.adults[0], span, onReplace);
+  if (loaded.value === null && id.length === 0) {
     return <Waiting prefix={MEMBERS} failure={loaded.failure} onRetry={loaded.reload} />;
   }
   return (
     <>
       <Reloaded prefix={MEMBERS} load={loaded} />
-      <AdultList adults={loaded.value.adults} span={span} onNavigate={onNavigate} />
+      {loaded.value === null ? null : <AdultList adults={loaded.value.adults} span={span} onNavigate={onNavigate} />}
+      {id.length === 0 ? null : (
+        <MemberReportView id={id} path={path} actions={actions} onNavigate={onNavigate} now={now} />
+      )}
     </>
   );
+}
+
+/** On the bare list, move to the first adult. It stays when there is none. */
+function useFirstAdult(id: string, first: Adult | undefined, span: ReportWindow, onReplace: (path: string) => void): void {
+  const target = id.length === 0 && first !== undefined ? memberHref(first.id, span) : null;
+  useEffect(() => {
+    if (target !== null) {
+      onReplace(target);
+    }
+  }, [target, onReplace]);
 }
 
 function AdultList({

@@ -24,7 +24,9 @@
     "find": "Procurar movimentos"
   },
   "page": {
-    "unknown": "Página"
+    "unknown": "Página não encontrada",
+    "missing": "Não existe nenhuma página neste endereço.",
+    "home": "Ir para o painel"
   },
   "nav": {
     "dashboard": "Painel",
@@ -38,7 +40,12 @@
     "cash": "Dinheiro",
     "rules": "Regras",
     "categories": "Categorias",
-    "settings": "Definições"
+    "settings": "Definições",
+    "statements": "Extratos do cartão",
+    "group_daily": "Dia a dia",
+    "group_household": "Casa",
+    "group_analysis": "Análise",
+    "group_setup": "Configuração"
   },
   "title": {
     "transaction": "Movimento",

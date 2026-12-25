@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { TitleKey } from "../domain/commands.ts";
+import type { TitleKey } from "../app/routes.tsx";
 
 /** Set the localized document title. Null leaves it to another view. */
 export function useDocumentTitle(key: TitleKey | "login.submit" | null): void {
