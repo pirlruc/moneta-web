@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import type { SplitState } from "./split.ts";
 import { allocationSave, type AllocationSave } from "./txnDraft.ts";
-import { barePath, categoryHref, isTxnPath, listPath, txnCategory, txnHref, txnId, txnQuery } from "./txnPath.ts";
+import { barePath, categoryHref, listPath, txnCategory, txnHref, txnId, txnQuery } from "./txnPath.ts";
 import { labelText, partSource, readCatalog, readTxnDetail, readTxnPage, splitFrom, type TxnDetail } from "./txnRead.ts";
 
 const line = {
@@ -104,8 +104,6 @@ void test("labels fall back and unknown tags block a round trip", () => {
 void test("transaction paths keep the list and one id", () => {
   assert.equal(barePath("/transactions?q=a"), "/transactions");
   assert.equal(barePath("/transactions"), "/transactions");
-  assert.equal(isTxnPath("/transactions/line-1"), true);
-  assert.equal(isTxnPath("/import"), false);
   assert.equal(txnId("/transactions"), null);
   assert.equal(txnId("/transactions/"), null);
   assert.equal(txnId("/transactions/line-1/extra"), null);

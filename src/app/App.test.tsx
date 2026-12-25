@@ -139,7 +139,7 @@ void test("reports, cashback, and cash render under the shell", async () => {
   });
   const instance = await createI18n("pt-PT");
   const reports = await renderWithLocale(
-    createElement(App, { instance, api, user, path: "/reports", theme: "light" }),
+    createElement(App, { instance, api, user, path: "/reports/annual", theme: "light" }),
     "pt-PT",
   );
   await act(async () => {
@@ -181,7 +181,7 @@ void test("taxonomy and settings render under the shell", async () => {
   });
   const instance = await createI18n("pt-PT");
   const taxonomy = await renderWithLocale(
-    createElement(App, { instance, api, user, path: "/taxonomy", theme: "light" }),
+    createElement(App, { instance, api, user, path: "/categories", theme: "light" }),
     "pt-PT",
   );
   await act(async () => {
@@ -191,7 +191,7 @@ void test("taxonomy and settings render under the shell", async () => {
   assert.equal(textByTestId(taxonomy.host, "tax-empty"), instance.t("tax.empty"));
   taxonomy.unmount();
   const settings = await renderWithLocale(
-    createElement(App, { instance, api, user, path: "/settings", theme: "light" }),
+    createElement(App, { instance, api, user, path: "/settings/profile", theme: "light" }),
     "pt-PT",
   );
   assert.equal(textByTestId(settings.host, "page-title"), instance.t("nav.settings"));
@@ -220,3 +220,60 @@ void test("taxonomy and settings render under the shell", async () => {
   editor.unmount();
 });
 
+
+async function many(): Promise<void> {
+  for (let step = 0; step < 5; step += 1) {
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+  }
+}
+
+void test("an unknown address says so and leads to the dashboard", async () => {
+  const api = createApi("https://moneta.test", {
+    cookie: () => "",
+    onUnauthorized() { return undefined; },
+    fetch: () => Promise.resolve(Response.json({ items: [] })),
+  });
+  const instance = await createI18n("en");
+  window.history.replaceState(null, "", "/nowhere");
+  const view = await renderWithLocale(
+    createElement(App, { instance, api, user, path: "/nowhere", theme: "light" }),
+    "en",
+  );
+  assert.equal(textByTestId(view.host, "page-title"), instance.t("page.unknown"));
+  const home = view.host.querySelector("[data-testid='not-found-home']");
+  assert.ok(home instanceof HTMLAnchorElement);
+  act(() => { home.click(); });
+  await many();
+  assert.equal(window.location.pathname, "/dashboard");
+  assert.equal(view.host.querySelector("[data-testid='not-found']"), null);
+  view.unmount();
+});
+
+void test("the adult list moves on to the first adult, and keeps the others in reach", async () => {
+  const api = createApi("https://moneta.test", {
+    cookie: () => "",
+    onUnauthorized() { return undefined; },
+    fetch: (request) => Promise.resolve(Response.json(request.url.includes("/reports/")
+      ? { mode: "corrected", group: "month", pending: { count: 0, total_minor: 0 }, periods: [] }
+      : {
+        items: [
+          { id: "a1", display_name: "Membro Um", kind: "adult", active: true },
+          { id: "a2", display_name: "Membro Dois", kind: "adult", active: true },
+        ],
+        next_cursor: null,
+      })),
+  });
+  const instance = await createI18n("en");
+  window.history.replaceState(null, "", "/members");
+  const entries = window.history.length;
+  const view = await renderWithLocale(
+    createElement(App, { instance, api, user, path: "/members", theme: "light" }),
+    "en",
+  );
+  await many();
+  assert.equal(window.location.pathname, "/members/a1");
+  assert.equal(window.history.length, entries);
+  assert.equal(textByTestId(view.host, "member-a2"), "Membro Dois");
+  assert.equal(document.title, instance.t("title.document", { page: instance.t("title.member"), app: instance.t("app.title") }));
+  view.unmount();
+});

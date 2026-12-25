@@ -198,24 +198,6 @@ const LAST_YEAR = 2100;
 /** Last cash scope the form showed. Empty until a person saves one. */
 export const CASH_SCOPE_KEY = "moneta.cash.scope";
 
-/** True for `/reports` and its tabs. */
-export function isReportsPath(path: string): boolean {
-  const value = bare(path);
-  return value === "/reports" || value.startsWith("/reports/");
-}
-
-/** True for `/cashback`. */
-export function isCashbackPath(path: string): boolean {
-  const value = bare(path);
-  return value === "/cashback" || value.startsWith("/cashback/");
-}
-
-/** True for `/cash`, and not for cashback. */
-export function isCashPath(path: string): boolean {
-  const value = bare(path);
-  return value === "/cash" || value.startsWith("/cash/");
-}
-
 /** The report tab. `/reports` is the annual history. */
 export function reportTab(path: string): ReportTab {
   const value = bare(path);
@@ -225,7 +207,7 @@ export function reportTab(path: string): ReportTab {
   if (value === "/reports/tags") {
     return "tags";
   }
-  if (value === "/reports/cards") {
+  if (value === "/statements") {
     return "cards";
   }
   return "annual";
@@ -275,7 +257,7 @@ export function reportsHref(
     return "/reports/annual";
   }
   if (tab === "cards") {
-    return "/reports/cards";
+    return "/statements";
   }
   return spannedHref(tab, window, dimension, key);
 }

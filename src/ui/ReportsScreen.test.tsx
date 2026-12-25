@@ -123,7 +123,7 @@ void test("tags and cards show the engine rows", async () => {
   tags.unmount();
   const cards = await renderWithLocale(
     createElement(ReportsScreen, {
-      path: "/reports/cards",
+      path: "/statements",
       actions: actions(() => Promise.resolve({
         tab: "cards",
         report: {
@@ -143,10 +143,10 @@ void test("tags and cards show the engine rows", async () => {
   );
   await settle();
   const english = await createI18n("en");
-  assert.equal(textByTestId(cards.host, "reports-card-stmt-1").includes(english.t("extra.status_reconciled")), true);
+  assert.equal(textByTestId(cards.host, "reports-card-stmt-1").includes(english.t("reports.status_reconciled")), true);
   assert.equal(textByTestId(cards.host, "reports-card-stmt-2").includes("open"), true);
-  assert.equal(textByTestId(cards.host, "reports-card-stmt-3").includes(english.t("extra.status_missing")), true);
-  assert.equal(textByTestId(cards.host, "reports-card-stmt-4").includes(english.t("extra.status_mismatch")), true);
+  assert.equal(textByTestId(cards.host, "reports-card-stmt-3").includes(english.t("reports.status_missing")), true);
+  assert.equal(textByTestId(cards.host, "reports-card-stmt-4").includes(english.t("reports.status_mismatch")), true);
   cards.unmount();
   const emptyTags = await renderWithLocale(
     createElement(ReportsScreen, {
@@ -161,7 +161,7 @@ void test("tags and cards show the engine rows", async () => {
   emptyTags.unmount();
   const emptyCards = await renderWithLocale(
     createElement(ReportsScreen, {
-      path: "/reports/cards",
+      path: "/statements",
       actions: actions(() => Promise.resolve({ tab: "cards", report: { pendingCount: 0, pendingMinor: 0, statements: [] } })),
       onNavigate: () => undefined,
     }),

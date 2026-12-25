@@ -17,21 +17,14 @@ import {
   settingsTab,
   tagKind,
   taxonomyTab,
-  isSettingsPath,
-  isTaxonomyPath,
 } from "./taxonomy.ts";
 
 void test("taxonomy and settings paths pick a tab", () => {
-  assert.equal(isTaxonomyPath("/taxonomy?x=1"), true);
-  assert.equal(isTaxonomyPath("/taxonomy/tags"), true);
-  assert.equal(isTaxonomyPath("/settings"), false);
-  assert.equal(taxonomyTab("/taxonomy/tags"), "tags");
-  assert.equal(taxonomyTab("/taxonomy/legacy"), "legacy");
-  assert.equal(taxonomyTab("/taxonomy"), "categories");
-  assert.equal(isSettingsPath("/settings/export"), true);
-  assert.equal(isSettingsPath("/taxonomy"), false);
-  assert.equal(settingsTab("/settings/export"), "export");
-  assert.equal(settingsTab("/settings"), "language");
+  assert.equal(taxonomyTab("/categories/tags"), "tags");
+  assert.equal(taxonomyTab("/categories/legacy"), "legacy");
+  assert.equal(taxonomyTab("/categories"), "categories");
+  assert.equal(settingsTab("/settings/inputs"), "export");
+  assert.equal(settingsTab("/settings/profile"), "language");
 });
 
 void test("kinds and budgets stay inside the engine sets", () => {
@@ -53,13 +46,13 @@ void test("a label omits blank English and a blank Portuguese is refused", () =>
 
 void test("the export query follows the span and the dialect", () => {
   const now = new Date(2099, 0, 2);
-  const query = exportQuery("/settings/export?from=2099-01-01&to=2099-06-30", now, "en", "excel-pt");
+  const query = exportQuery("/settings/inputs?from=2099-01-01&to=2099-06-30", now, "en", "excel-pt");
   assert.deepEqual(query, { from: "2099-01-01", to: "2099-06-30", lang: "en", dialect: "excel-pt" });
-  assert.equal(exportDialect("/settings/export?dialect=excel-pt"), "excel-pt");
+  assert.equal(exportDialect("/settings/inputs?dialect=excel-pt"), "excel-pt");
   assert.equal(exportDialect("/settings"), "rfc4180");
   assert.equal(
     exportHref({ from: "2099-01-01", to: "2099-12-31", group: "month" }, "rfc4180"),
-    "/settings/export?from=2099-01-01&to=2099-12-31&dialect=rfc4180",
+    "/settings/inputs?from=2099-01-01&to=2099-12-31&dialect=rfc4180",
   );
 });
 

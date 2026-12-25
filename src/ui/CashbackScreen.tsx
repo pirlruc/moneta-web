@@ -77,14 +77,14 @@ function CashbackView({
         }}
       >
         <label>
-          {t("extra.program")}
+          {t("cashback.program")}
           <input
             data-testid={`${CASHBACK}-program`}
             value={program}
             onChange={(event) => { setProgram(event.currentTarget.value); }}
           />
         </label>
-        <button data-testid={`${CASHBACK}-show`} type="submit">{t("extra.show")}</button>
+        <button data-testid={`${CASHBACK}-show`} type="submit">{t("cashback.show")}</button>
       </form>
       <label>
         <input
@@ -93,11 +93,11 @@ function CashbackView({
           checked={inactive}
           onChange={() => { onNavigate(cashbackHref(report.year, program, !inactive)); }}
         />
-        {t("extra.inactive")}
+        {t("cashback.inactive")}
       </label>
-      <p data-testid={`${CASHBACK}-cumulative`}>{`${t("extra.cumulative")} ${formatMinor(report.cumulativeMinor, locale)}`}</p>
+      <p data-testid={`${CASHBACK}-cumulative`}>{`${t("cashback.cumulative")} ${formatMinor(report.cumulativeMinor, locale)}`}</p>
       <p data-testid={`${CASHBACK}-legend`}>
-        {`${t("extra.eligible")} ${t("extra.reported")} ${t("extra.estimated")} ${t("report.difference")}`}
+        {`${t("cashback.eligible")} ${t("cashback.reported")} ${t("cashback.estimated")} ${t("report.difference")}`}
       </p>
       {report.statements.length === 0 ? <p data-testid={`${CASHBACK}-empty`}>{t("report.none")}</p> : null}
       {report.statements.map((row) => (

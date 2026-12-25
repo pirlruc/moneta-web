@@ -93,7 +93,7 @@ void test("parallel 401s show one form and keep what was typed", async () => {
 });
 
 void test("a navigation sets the title and focuses the heading", async () => {
-  const { instance, view } = await shell("/settings", () => answer(200, { items: [] }));
+  const { instance, view } = await shell("/settings/profile", () => answer(200, { items: [] }));
   assert.equal(document.title, instance.t("title.document", { page: instance.t("nav.settings"), app: instance.t("app.title") }));
   assert.notEqual(document.activeElement?.getAttribute("data-testid"), "page-title");
   await press(view.host, "nav-categories");
@@ -104,7 +104,7 @@ void test("a navigation sets the title and focuses the heading", async () => {
 
 void test("sign-out that fails stays signed in, and an ended session signs out", async () => {
   let status = 503;
-  const { instance, view } = await shell("/settings", (request) => request.url.endsWith("/auth/logout")
+  const { instance, view } = await shell("/settings/profile", (request) => request.url.endsWith("/auth/logout")
     ? answer(status, { code: status === 503 ? "database_unavailable" : "unauthenticated" })
     : answer(200, { items: [] }));
   await press(view.host, "sign-out");
@@ -119,7 +119,7 @@ void test("sign-out that fails stays signed in, and an ended session signs out",
 
 void test("boot asks again after a failed session read", async () => {
   let online = false;
-  window.history.replaceState(null, "", "/settings");
+  window.history.replaceState(null, "", "/settings/profile");
   const instance = await createI18n("en");
   const api = fakeApi((request) => {
     if (!online) {

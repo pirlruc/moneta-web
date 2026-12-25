@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import {
   errorCodesFromDocument,
-  flattenNamespace,
+  catalogLeaves,
+  fileMismatch,
+  sharedSections,
+  unbundled,
   i18nProblems,
   keyMismatch,
   missingErrorCodes,
@@ -14,13 +18,35 @@ import {
 
 const title = { ns: "common", key: "app.title", value: "Ledger" };
 
-void test("namespace files flatten to dotted keys", () => {
-  assert.deepEqual(flattenNamespace("common", { app: { title: "Ledger" } }), [title]);
-  assert.deepEqual(flattenNamespace("rules", {}), []);
-  assert.equal(flattenNamespace("common", { app: { title: "  " } }), "common:app.title is empty");
-  assert.equal(flattenNamespace("common", 1), "common: is empty");
-  assert.equal(flattenNamespace("common", null), "common: is empty");
-  assert.equal(flattenNamespace("errors", ["nope"]), "errors: is empty");
+void test("catalog files flatten to dotted keys in their namespace", () => {
+  assert.deepEqual(catalogLeaves({ app: { app: { title: "Ledger" } }, format: {} }), [title]);
+  assert.deepEqual(catalogLeaves({ errors: { locked: "Locked" } }), [{ ns: "errors", key: "locked", value: "Locked" }]);
+  assert.equal(catalogLeaves({ app: { app: { title: "  " } } }), "common:app.title is empty");
+  assert.equal(catalogLeaves({ app: 1 }), "common: is empty");
+  assert.equal(catalogLeaves({ app: null }), "common: is empty");
+  assert.equal(catalogLeaves({ errors: ["nope"] }), "errors: is empty");
+});
+
+void test("each file holds the same keys in both languages, and one section each", () => {
+  const pt = { txn: { txn: { save: "Guardar" } }, review: { review: { next: "Seguinte" } } };
+  assert.deepEqual(fileMismatch(pt, pt), []);
+  assert.deepEqual(fileMismatch(pt, { txn: { txn: { save: "Save" } } }), ["pt-only review.json review.next"]);
+  assert.deepEqual(fileMismatch({ txn: pt.txn }, pt), ["en-only review.json review.next"]);
+  assert.deepEqual(sharedSections({ ...pt, errors: { txn: "x" } }), []);
+  assert.deepEqual(sharedSections({ txn: pt.txn, other: pt.txn, broken: 1 }), ["section txn is in txn.json and other.json"]);
+  assert.deepEqual(unbundled({ ...pt, errors: {} }, 'from "./txn.json"'), ["not bundled review.json"]);
+});
+
+void test("the shipped catalogs pass the per-file checks", () => {
+  for (const language of ["pt-PT", "en"]) {
+    const dir = new URL(`./${language}/`, import.meta.url);
+    const files = Object.fromEntries(readdirSync(dir)
+      .filter((name) => name.endsWith(".json"))
+      .map((name) => [name.slice(0, -".json".length), JSON.parse(readFileSync(new URL(name, dir), "utf8")) as unknown]));
+    assert.deepEqual(sharedSections(files), []);
+    assert.deepEqual(unbundled(files, readFileSync(new URL("index.ts", dir), "utf8")), []);
+    assert.equal(typeof catalogLeaves(files), "object");
+  }
 });
 
 void test("the two languages must share keys and placeholders", () => {

@@ -144,11 +144,6 @@ export function reviewHref(batchId: string): string {
   return `/review?batch=${encodeURIComponent(batchId)}`;
 }
 
-/** True on the import screen, including its history. */
-export function isImportPath(path: string): boolean {
-  return path === "/import" || path.startsWith("/import/");
-}
-
 /** The history table, not the upload form. */
 export function isHistoryPath(path: string): boolean {
   return path === "/import/history";

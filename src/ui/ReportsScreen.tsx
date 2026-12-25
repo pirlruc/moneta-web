@@ -31,24 +31,24 @@ const TREND = "reports-trend";
 const CURRENT = "page";
 
 const TAB_KEY = {
-  annual: "extra.annual",
-  trends: "extra.trends",
-  tags: "extra.tags",
-  cards: "extra.cards",
+  annual: "reports.annual",
+  trends: "reports.trends",
+  tags: "reports.tags",
+  cards: "reports.cards",
 } as const;
 
 const DIM_KEY = {
-  category: "extra.dim_category",
-  subcategory: "extra.dim_subcategory",
-  tag: "extra.dim_tag",
-  beneficiary: "extra.dim_beneficiary",
-  merchant: "extra.dim_merchant",
+  category: "reports.dim_category",
+  subcategory: "reports.dim_subcategory",
+  tag: "reports.dim_tag",
+  beneficiary: "reports.dim_beneficiary",
+  merchant: "reports.dim_merchant",
 } as const;
 
 const STATUS_KEY = {
-  reconciled: "extra.status_reconciled",
-  missing_statement: "extra.status_missing",
-  amount_mismatch: "extra.status_mismatch",
+  reconciled: "reports.status_reconciled",
+  missing_statement: "reports.status_missing",
+  amount_mismatch: "reports.status_mismatch",
 } as const;
 
 const NO_SERIES: ReportBundle = { tab: "trends", report: { pendingCount: 0, pendingMinor: 0, points: [] } };
@@ -238,7 +238,7 @@ function TrendForm({
       }}
     >
       <label>
-        {t("extra.dimension")}
+        {t("reports.dimension")}
         <select
           data-testid={`${REPORTS}-dimension`}
           value={dimension}
@@ -250,14 +250,14 @@ function TrendForm({
         </select>
       </label>
       <label>
-        {t("extra.key")}
+        {t("reports.key")}
         <input
           data-testid={`${REPORTS}-key`}
           value={key}
           onChange={(event) => { setKey(event.currentTarget.value); }}
         />
       </label>
-      <button data-testid={`${REPORTS}-show`} type="submit">{t("extra.show")}</button>
+      <button data-testid={`${REPORTS}-show`} type="submit">{t("reports.show")}</button>
     </form>
   );
 }

@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { OFFLINE } from "../../src/api/outcome.ts";
+import { NAVIGATION } from "../../src/app/routes.tsx";
 import type { ReviewCard } from "../../src/domain/review.ts";
 import type { Shortcut } from "../../src/domain/shortcuts.ts";
 import { AttestDialog } from "../../src/ui/AttestDialog.tsx";
@@ -86,7 +87,7 @@ export function Overlays() {
       {open === "attest" || open === "stale" || open === "failed" ? (
         <AttestDialog summary={SUMMARY} cards={LINES} scopes={SCOPES} locale={locale} stale={open === "stale"} failure={open === "failed" ? OFFLINE : null} onConfirm={close} onCancel={close} />
       ) : null}
-      {open === "palette" ? <CommandPalette onNavigate={close} onClose={close} /> : null}
+      {open === "palette" ? <CommandPalette pages={NAVIGATION} onNavigate={close} onClose={close} /> : null}
     </Card>
   );
 }

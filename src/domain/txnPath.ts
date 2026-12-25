@@ -7,12 +7,6 @@ export function barePath(path: string): string {
   return path.slice(0, mark);
 }
 
-/** The registered-line list, including one open drawer. */
-export function isTxnPath(path: string): boolean {
-  const bare = barePath(path);
-  return bare === "/transactions" || bare.startsWith("/transactions/");
-}
-
 /** The open line, or null on the list. */
 export function txnId(path: string): string | null {
   const bare = barePath(path);

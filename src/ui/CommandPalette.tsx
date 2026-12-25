@@ -2,15 +2,17 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 import { reportValue } from "../app/actions.ts";
-import { visibleCommands, type PageKey } from "../domain/commands.ts";
+import { visibleCommands, type PageKey, type PageLink } from "../domain/commands.ts";
 import { Button } from "./kit/Button.tsx";
 import { Modal } from "./kit/Modal.tsx";
 
 /** Jump to a page, or search transactions. The arrows choose, Enter opens, and Esc closes. */
 export function CommandPalette({
+  pages,
   onNavigate,
   onClose,
 }: {
+  readonly pages: readonly PageLink[];
   readonly onNavigate: (path: string) => void;
   readonly onClose: () => void;
 }) {
@@ -19,7 +21,7 @@ export function CommandPalette({
   const field = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [at, setAt] = useState(0);
-  const items = visibleCommands(query, (key: PageKey) => t(key));
+  const items = visibleCommands(query, pages, (key: PageKey) => t(key));
   const chosen = items[at];
   const chosenId = chosen === undefined ? undefined : `${id}-${String(at)}`;
   useEffect(() => {

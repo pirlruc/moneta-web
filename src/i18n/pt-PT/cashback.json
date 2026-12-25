@@ -1,0 +1,11 @@
+{
+  "cashback": {
+    "eligible": "Compras elegíveis",
+    "reported": "No extrato",
+    "estimated": "Estimativa",
+    "cumulative": "Acumulado",
+    "program": "Programa",
+    "inactive": "Mostrar programas antigos",
+    "show": "Mostrar"
+  }
+}

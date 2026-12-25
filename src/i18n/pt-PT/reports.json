@@ -1,0 +1,19 @@
+{
+  "reports": {
+    "annual": "Histórico anual",
+    "trends": "Tendências",
+    "tags": "Etiquetas",
+    "cards": "Cartões",
+    "dimension": "Série",
+    "dim_category": "Categoria",
+    "dim_subcategory": "Subcategoria",
+    "dim_tag": "Etiqueta",
+    "dim_beneficiary": "Beneficiário",
+    "dim_merchant": "Comerciante",
+    "key": "Chave",
+    "show": "Mostrar",
+    "status_reconciled": "Reconciliado",
+    "status_missing": "Sem movimento",
+    "status_mismatch": "Diferença de montante"
+  }
+}

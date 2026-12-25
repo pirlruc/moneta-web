@@ -2,12 +2,17 @@
 
 ## Reporting a vulnerability
 
-Do not open a public issue for a vulnerability. Use coordinated disclosure: email the maintainer with a description, the affected component, and a way to reproduce it. The response timeline is an acknowledgement within 7 days and a fix or a mitigation plan within 30 days. Do not cite a release version in a badge answer; point at this process instead.
+Report it privately through GitHub: on the repository page, open **Security**, then
+**Report a vulnerability**. If that button is missing, open an issue that only asks for a private
+channel. Never describe the problem in a public issue.
+
+Describe the affected part and how to reproduce it with invented data. Never attach a real bank file,
+statement, export, or screenshot of real accounts to a report.
 
 ## Supported versions
 
-Security fixes land on the default branch and ship in the next release. Older tags are not patched in place.
+Only the newest release gets fixes. Older releases are not patched.
 
 ## What this covers
 
-This repository's code, published images, and reusable workflows. A finding in a third-party base image is in scope when this repository publishes that base as part of its own image.
+The code of this repository and the image it publishes.

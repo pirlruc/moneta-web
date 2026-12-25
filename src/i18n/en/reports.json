@@ -1,0 +1,19 @@
+{
+  "reports": {
+    "annual": "Annual history",
+    "trends": "Trends",
+    "tags": "Tags",
+    "cards": "Cards",
+    "dimension": "Series",
+    "dim_category": "Category",
+    "dim_subcategory": "Subcategory",
+    "dim_tag": "Tag",
+    "dim_beneficiary": "Beneficiary",
+    "dim_merchant": "Merchant",
+    "key": "Key",
+    "show": "Show",
+    "status_reconciled": "Reconciled",
+    "status_missing": "No matching line",
+    "status_mismatch": "Amount differs"
+  }
+}

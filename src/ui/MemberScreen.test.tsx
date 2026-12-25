@@ -45,6 +45,7 @@ void test("the adult list opens one personal report", async () => {
   const visited: string[] = [];
   const view = await renderWithLocale(
     createElement(MemberScreen, {
+      onReplace: () => undefined,
       path: "/members",
       now: new Date(2099, 3, 2),
       actions: actions({
@@ -65,6 +66,7 @@ void test("the adult list opens one personal report", async () => {
   view.unmount();
   const empty = await renderWithLocale(
     createElement(MemberScreen, {
+      onReplace: () => undefined,
       path: "/members",
       now: new Date(2099, 3, 2),
       actions: actions({}),
@@ -83,6 +85,7 @@ void test("one adult's report shows the five figures", async () => {
   let calls = 0;
   const view = await renderWithLocale(
     createElement(MemberScreen, {
+      onReplace: () => undefined,
       path: "/members/a1",
       now: new Date(2099, 3, 2),
       actions: actions({
@@ -112,6 +115,7 @@ void test("one adult's report shows the five figures", async () => {
   view.unmount();
   const blank = await renderWithLocale(
     createElement(MemberScreen, {
+      onReplace: () => undefined,
       path: "/members/a1?group=year",
       now: new Date(2099, 3, 2),
       actions: actions({ loadMember: () => Promise.resolve({ ...report, pendingCount: 0, periods: [] }) }),
@@ -131,6 +135,7 @@ void test("a member load that finishes after the screen leaves does not update i
   });
   const list = await renderWithLocale(
     createElement(MemberScreen, {
+      onReplace: () => undefined,
       path: "/members",
       now: new Date(2099, 3, 2),
       actions: actions({ loadAdults: () => pendingList }),
@@ -148,6 +153,7 @@ void test("a member load that finishes after the screen leaves does not update i
   });
   const reportView = await renderWithLocale(
     createElement(MemberScreen, {
+      onReplace: () => undefined,
       path: "/members/a1",
       now: new Date(2099, 3, 2),
       actions: actions({ loadMember: () => pendingReport }),

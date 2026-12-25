@@ -100,7 +100,7 @@ function CashMonths({ report }: { readonly report: CashReport }) {
     <div>
       {report.months.map((row) => (
         <p key={row.period} data-testid={`${CASH}-month-${row.period}`}>
-          {`${row.period} ${t("extra.withdrawals")} ${formatMinor(row.withdrawalsMinor, locale)} ${t("extra.recorded")} ${formatMinor(row.recordedMinor, locale)} ${t("extra.unexplained")} ${formatMinor(row.unexplainedMinor, locale)}`}
+          {`${row.period} ${t("cash.withdrawals")} ${formatMinor(row.withdrawalsMinor, locale)} ${t("cash.recorded")} ${formatMinor(row.recordedMinor, locale)} ${t("cash.unexplained")} ${formatMinor(row.unexplainedMinor, locale)}`}
         </p>
       ))}
     </div>
@@ -112,7 +112,7 @@ function CashLines({ report }: { readonly report: CashReport }) {
   const locale: Locale = i18n.language === "en" ? "en" : "pt-PT";
   return (
     <div>
-      <p>{t("extra.lines")}</p>
+      <p>{t("cash.lines")}</p>
       {report.lines.map((row, index) => (
         <p key={`${row.valueDate}-${String(index)}`} data-testid={`${CASH}-line-${String(index)}`}>
           {`${row.valueDate} ${row.merchantKey} ${formatMinor(row.amountMinor, locale)}`}
@@ -171,19 +171,19 @@ function CashForm({
     >
       <AccountSelect accounts={page.catalog.accounts} accountId={accountId} onChange={setAccountId} />
       <label>
-        {t("extra.date")}
+        {t("cash.date")}
         <input data-testid={`${CASH}-date`} type="date" value={date} onChange={(event) => { setDate(event.currentTarget.value); }} />
       </label>
       <label>
-        {t("extra.description")}
+        {t("cash.description")}
         <input data-testid={`${CASH}-description`} value={description} onChange={(event) => { setDescription(event.currentTarget.value); }} />
       </label>
       <label>
-        {t("extra.amount")}
+        {t("cash.amount")}
         <MoneyInput locale={locale} text={amount} onText={setAmount} testId={`${CASH}-amount`} />
       </label>
       <ChoiceSelect
-        label={t("extra.scope")}
+        label={t("cash.scope")}
         testId={`${CASH}-scope`}
         choices={page.catalog.scopes}
         value={scopeCode}
@@ -191,7 +191,7 @@ function CashForm({
         onChange={setScopeCode}
       />
       <ChoiceSelect
-        label={t("extra.category")}
+        label={t("cash.category")}
         testId={`${CASH}-category`}
         choices={page.catalog.categories}
         value={categoryCode}
@@ -199,7 +199,7 @@ function CashForm({
         onChange={setCategoryCode}
       />
       <Alert testId={`${CASH}-save-error`} failure={saving.failure} />
-      <button data-testid={`${CASH}-save`} type="submit" disabled={body === null || saving.busy}>{t("extra.save")}</button>
+      <button data-testid={`${CASH}-save`} type="submit" disabled={body === null || saving.busy}>{t("cash.save")}</button>
     </form>
   );
 }
@@ -216,9 +216,9 @@ function AccountSelect({
   const { t } = useTranslation();
   return (
     <label>
-      {t("extra.account")}
+      {t("cash.account")}
       <select data-testid={`${CASH}-account`} value={accountId} onChange={(event) => { onChange(event.currentTarget.value); }}>
-        <option value={BLANK}>{t("extra.account")}</option>
+        <option value={BLANK}>{t("cash.account")}</option>
         {accounts.map((account) => (
           <option key={account.id} value={account.id}>{account.name}</option>
         ))}

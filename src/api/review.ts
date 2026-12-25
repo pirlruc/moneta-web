@@ -1,12 +1,13 @@
 import type { Client } from "openapi-fetch";
 
 import type { AttestationSummary } from "../domain/attestation.ts";
-import { dataOf, failureOf, firstFailure, outcome, parsed, type Failure } from "./outcome.ts";
+import { dataOf, failureOf, firstFailure, isFailure, outcome, parsed, type Failure } from "./outcome.ts";
 import {
   applyProposal,
   batchPending,
   proposalOf,
   readReviewPage,
+  sameDraft,
   type ReviewCard,
   type ReviewPart,
 } from "../domain/review.ts";
@@ -112,6 +113,35 @@ export async function saveCard(api: Client<paths>, card: ReviewCard): Promise<Re
     body: { allocations: drafts(card.parts) },
   }));
   return parsed(sent, (data) => readReviewPage({ items: [data] })[0] ?? null);
+}
+
+/**
+ * Save each row that differs from its `stored` proposal, one at a time, and
+ * return the rows as the engine now holds them. `kept` is told of each save.
+ * The first refusal ends the run, so the caller confirms nothing.
+ */
+export async function storeEdits(
+  save: ReviewActions["save"],
+  rows: readonly ReviewCard[],
+  stored: readonly ReviewCard[],
+  kept: (card: ReviewCard) => void,
+): Promise<readonly ReviewCard[] | Failure> {
+  const held = new Map(stored.map((card) => [card.id, card]));
+  const ready: ReviewCard[] = [];
+  for (const row of rows) {
+    const before = held.get(row.id);
+    if (before !== undefined && sameDraft(row, before)) {
+      ready.push(row);
+      continue;
+    }
+    const saved = await save(row);
+    if (isFailure(saved)) {
+      return saved;
+    }
+    kept(saved);
+    ready.push(saved);
+  }
+  return ready;
 }
 
 /** Replace the card when a confirm refusal carries the new proposal. */
