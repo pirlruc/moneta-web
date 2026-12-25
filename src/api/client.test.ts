@@ -9,6 +9,8 @@ void test("the csrf cookie is read and skipped on login", () => {
   assert.equal(csrfToken("__Host-moneta_csrf="), null);
   assert.equal(csrfToken("__Host-moneta_csrf=%"), null);
   assert.equal(csrfToken("session=1"), null);
+  assert.equal(csrfToken("moneta_csrf=plain"), "plain");
+  assert.equal(csrfToken("moneta_csrf=plain; __Host-moneta_csrf=prefixed"), "prefixed");
   assert.equal(csrfHeader("GET", "/api/v1/health", "__Host-moneta_csrf=abc"), null);
   assert.equal(csrfHeader("POST", "/api/v1/auth/login", "__Host-moneta_csrf=abc"), null);
   assert.equal(csrfHeader("POST", "/api/v1/auth/password", "__Host-moneta_csrf=abc"), "abc");
@@ -36,4 +38,19 @@ void test("mutating calls send the token and a 401 is reported", async () => {
   });
   assert.deepEqual(seen, ["GET ", "POST ", "POST token"]);
   assert.equal(unauthorized, 1);
+  await api.GET("/api/v1/health");
+  assert.equal(unauthorized, 2);
+});
+
+void test("a refused sign-in does not report an expired session", async () => {
+  let unauthorized = 0;
+  const api = createApi("https://moneta.test", {
+    cookie: () => "",
+    onUnauthorized: () => {
+      unauthorized += 1;
+    },
+    fetch: () => Promise.resolve(Response.json({ code: "invalid_credentials" }, { status: 401 })),
+  });
+  await api.POST("/api/v1/auth/login", { body: { username: "ada", password: "phrase" } });
+  assert.equal(unauthorized, 0);
 });
