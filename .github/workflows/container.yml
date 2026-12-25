@@ -28,6 +28,9 @@ jobs:
         Dockerfile
         .dockerignore
         nginx/
+        docker/
+        scripts/check-image.py
+        scripts/check-sbom-packages.py
         container-structure-test.yml
         docker-compose.smoke.yml
 
@@ -91,12 +94,47 @@ jobs:
       scripts_ref: ddad4e921bbc52089d9b18ca6f1886cf6a3065ef
       blocking: true
       http_checks: |
-        http://127.0.0.1:8080/ | 200 | Content-Security-Policy: default-src 'self' | Content-Security-Policy: frame-ancestors 'none' | X-Content-Type-Options: nosniff | Referrer-Policy: no-referrer
-        http://127.0.0.1:8080/dashboard | 200 | Content-Security-Policy: default-src 'self' | X-Content-Type-Options: nosniff | Referrer-Policy: no-referrer
+        http://127.0.0.1:8080/ | 200 | Content-Security-Policy: default-src 'self' | Content-Security-Policy: frame-ancestors 'none' | X-Content-Type-Options: nosniff | Referrer-Policy: no-referrer | Permissions-Policy: camera=() | Cross-Origin-Opener-Policy: same-origin | Cache-Control: no-cache
+        http://127.0.0.1:8080/dashboard | 200 | Content-Security-Policy: default-src 'self' | Content-Security-Policy: frame-ancestors 'none' | X-Content-Type-Options: nosniff | Referrer-Policy: no-referrer | Permissions-Policy: camera=() | Cross-Origin-Opener-Policy: same-origin | Cache-Control: no-cache
+        http://127.0.0.1:8080/index.html | 200 | Content-Security-Policy: default-src 'self' | Content-Security-Policy: frame-ancestors 'none' | X-Content-Type-Options: nosniff | Referrer-Policy: no-referrer | Permissions-Policy: camera=() | Cross-Origin-Opener-Policy: same-origin | Cache-Control: no-cache
+        http://127.0.0.1:8080/assets/missing.js | 404 | Content-Security-Policy: default-src 'self' | Content-Security-Policy: frame-ancestors 'none' | X-Content-Type-Options: nosniff | Referrer-Policy: no-referrer | Permissions-Policy: camera=() | Cross-Origin-Opener-Policy: same-origin
+        http://127.0.0.1:8080/assets/ | 404 | Content-Security-Policy: default-src 'self' | Content-Security-Policy: frame-ancestors 'none' | X-Content-Type-Options: nosniff | Referrer-Policy: no-referrer | Permissions-Policy: camera=() | Cross-Origin-Opener-Policy: same-origin
+
+  # The scan reports nothing wrong about an image with no package list, so the list is checked.
+  # Then the scanned digest runs, and its files, headers, caching, and log are checked.
+  image-checks:
+    needs: [build, scan]
+    if: ${{ !cancelled() && needs.scan.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: container-scan-results
+          path: scan-results
+      - name: The SBOM of the scan lists the packages of the image
+        run: python3 scripts/check-sbom-packages.py scan-results/sbom.cdx.json
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: The scanned image serves as it has to
+        env:
+          IMAGE: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build.outputs.handoff_package, needs.build.outputs.digest) }}
+        run: |
+          docker pull --quiet "${IMAGE}"
+          python3 scripts/check-image.py "${IMAGE}"
 
   publish:
-    needs: [scan, smoke]
-    if: ${{ !cancelled() && needs.scan.result == 'success' && needs.smoke.result == 'success' && github.ref_type == 'tag' }}
+    needs: [scan, smoke, image-checks]
+    if: ${{ !cancelled() && needs.scan.result == 'success' && needs.smoke.result == 'success' && needs.image-checks.result == 'success' && github.ref_type == 'tag' }}
     permissions:
       attestations: write
       contents: read
@@ -110,7 +148,7 @@ jobs:
       tag_latest: true
       blocking: true
       structure_test_config: container-structure-test.yml
-      # Busybox wget rejects file://. The verifier runs this as the entrypoint.
+      # The verifier runs this as the entrypoint, on each platform.
       verify_command: /usr/sbin/nginx -t
       image_title: moneta-web
       image_description: Web client for a personal expense ledger. It calls the engine on the same origin.
@@ -119,7 +157,7 @@ jobs:
 
   # Removes the ci-run-* tag that the build pushed for the scan job.
   cleanup:
-    needs: [build, scan]
+    needs: [build, scan, image-checks]
     if: >-
       always() &&
       needs.build.result != 'skipped' &&
@@ -134,7 +172,7 @@ jobs:
 
   required:
     if: always()
-    needs: [image-guard, lint, build, scan, smoke, publish, cleanup]
+    needs: [image-guard, lint, build, scan, smoke, image-checks, publish, cleanup]
     permissions: {}
     uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
