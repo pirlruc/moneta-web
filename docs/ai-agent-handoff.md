@@ -33,7 +33,8 @@
 | P9 T3 | [homelab-docker-catalog](https://github.com/NidavellirMetal/homelab-docker-catalog) `8b84229` pins that index. [homelab-fleet-gitops](https://github.com/NidavellirMetal/homelab-fleet-gitops) `e413a7d` follows the catalog. Traefik sends `/` to this image. The page does not register a line. |
 | P9 T5 | The authored backlog is `docs/issues.yml`. MW-001 is `done`. MW-006-T3 is `done`. MW-006-T4 stays `open` because this repo has no browser end-to-end tests. `docs/continuous-improvement.md` is the reviewer prompt. |
 | P8 T9 | `ee116ae` (PR #30). The transaction drawer explains the line from `GET /transactions/{id}/explain`. A deciding rule links to the editor. A stale version offers the existing reapply preview. "Criar regra" prefills the editor and does not save the rule. The override hint appears when a part came from a rule that already has a `high_override` finding. The finding has no count. None of this registers an import. |
-| MW-007-T1, T2 | Every engine call ends in one `Outcome`. Screens load and write through `useLoad` and `useAction`. Popstate, route titles, heading focus, expired sessions, and error boundaries are in. MW-007-T3 (image and cache headers) is open. |
+| MW-007-T1, T2 | Every engine call ends in one `Outcome`. Screens load and write through `useLoad` and `useAction`. Popstate, route titles, heading focus, expired sessions, and error boundaries are in. |
+| MW-007-T3 | The image has no shell: nginx, its libraries, the apk package list, and the static probe `/usr/bin/moneta-healthcheck` (`docker/healthcheck.c`). Cache headers, compression, five security headers on every answer, and a log without the query. Branch `feature-image-probe`, stacked on `feature-real-errors` (PR #69). No release has this image yet. |
 
 ## Commands
 
@@ -47,10 +48,10 @@ It runs what the workflows run, from the pinned commits, in parallel parts. Tool
 | --- | --- |
 | `ci.yml` | nodedevops `node-quality`: ESLint, complexity, typecheck, strict tsconfig, knip, i18n, tests with LCOV floors, build, audit |
 | `ops.yml` | docs, policy, pins, scaffold, threshold drift, suppressions, secrets and SAST, client contract |
-| `container.yml` | image guard, lint, build, scan, Compose header checks, handoff cleanup. Publishes only when `release.yml` calls it |
+| `container.yml` | image guard, lint, build, scan, image checks, Compose header checks, handoff cleanup. Publishes only when `release.yml` calls it |
 | `release.yml` | `v*` tag: version preflight, supply chain, signed image, GitHub release, digests |
 | `security.yml` | dependency review, CodeQL, Scorecard (also weekly) |
-| `weekly.yml` | rescan of the published image, deviation reminder, Node end of life |
+| `weekly.yml` | rescan of the published image, its package list, deviation reminder, Node end of life |
 
 A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script fails. `scripts/check-pins.sh` holds the scaffold tag, and `scripts/check-submodule-pins.sh` the guardrails tag, which `sync-templates.sh` rewrites.
 
@@ -60,14 +61,19 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 
 ## Known pitfalls
 
-- The scratch image copies `/lib/ld-musl-*.so.1`. An amd64-only loader path fails the arm64 publish. The build job is amd64, so only the tag publish sees that.
-- Publish smoke is `/usr/sbin/nginx -t`. Busybox wget rejects `file://`, and the verifier runs the command as the entrypoint. Tag `v0.1.0` on `1218d26` pushed `sha256:5976827aafa1d9958330d61adcee5e48fdc509f7fb311ca84a1698277a4351c5` unsigned. The tag is now `0ed6014`. Cosign signed `sha256:e1bd83e44d3524d6797fb0b3dcb56539fec20aaa33c0f4043dafc4ae458d7562`.
+- The image is `scratch` plus a rootfs that `apk add --root=/rootfs --initdb` fills. `/lib/apk/db/installed` is what the scanners read. Do not copy binaries in by hand again: they would be invisible to the scan.
+- nginx asks for `/bin/sh`, so apk installs BusyBox. The Dockerfile removes its files and package records. A new nginx dependency that brings a program fails `scripts/check-image.py`.
+- The apk pins (nginx, OpenSSL, pcre2, zlib, musl, gcc) have no Dependabot updater. Alpine drops a superseded version, so a base image bump can need new pins. `musl-dev` has to match `musl`, because the probe links it statically and the scanners see only the package.
+- `COPY --chmod=644` gives a directory that it creates the mode 644. The Dockerfile makes `conf.d` first.
+- A location with its own `add_header` inherits none. Include `nginx/security-headers.conf` in it, and keep `error_log` at `crit`: lower messages quote the query.
+- The probe tests run inside the image build (`RUN --network=none`), for each platform.
+- **The weekly `rescan-packages` job fails until a release after `v0.1.0` is published**, because `v0.1.0` has no package list. The catalog pin of `v0.1.0` still calls `/usr/bin/wget`; move the pin and the health check together.
+- Publish smoke is `/usr/sbin/nginx -t`, run as the entrypoint. Tag `v0.1.0` on `1218d26` pushed `sha256:5976827aafa1d9958330d61adcee5e48fdc509f7fb311ca84a1698277a4351c5` unsigned. The tag is now `0ed6014`. Cosign signed `sha256:e1bd83e44d3524d6797fb0b3dcb56539fec20aaa33c0f4043dafc4ae458d7562`.
 - The host may be Node 22. Node runs in `node:24-bookworm`. `Greeting.tsx` line 6 is two `BRDA` counts, so the tsx loader attributes TSX branches.
 - `src/main.tsx` and `src/generated/**` are outside the coverage include. Do not hide a TSX branch that way.
 - `package.json` has two `overrides`: `openapi-typescript` 7.13 declares a TypeScript 5 peer, and `eslint-plugin-react` 7.37.5 stops at ESLint 9. Remove each one when the package catches up. Only `react/no-danger` is on from that plugin; check that it still reports after an update.
 - TypeScript 7 is not usable yet: `typescript-eslint` requires a version below 6.1. Node 25 is not an LTS line, so the image stays on 24.
 - Secrets and SAST, and the release supply chain, run in a public job image, because this repository cannot pull the private `ci-lint` and `ci-supply-chain` packages.
-- The final image is `scratch` with no package database, so Trivy and Grype see no packages in it. To check the copied binaries, build `--target runtime` and run Trivy with `--pkg-types os`.
 - There is no mutation gate (NODE-TEST-005). `src/domain` and `src/api` give about 7,300 mutants, and one run of their tests takes about 25 s, so the StrykerJS command runner does not finish in a hosted job.
 - There is no formatter (NODE-RUN-002); `node-quality` prints a warning.
 - The coverage floor reads every `DA` line of `coverage/lcov.info`, including imports Node records as uncovered. New source needs tests so that total stays at or above 95. Node's own line percent can clear 95 while that total is still under it.
@@ -98,8 +104,8 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 
 ## Suggested next work
 
-1. MW-007-T3: the image and its cache headers.
+1. After PR #69, open the pull request for `feature-image-probe`, release, and move the homelab pin and health check together.
 2. MW-008: browser tests of the built image. MW-006-T4 stays open until then.
 3. Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-25 (MW-007-T1 and T2: one outcome type, shared screen hooks, session and history).*
+*Last updated: 2026-12-25 (MW-007-T3: image without a shell, package list, cache headers, log without query).*
