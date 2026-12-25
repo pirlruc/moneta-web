@@ -432,3 +432,87 @@ void test("a split line lists every part in the table", async () => {
   assert.equal(view.host.textContent.includes(", "), true);
   view.unmount();
 });
+
+/** A key as the browser sends it. False means the page took the native action. */
+function key(host: ParentNode, testId: string, name: string, repeat = false): boolean {
+  const node = host.querySelector(`[data-testid='${testId}']`);
+  assert.ok(node instanceof HTMLElement);
+  let allowed = true;
+  act(() => {
+    allowed = node.dispatchEvent(new KeyboardEvent("keydown", { key: name, repeat, bubbles: true, cancelable: true }));
+  });
+  return allowed;
+}
+
+const two = [...categories, { id: "c2", code: "lazer", label: { pt: "Lazer", en: "Leisure" } }];
+
+/** Every write, in order, as `save:<id>:<category>` or `<call>:<id>:<hash>`. */
+function recording(cards: readonly ReviewCard[], calls: string[], overrides: Partial<ReviewActions> = {}): ReviewActions {
+  return actions({
+    load: () => Promise.resolve({ cards, pending: cards.length, scopes, categories: two }),
+    save: (row) => {
+      calls.push(`save:${row.id}:${row.parts[0]?.categoryCode ?? ""}`);
+      return Promise.resolve({ ...row, hash: "b".repeat(64) });
+    },
+    confirm: (row) => {
+      calls.push(`confirm:${row.id}:${row.hash.slice(0, 1)}`);
+      return Promise.resolve({ ok: true });
+    },
+    skip: (ids) => {
+      calls.push(`skip:${ids.join(",")}`);
+      return Promise.resolve({ ok: true });
+    },
+    bulk: (rows) => {
+      calls.push(`bulk:${rows.map((row) => `${row.id}:${row.hash.slice(0, 1)}`).join(",")}`);
+      return Promise.resolve({ ok: true });
+    },
+    ...overrides,
+  });
+}
+
+async function inbox(given: ReviewActions) {
+  const view = await renderWithLocale(createElement(ReviewScreen, { path: "/review", actions: given }), "en");
+  await settle();
+  return view;
+}
+
+async function finish(): Promise<void> {
+  for (let turn = 0; turn < 8; turn += 1) {
+    await settle();
+  }
+}
+
+void test("a card key leaves the key of a focused control alone", async () => {
+  const calls: string[] = [];
+  const view = await inbox(recording([card(), card("other")], calls));
+  for (const button of ["review-prev", "review-next", "review-skip-duplicate", "review-skip-other", "review-confirm"]) {
+    assert.equal(key(view.host, button, "Enter"), true);
+  }
+  for (const name of ["Enter", "d", "x", "ArrowRight"]) {
+    key(view.host, "review-scope-0", name);
+    key(view.host, "review-category-0", name);
+  }
+  await finish();
+  assert.deepEqual(calls, []);
+  assert.equal(textByTestId(view.host, "review-place"), (await createI18n("en")).t("review.place", { index: 1, total: 2 }));
+  view.unmount();
+});
+
+void test("card keys still work on the card, and a held key does nothing", async () => {
+  const calls: string[] = [];
+  const view = await inbox(recording([card(), card("other")], calls));
+  const section = view.host.querySelector("[data-testid='review-card']");
+  assert.ok(section instanceof HTMLElement);
+  assert.equal(section.getAttribute("tabindex"), "-1");
+  assert.equal(key(view.host, "review-confirm", "Enter", true), false);
+  key(view.host, "review-card", "Enter", true);
+  key(view.host, "review-card", "d", true);
+  await finish();
+  assert.deepEqual(calls, []);
+  key(view.host, "review-next", "d");
+  await finish();
+  key(view.host, "review-card", "Enter");
+  await finish();
+  assert.deepEqual(calls, ["skip:line", "confirm:other:a"]);
+  view.unmount();
+});

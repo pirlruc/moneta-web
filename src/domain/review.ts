@@ -185,9 +185,18 @@ const COMMANDS: Record<string, ReviewCommand> = {
   X: "not_ours",
 };
 
-/** A key the card understands. Arrows are ignored while a picker is open. */
-export function reviewCommand(key: string, typing: boolean): ReviewCommand | null {
-  if (typing && (key === "ArrowLeft" || key === "ArrowRight")) {
+/** Controls that use every key: a picker reads arrows, letters, and Enter. */
+const FIELDS = new Set(["INPUT", "SELECT", "TEXTAREA"]);
+
+/** Controls that Enter activates. */
+const ACTIVATED = new Set(["A", "BUTTON"]);
+
+/**
+ * A key the card understands, or null when the focused element `tag` uses that
+ * key itself. Enter on another button must never confirm the line.
+ */
+export function reviewCommand(key: string, tag: string): ReviewCommand | null {
+  if (FIELDS.has(tag) || (key === "Enter" && ACTIVATED.has(tag))) {
     return null;
   }
   return COMMANDS[key] ?? null;

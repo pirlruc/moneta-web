@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { ReviewActions, ReviewBundle } from "../api/review.ts";
@@ -306,6 +306,7 @@ function ReviewCardView({
   return (
     <section
       data-testid="review-card"
+      tabIndex={-1}
       onKeyDown={(event) => { onKey(event, onEvent, onConfirm, onSkip); }}
     >
       <p data-testid="review-place">{place}</p>
@@ -373,7 +374,7 @@ function Marks({
 }
 
 function onKey(
-  event: { readonly key: string; readonly altKey: boolean; readonly ctrlKey: boolean; readonly metaKey: boolean; readonly target: EventTarget | null },
+  event: KeyboardEvent,
   onEvent: (event: ReviewEvent) => void,
   onConfirm: () => void,
   onSkip: (reason: "duplicate" | "not_ours") => void,
@@ -381,7 +382,19 @@ function onKey(
   if (event.altKey || event.ctrlKey || event.metaKey) {
     return;
   }
-  runCommand(reviewCommand(event.key, event.target instanceof HTMLSelectElement), onEvent, onConfirm, onSkip);
+  if (event.repeat) {
+    holdEnter(event);
+    return;
+  }
+  const tag = event.target instanceof HTMLElement ? event.target.tagName : "";
+  runCommand(reviewCommand(event.key, tag), onEvent, onConfirm, onSkip);
+}
+
+/** A held Enter would press a focused button again, on a line not yet read. */
+function holdEnter(event: KeyboardEvent): void {
+  if (event.key === "Enter") {
+    event.preventDefault();
+  }
 }
 
 function runCommand(
