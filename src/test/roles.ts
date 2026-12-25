@@ -83,6 +83,16 @@ export async function click(element: HTMLElement, options: MouseEventInit = {}):
   });
 }
 
+/** Press a key on an element. False when the page took the key for itself. */
+export async function press(element: Element, key: string, options: KeyboardEventInit = {}): Promise<boolean> {
+  let left = true;
+  await act(async () => {
+    left = element.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...options }));
+    await Promise.resolve();
+  });
+  return left;
+}
+
 /** Write a text in a field, or choose an option, as a person does. */
 export async function write(element: HTMLElement, value: string): Promise<void> {
   const owner = element instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;

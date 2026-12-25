@@ -60,3 +60,17 @@ export interface FieldControl {
   readonly "aria-describedby": string | undefined;
   readonly "aria-invalid": boolean;
 }
+
+/** How long a message without an action stays. */
+export const TOAST_MS = 6000;
+
+/** One short message about something that is done. */
+export interface ToastMessage {
+  readonly text: string;
+  readonly tone?: "ok" | "info" | undefined;
+  /** What the person can still do about it. The message stays until they decide. */
+  readonly action?: { readonly label: string; readonly onAct: () => void } | undefined;
+}
+
+/** The key that lists the keys of a page. */
+export const HELP_KEY = { command: "help", key: "?" } as const;

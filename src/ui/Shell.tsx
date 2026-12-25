@@ -8,6 +8,7 @@ import type { Locale } from "../domain/format.ts";
 import { nextTheme, type Theme } from "../domain/theme.ts";
 import type { Failure } from "../api/outcome.ts";
 import { CommandPalette } from "./CommandPalette.tsx";
+import { ToastProvider } from "./kit/Toast.tsx";
 import { Alert } from "./Remote.tsx";
 import { useDocumentTitle } from "./useDocumentTitle.ts";
 
@@ -84,9 +85,9 @@ export function Shell({
         <main>
           <h1 data-testid="page-title" ref={heading} tabIndex={-1}>{t(pageLabel(path))}</h1>
           <Alert testId={SHELL_ERROR} failure={failure} />
-          {children}
+          <ToastProvider>{children}</ToastProvider>
         </main>
-        {palette ? <CommandPalette onNavigate={onNavigate} /> : null}
+        {palette ? <CommandPalette onNavigate={onNavigate} onClose={onPalette} /> : null}
       </div>
     </div>
   );

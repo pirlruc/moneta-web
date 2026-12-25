@@ -14,6 +14,27 @@
     },
     "scope": {
       "default": "Default"
+    },
+    "cancel": "Cancel",
+    "close": "Close",
+    "dialog": {
+      "unsaved": "What you wrote is not saved yet.",
+      "stay": "Keep editing",
+      "discard": "Discard"
+    },
+    "palette": {
+      "title": "Go to a page",
+      "none": "No page has this name."
+    },
+    "keys": {
+      "open": "Keys",
+      "title": "Keys of this page",
+      "help": "Show this list"
+    },
+    "attest": {
+      "total": "Transactions: {{count}}",
+      "lines": "Show the lines",
+      "again": "Close this and confirm again."
     }
   }
 }
