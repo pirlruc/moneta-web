@@ -171,7 +171,6 @@ export function parseMinor(raw: string, locale: Locale): MoneyParse {
   return { ok: true, minor };
 }
 
-/** Format an integer amount in minor units. No float carries the amount. */
 /** Savings over income. `10000` basis points is 100%. */
 export function formatRate(basisPoints: number, locale: Locale): string {
   const negative = basisPoints < 0;
@@ -199,12 +198,17 @@ export function formatMonth(stamp: string, locale: Locale): string {
   );
 }
 
-export function formatMinor(amountMinor: number, locale: Locale): string {
+/**
+ * Format an integer amount in minor units. No float carries the amount. With
+ * `signed`, money in has a plus. Zero has no sign.
+ */
+export function formatMinor(amountMinor: number, locale: Locale, { signed = false } = {}): string {
   const negative = amountMinor < 0;
   const abs = negative ? -amountMinor : amountMinor;
   const { major, cents } = splitMinor(abs);
   const body = grouped(major, locale);
-  const sign = negative ? "-" : "";
+  const plus = signed && amountMinor > 0 ? "+" : "";
+  const sign = negative ? MINUS : plus;
   if (locale === "pt-PT") {
     return `${sign}${body},${cents}${NBSP}€`;
   }

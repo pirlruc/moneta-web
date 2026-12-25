@@ -10,7 +10,8 @@ function loadLocale(dir) {
       continue;
     }
     const body = JSON.parse(readFileSync(join(dir, name), "utf8"));
-    const flat = flattenNamespace(name.slice(0, -".json".length), body);
+    // The texts of the kit are a section of `common`, in their own file.
+    const flat = flattenNamespace(name === "kit.json" ? "common" : name.slice(0, -".json".length), body);
     if (typeof flat === "string") {
       process.stderr.write(`${flat}\n`);
       process.exit(1);

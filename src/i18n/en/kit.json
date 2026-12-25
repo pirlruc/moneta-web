@@ -1,0 +1,19 @@
+{
+  "kit": {
+    "money": {
+      "missing": "no value",
+      "invalid": "Enter an amount, for example 12.34."
+    },
+    "count": {
+      "pending": "{{count}} to confirm"
+    },
+    "confidence": {
+      "high": "High confidence",
+      "medium": "Medium confidence",
+      "low": "Low confidence"
+    },
+    "scope": {
+      "default": "Default"
+    }
+  }
+}

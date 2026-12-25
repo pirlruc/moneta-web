@@ -1,0 +1,19 @@
+{
+  "kit": {
+    "money": {
+      "missing": "sem valor",
+      "invalid": "Escreva um montante, por exemplo 12,34."
+    },
+    "count": {
+      "pending": "{{count}} por confirmar"
+    },
+    "confidence": {
+      "high": "Alta confiança",
+      "medium": "Média confiança",
+      "low": "Baixa confiança"
+    },
+    "scope": {
+      "default": "Predefinido"
+    }
+  }
+}
