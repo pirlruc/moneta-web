@@ -1,46 +1,80 @@
-import type { DashCategory, DashMonth } from "./dashboard.ts";
-
-/** Widths for one category: the month, and the trailing average behind it. */
-export interface CategoryBar {
+/** One category of a stack or one line. A slot belongs to the category, so a filter never changes its colour. */
+export interface Series {
   readonly code: string;
-  readonly amountPct: number;
-  readonly averagePct: number;
+  readonly label: string;
+  /** 1 to 12, or null for a series that has no colour of its own. */
+  readonly slot: number | null;
 }
 
-/** One column of the twelve-month chart. */
-export interface MonthColumn {
-  readonly period: string;
-  readonly incomePct: number;
-  readonly segments: readonly { readonly code: string; readonly pct: number }[];
+/** One part of a column, from the bottom up. */
+export interface Segment {
+  readonly code: string;
+  readonly label: string;
+  readonly slot: number | null;
+  readonly minor: number;
+  /** Where it starts, in cents from the bottom of the stack. */
+  readonly from: number;
 }
 
-/** Scale category amounts against the larger of the month and its average. */
-export function categoryBars(rows: readonly DashCategory[]): readonly CategoryBar[] {
-  const max = rows.reduce((peak, row) => Math.max(peak, row.amountMinor, row.averageMinor), 0);
-  return rows.map((row) => ({
-    code: row.code,
-    amountPct: share(row.amountMinor, max),
-    averagePct: share(row.averageMinor, max),
-  }));
+const SLOTS = 12;
+
+/** The slot of a category: its place in the fixed order. The thirteenth has none. */
+export function slotOf(order: readonly string[], code: string): number | null {
+  const at = order.indexOf(code);
+  return at >= 0 && at < SLOTS ? at + 1 : null;
 }
 
-/** Scale each month against the tallest expense stack or income. */
-export function monthColumns(rows: readonly DashMonth[]): readonly MonthColumn[] {
-  const max = rows.reduce((peak, row) => Math.max(peak, row.incomeMinor, stack(row)), 0);
-  return rows.map((row) => ({
-    period: row.period,
-    incomePct: share(row.incomeMinor, max),
-    segments: row.categories.map((item) => ({ code: item.code, pct: share(item.amountMinor, max) })),
-  }));
+/**
+ * Stack the amounts of one column in the order of the series. A series without a
+ * slot goes into one last part named `other`. A refund cannot be drawn in a
+ * stack, so only an amount above zero is.
+ */
+export function stackOf(amounts: Readonly<Record<string, number>>, series: readonly Series[], other: string): readonly Segment[] {
+  const rest = series.filter((item) => item.slot === null).reduce((sum, item) => sum + (amounts[item.code] ?? 0), 0);
+  const parts = [
+    ...series.filter((item) => item.slot !== null).map((item) => ({ ...item, minor: amounts[item.code] ?? 0 })),
+    { code: "", label: other, slot: null, minor: rest },
+  ].filter((part) => part.minor > 0);
+  let from = 0;
+  return parts.map((part) => {
+    const segment = { ...part, from };
+    from += part.minor;
+    return segment;
+  });
 }
 
-function stack(row: DashMonth): number {
-  return row.categories.reduce((total, item) => total + item.amountMinor, 0);
+/** A mark: its group, and its place in the group. */
+export interface MarkPlace {
+  readonly group: number;
+  readonly item: number;
 }
 
-function share(amount: number, max: number): number {
-  if (max <= 0 || amount <= 0) {
-    return 0;
+/**
+ * The mark after an arrow key. Left and right change the group. Up and down
+ * change the place in the group, or the group when each one has a single mark.
+ * Null for another key, and at an end.
+ */
+export function moveMark(sizes: readonly number[], at: MarkPlace, key: string): MarkPlace | null {
+  const single = sizes.every((size) => size === 1);
+  const step = ALONG[key];
+  if (step !== undefined && !single) {
+    return existing(sizes, at, { group: at.group, item: at.item + step });
   }
-  return Math.min(100, Math.round((amount / max) * 100));
+  const across: Readonly<Record<string, number>> = {
+    ArrowLeft: at.group - 1,
+    ArrowUp: at.group - 1,
+    ArrowRight: at.group + 1,
+    ArrowDown: at.group + 1,
+    Home: 0,
+    End: sizes.length - 1,
+  };
+  const group = across[key] ?? at.group;
+  return existing(sizes, at, { group, item: Math.min(at.item, (sizes[group] ?? 1) - 1) });
+}
+
+const ALONG: Readonly<Record<string, number>> = { ArrowUp: 1, ArrowDown: -1 };
+
+function existing(sizes: readonly number[], at: MarkPlace, next: MarkPlace): MarkPlace | null {
+  const known = next.item >= 0 && next.item < (sizes[next.group] ?? 0);
+  return known && (next.group !== at.group || next.item !== at.item) ? next : null;
 }

@@ -9,6 +9,7 @@ import type { ReportBundle } from "../domain/extra.ts";
 import { formatMinor } from "../domain/format.ts";
 import { createI18n } from "../i18n/index.ts";
 import { renderWithLocale, textByTestId } from "../test/render.tsx";
+import { byRole, nameOf } from "../test/roles.ts";
 import { ReportsScreen } from "./ReportsScreen.tsx";
 
 const annual: ReportBundle = {
@@ -184,7 +185,7 @@ void test("a keyed trend draws the monthly series", async () => {
     "pt-PT",
   );
   await settle();
-  assert.equal(textByTestId(view.host, "reports-point-2099-04").includes("2099-04"), true);
+  assert.equal(nameOf(byRole(view.host, "img")), `abril de 2099, Total: ${formatMinor(-100, "pt-PT")}`);
   const dimension = view.host.querySelector("[data-testid='reports-dimension']");
   assert.ok(dimension instanceof HTMLSelectElement);
   act(() => {

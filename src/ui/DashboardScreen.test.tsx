@@ -9,6 +9,7 @@ import type { Dashboard } from "../domain/dashboard.ts";
 import { formatMinor } from "../domain/format.ts";
 import { createI18n } from "../i18n/index.ts";
 import { renderWithLocale, textByTestId } from "../test/render.tsx";
+import { byRole, click } from "../test/roles.ts";
 import { DashboardScreen } from "./DashboardScreen.tsx";
 
 const dashboard: Dashboard = {
@@ -71,9 +72,8 @@ void test("the dashboard shows the month and opens a category", async () => {
   assert.equal(textByTestId(view.host, "dash-transfer"), instance.t("dash.transfer_none"));
   assert.equal(textByTestId(view.host, "dash-pending").includes(instance.t("nav.review")), true);
   assert.equal(textByTestId(view.host, "dash-import-batch-2").includes("held"), true);
-  const bar = view.host.querySelector("[data-testid='dash-bar-varias']");
-  assert.ok(bar instanceof HTMLButtonElement);
-  act(() => { bar.click(); });
+  const bars = byRole(view.host, "figure", instance.t("dash.categories"));
+  await click(byRole(bars, "link"));
   const review = view.host.querySelector("[data-testid='dash-review']");
   assert.ok(review instanceof HTMLButtonElement);
   act(() => { review.click(); });
@@ -114,9 +114,8 @@ void test("a missing pair and an empty month stay on the page", async () => {
   );
   await settle();
   assert.equal(textByTestId(missing.host, "dash-transfer"), english.t("dash.transfer_missing"));
-  const unknown = missing.host.querySelector("[data-testid='dash-bar-varias']");
-  assert.ok(unknown instanceof HTMLButtonElement);
-  act(() => { unknown.click(); });
+  const unknown = byRole(byRole(missing.host, "figure", english.t("dash.categories")), "link");
+  assert.equal(unknown.getAttribute("href"), "/transactions");
   missing.unmount();
   view.unmount();
 });

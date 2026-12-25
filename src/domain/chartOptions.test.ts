@@ -3,42 +3,54 @@ import { test } from "node:test";
 
 import fc from "fast-check";
 
-import { categoryBars, monthColumns } from "./chartOptions.ts";
-import type { DashCategory, DashMonth } from "./dashboard.ts";
+import { moveMark, slotOf, stackOf, type Series } from "./chartOptions.ts";
 
-function category(amount: number, average: number): DashCategory {
-  return { code: "varias", label: { pt: "Várias", en: "Other" }, amountMinor: amount, averageMinor: average };
-}
+const OTHER = "Outras";
+const SERIES: readonly Series[] = [
+  { code: "casa", label: "Casa", slot: 1 },
+  { code: "lazer", label: "Lazer", slot: 2 },
+  { code: "novo", label: "Novo", slot: null },
+];
 
-void test("bar widths stay inside the scale and the largest fills it", () => {
-  const bars = categoryBars([category(2000, 100), category(0, 0)]);
-  const primary = bars[0];
-  const rest = bars[1];
-  assert.ok(primary !== undefined && rest !== undefined);
-  assert.equal(primary.amountPct, 100);
-  assert.equal(primary.averagePct, 5);
-  assert.equal(rest.amountPct, 0);
-  const zero = categoryBars([category(0, 0)])[0];
-  assert.ok(zero !== undefined);
-  assert.equal(zero.amountPct, 0);
-  const columns = monthColumns([{
-    period: "2099-04",
-    incomeMinor: 5000,
-    categories: [{ code: "varias", amountMinor: 2000 }, { code: "casa", amountMinor: 0 }],
-  }]);
-  const column = columns[0];
-  assert.ok(column !== undefined);
-  assert.equal(column.incomePct, 100);
-  assert.equal(column.segments[0]?.pct, 40);
-  assert.equal(column.segments[1]?.pct, 0);
-  fc.assert(fc.property(fc.array(fc.integer({ min: 0, max: 5000 }), { minLength: 1, maxLength: 6 }), withinScale));
+void test("a category keeps its slot, and the thirteenth has none", () => {
+  const order = Array.from({ length: 13 }, (_, index) => `c${String(index)}`);
+  assert.equal(slotOf(order, "c0"), 1);
+  assert.equal(slotOf(order, "c11"), 12);
+  assert.equal(slotOf(order, "c12"), null);
+  assert.equal(slotOf(order, "unknown"), null);
 });
 
-function withinScale(amounts: readonly number[]): boolean {
-  const rows: DashMonth[] = amounts.map((amount, index) => ({
-    period: `2099-${String(index + 1).padStart(2, "0")}`,
-    incomeMinor: amount,
-    categories: [{ code: "varias", amountMinor: amount }],
+void test("a stack keeps the order of the series and puts the rest last", () => {
+  const stack = stackOf({ lazer: 500, casa: 1000, novo: 200 }, SERIES, OTHER);
+  assert.deepEqual(stack.map((part) => [part.label, part.slot, part.from, part.minor]), [
+    ["Casa", 1, 0, 1000],
+    ["Lazer", 2, 1000, 500],
+    [OTHER, null, 1500, 200],
+  ]);
+  assert.deepEqual(stackOf({ casa: -5, lazer: 0 }, SERIES, OTHER), []);
+});
+
+void test("the parts of a stack touch and add up", () => {
+  fc.assert(fc.property(fc.integer({ min: 0, max: 9999 }), fc.integer({ min: 0, max: 9999 }), fc.integer({ min: 0, max: 9999 }), (casa, lazer, novo) => {
+    const last = stackOf({ casa, lazer, novo }, SERIES, OTHER).at(-1);
+    return (last === undefined ? 0 : last.from + last.minor) === casa + lazer + novo;
   }));
-  return monthColumns(rows).every((item) => item.incomePct <= 100 && item.segments.every((segment) => segment.pct <= 100));
-}
+});
+
+void test("the arrows walk over columns and their parts", () => {
+  const sizes = [3, 1, 2];
+  assert.deepEqual(moveMark(sizes, { group: 0, item: 2 }, "ArrowRight"), { group: 1, item: 0 });
+  assert.deepEqual(moveMark(sizes, { group: 0, item: 0 }, "ArrowUp"), { group: 0, item: 1 });
+  assert.equal(moveMark(sizes, { group: 0, item: 0 }, "ArrowDown"), null);
+  assert.equal(moveMark(sizes, { group: 0, item: 0 }, "ArrowLeft"), null);
+  assert.equal(moveMark(sizes, { group: 2, item: 0 }, "ArrowRight"), null);
+  assert.deepEqual(moveMark(sizes, { group: 0, item: 1 }, "End"), { group: 2, item: 1 });
+  assert.equal(moveMark(sizes, { group: 0, item: 0 }, "Enter"), null);
+});
+
+void test("the arrows walk down a list of bars", () => {
+  assert.deepEqual(moveMark([1, 1, 1], { group: 0, item: 0 }, "ArrowDown"), { group: 1, item: 0 });
+  assert.deepEqual(moveMark([1, 1, 1], { group: 1, item: 0 }, "ArrowUp"), { group: 0, item: 0 });
+  assert.equal(moveMark([1, 1, 1], { group: 2, item: 0 }, "ArrowDown"), null);
+  assert.deepEqual(moveMark([1, 1, 1], { group: 2, item: 0 }, "Home"), { group: 0, item: 0 });
+});

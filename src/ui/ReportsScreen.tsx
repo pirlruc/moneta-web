@@ -6,7 +6,6 @@ import {
   REPORT_TABS,
   reportsHref,
   reportTab,
-  seriesBars,
   trendDimension,
   trendQuery,
   TREND_DIMENSIONS,
@@ -18,14 +17,17 @@ import {
   type TrendDimension,
   type TrendReport,
 } from "../domain/extra.ts";
-import { formatMinor, type Locale } from "../domain/format.ts";
+import { formatMinor, formatMonth, type Locale } from "../domain/format.ts";
 import type { ReportWindow } from "../domain/household.ts";
+import { monthName } from "../domain/period.ts";
 import { labelText } from "../domain/txnRead.ts";
+import { Lines } from "./charts/Lines.tsx";
 import { YearSpan } from "./ReportChrome.tsx";
 import { useLoad } from "./remote.ts";
 import { Reloaded, Waiting } from "./Remote.tsx";
 
 const REPORTS = "reports";
+const TREND = "reports-trend";
 const CURRENT = "page";
 
 const TAB_KEY = {
@@ -190,14 +192,22 @@ function TrendView({
 }) {
   const { t, i18n } = useTranslation();
   const locale: Locale = i18n.language === "en" ? "en" : "pt-PT";
-  const bars = seriesBars(report.points);
   return (
     <div>
       <TrendForm path={path} now={now} onNavigate={onNavigate} />
-      {report.points.length === 0 ? <p data-testid={`${REPORTS}-empty`}>{t("report.none")}</p> : null}
-      {bars.map((bar, index) => (
-        <PointRow key={bar.period} bar={bar} amount={amountAt(report.points, index)} locale={locale} />
-      ))}
+      {report.points.length === 0 ? <p data-testid={`${REPORTS}-empty`}>{t("report.none")}</p> : (
+        <Lines
+          text={{ id: TREND, title: t("extra.trends"), empty: t("report.none") }}
+          moments={report.points.map(({ period }) => ({
+            period,
+            short: monthName(period, locale, "short"),
+            label: formatMonth(period, locale),
+            testId: `${REPORTS}-point-${period}`,
+          }))}
+          lines={[{ code: TREND, label: t("report.total"), slot: 1, values: report.points.map((point) => point.amountMinor) }]}
+          onNavigate={onNavigate}
+        />
+      )}
     </div>
   );
 }
@@ -250,28 +260,6 @@ function TrendForm({
       <button data-testid={`${REPORTS}-show`} type="submit">{t("extra.show")}</button>
     </form>
   );
-}
-
-function PointRow({
-  bar,
-  amount,
-  locale,
-}: {
-  readonly bar: { readonly period: string; readonly pct: number };
-  readonly amount: number;
-  readonly locale: Locale;
-}) {
-  return (
-    <p data-testid={`${REPORTS}-point-${bar.period}`}>
-      <span className="dash-track"><span className="dash-fill" style={{ width: `${String(bar.pct)}%` }} /></span>
-      {`${bar.period} ${formatMinor(amount, locale)}`}
-    </p>
-  );
-}
-
-function amountAt(points: TrendReport["points"], index: number): number {
-  const point = points[index];
-  return point === undefined ? 0 : point.amountMinor;
 }
 
 function TagView({ report }: { readonly report: TagReport }) {
