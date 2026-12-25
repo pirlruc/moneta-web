@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
-  "entry": ["src/main.tsx", "src/**/*.test.ts", "src/**/*.test.tsx", "scripts/*.mjs"],
-  "project": ["src/**/*.{ts,tsx}", "scripts/**/*.mjs"],
+  "entry": ["src/main.tsx", "e2e/gallery/main.tsx", "src/**/*.test.ts", "src/**/*.test.tsx", "scripts/*.mjs"],
+  "project": ["src/**/*.{ts,tsx}", "e2e/**/*.{ts,tsx}", "scripts/**/*.mjs"],
   "ignore": ["src/generated/**"]
 }
