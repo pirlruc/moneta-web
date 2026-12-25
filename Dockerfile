@@ -11,7 +11,8 @@ RUN npm run build
 
 FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS runtime
 
-RUN apk add --no-cache nginx=1.30.9-r0
+# The base image ships busybox 1.38.0-r9, which has CVE-2026-124747. The final stage copies it.
+RUN apk add --no-cache nginx=1.30.9-r0 busybox=1.38.0-r13
 COPY nginx/nginx.conf /etc/nginx/nginx.conf
 COPY nginx/default.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /src/dist /usr/share/nginx/html
