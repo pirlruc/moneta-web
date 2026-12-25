@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - One visual language for every page: colours, sizes, and distances in one file, and styled headings, forms, tables, and buttons in light and dark.
 - The search for a page opens as a window over the page. The arrows choose, Enter opens, and Esc closes.
 - The summary before several lines are registered is a window that names each line, marks the ones with the default scope, and shows a refusal in place.
+- The charts of the dashboard and the trends show amounts, an axis, and a tooltip, work with the arrow keys, and switch to a table with the same numbers.
 - Money in shows a plus sign, and each amount field explains an amount it cannot read.
 - The client accepts the `moneta_csrf` cookie of an engine that runs without TLS.
 
@@ -26,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A second click on the confirm button of the summary no longer sends the same lines twice.
 - A closed window gives the focus back to the button that opened it.
 - A dark system no longer flashes a light page at the start.
+- The average of a category is a line over its bar, so it also shows when it is lower than the month.
 - No page scrolls sideways at 320 pixels.
 - A refused request shows its own message instead of "unknown", and a changed proposal reloads.
 - A lost network no longer leaves a page on "loading", and a failed action keeps what was typed.
