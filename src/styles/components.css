@@ -680,6 +680,10 @@
     padding-inline-end: 0;
   }
 
+  .table .cell-check > input {
+    display: block;
+  }
+
   .table .cell-wide {
     width: 100%;
     min-width: 10rem;
