@@ -197,7 +197,7 @@ function TrendView({
       <TrendForm path={path} now={now} onNavigate={onNavigate} />
       {report.points.length === 0 ? <p data-testid={`${REPORTS}-empty`}>{t("report.none")}</p> : (
         <Lines
-          text={{ id: TREND, title: t("extra.trends"), empty: t("report.none") }}
+          text={{ id: TREND, title: t("reports.trends"), empty: t("report.none") }}
           moments={report.points.map(({ period }) => ({
             period,
             short: monthName(period, locale, "short"),
