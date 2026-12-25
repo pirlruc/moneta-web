@@ -34,6 +34,7 @@
 | P9 T5 | The authored backlog is `docs/issues.yml`. MW-001 is `done`. MW-006-T3 is `done`. MW-006-T4 stays `open` because this repo has no browser end-to-end tests. `docs/continuous-improvement.md` is the reviewer prompt. |
 | P8 T9 | `ee116ae` (PR #30). The transaction drawer explains the line from `GET /transactions/{id}/explain`. A deciding rule links to the editor. A stale version offers the existing reapply preview. "Criar regra" prefills the editor and does not save the rule. The override hint appears when a part came from a rule that already has a `high_override` finding. The finding has no count. None of this registers an import. |
 | MW-007-T1, T2 | Every engine call ends in one `Outcome`. Screens load and write through `useLoad` and `useAction`. Popstate, route titles, heading focus, expired sessions, and error boundaries are in. MW-007-T3 (image and cache headers) is open. |
+| MW-009-T1, kit | Design tokens, base styles, and the first components are in `src/styles` and `src/ui/kit`. The pages keep their markup and get their look from `base.css` and `layout.css` until each one is rebuilt. |
 
 ## Commands
 
@@ -54,12 +55,17 @@ It runs what the workflows run, from the pinned commits, in parallel parts. Tool
 
 A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script fails. `scripts/check-pins.sh` holds the scaffold tag, and `scripts/check-submodule-pins.sh` the guardrails tag, which `sync-templates.sh` rewrites.
 
+`npm run build:gallery` builds `e2e/gallery` into `dist-gallery`: every component of the kit in every state, with `?lang=en` for English. It is not part of the client. Serve it behind the headers of `nginx/default.conf` when you look at it.
+
 ## Layout
 
-`src/domain` is pure TypeScript. `src/api` is the typed client. `src/ui` and `src/app` are React. Every client call is wrapped in `outcome()` from `src/api/outcome.ts`; ESLint rejects a raw call or a bare `fetch`. `src/ui/remote.ts` holds `useLoad`, `useAction`, and `useDebounced`; `src/ui/Remote.tsx` holds `Alert`, `Waiting`, and `Reloaded`. Tests use the real client over a fake `fetch` (`src/test/api.ts`). `vendor/moneta/openapi.json` is the engine document. `vendor/moneta/contract.lock.json` names its release and digest, and `common-client-contract` checks both and the generated `src/generated/schema.ts`.
+`src/domain` is pure TypeScript. `src/api` is the typed client. `src/ui` and `src/app` are React. Every client call is wrapped in `outcome()` from `src/api/outcome.ts`; ESLint rejects a raw call or a bare `fetch`. `src/ui/remote.ts` holds `useLoad`, `useAction`, and `useDebounced`; `src/ui/Remote.tsx` holds `Alert`, `Waiting`, and `Reloaded`. `src/ui/kit` holds one component per file, and `look.ts` their class names. The styles are five files in cascade layers: `tokens`, `base` (elements), `layout` (frame, and pages without components), `components`, and `charts`. `layout.css` styles only elements without a class, so a component is never touched by it. `src/styles/contrast.test.ts` fails when a colour drops below its contrast. Tests use the real client over a fake `fetch` (`src/test/api.ts`). `vendor/moneta/openapi.json` is the engine document. `vendor/moneta/contract.lock.json` names its release and digest, and `common-client-contract` checks both and the generated `src/generated/schema.ts`.
 
 ## Known pitfalls
 
+- A `.tsx` file loses the lines above its first component in the coverage report. The JSX import that esbuild adds comes first and is mapped to the first element, so Node drops the range of the module. Keep constant tables and shared types in a `.ts` file.
+- The kit texts are the section `kit` in `src/i18n/*/kit.json`, part of the `common` namespace. A prop such as `testId` needs a constant, because the literal-string rule reads every JSX attribute.
+- Test a component by role and name with `src/test/roles.ts`.
 - The scratch image copies `/lib/ld-musl-*.so.1`. An amd64-only loader path fails the arm64 publish. The build job is amd64, so only the tag publish sees that.
 - Publish smoke is `/usr/sbin/nginx -t`. Busybox wget rejects `file://`, and the verifier runs the command as the entrypoint. Tag `v0.1.0` on `1218d26` pushed `sha256:5976827aafa1d9958330d61adcee5e48fdc509f7fb311ca84a1698277a4351c5` unsigned. The tag is now `0ed6014`. Cosign signed `sha256:e1bd83e44d3524d6797fb0b3dcb56539fec20aaa33c0f4043dafc4ae458d7562`.
 - The host may be Node 22. Node runs in `node:24-bookworm`. `Greeting.tsx` line 6 is two `BRDA` counts, so the tsx loader attributes TSX branches.

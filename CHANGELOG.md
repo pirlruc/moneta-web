@@ -11,10 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A failed load shows a localized message and a Retry button. A render failure shows a recovery view.
 - Each route sets the document title, and a navigation moves the focus to the page heading.
+- One visual language for every page: colours, sizes, and distances in one file, and styled headings, forms, tables, and buttons in light and dark.
+- Money in shows a plus sign, and each amount field explains an amount it cannot read.
 - The client accepts the `moneta_csrf` cookie of an engine that runs without TLS.
 
 ### Fixed
 
+- A page that is still loading shows grey shapes in the size of the content, and a fast answer shows none.
+- A dark system no longer flashes a light page at the start.
+- No page scrolls sideways at 320 pixels.
 - A refused request shows its own message instead of "unknown", and a changed proposal reloads.
 - A lost network no longer leaves a page on "loading", and a failed action keeps what was typed.
 - Back and Forward change the page.
