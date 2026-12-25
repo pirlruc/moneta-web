@@ -245,7 +245,7 @@ void test("an unknown address says so and leads to the dashboard", async () => {
   act(() => { home.click(); });
   await many();
   assert.equal(window.location.pathname, "/dashboard");
-  assert.equal(view.host.querySelector("[data-testid='not-found']"), null);
+  assert.ok(view.host.querySelector("[data-testid='not-found']") === null);
   view.unmount();
 });
 

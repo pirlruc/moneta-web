@@ -199,7 +199,7 @@ void test("an empty category page and a cancelled load stay quiet", async () => 
   await settle();
   assert.equal(textByTestId(empty.host, "tax-empty").length > 0, true);
   submit(empty.host, "tax-create");
-  assert.equal(empty.host.querySelector("[data-testid='tax-sub']"), null);
+  assert.ok(empty.host.querySelector("[data-testid='tax-sub']") === null);
   empty.unmount();
   let finish: (value: { items: readonly TaxCategory[] } | Failure) => void = () => undefined;
   const pending = await renderWithLocale(

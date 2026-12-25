@@ -70,6 +70,6 @@ void test("the number is read again when the window gets the focus, and a failur
   inbox.status = 503;
   await focus();
   says("Review 1 to confirm");
-  assert.equal(view.host.querySelector("[data-testid='shell-error']"), null);
+  assert.ok(view.host.querySelector("[data-testid='shell-error']") === null);
   view.unmount();
 });

@@ -9,6 +9,7 @@ import { taxonomyActions } from "../api/taxonomy.ts";
 import type { SessionUser } from "../domain/session.ts";
 import { createI18n } from "../i18n/index.ts";
 import { renderWithLocale, textByTestId } from "../test/render.tsx";
+import { byRole, write } from "../test/roles.ts";
 import { App } from "./App.tsx";
 import { expireSession } from "./session.ts";
 
@@ -101,9 +102,11 @@ void test("an expired session shows sign-in and returns to the same page", async
   });
   const form = view.host.querySelector("form.login-form");
   assert.ok(form instanceof HTMLFormElement);
+  await write(byRole(form, "textbox", "Username"), "ada");
+  await write(byRole(form, "textbox", "Password"), "phrase");
   act(() => { form.requestSubmit(); });
   await settle();
-  assert.equal(view.host.querySelector("form.login-form"), null);
+  assert.ok(view.host.querySelector("form.login-form") === null);
   assert.equal(`${window.location.pathname}${window.location.search}`, "/transactions");
   assert.deepEqual(window.history.state, { q: "loja" });
   assert.notEqual(view.host.querySelector("[data-testid='txn-empty']"), null);

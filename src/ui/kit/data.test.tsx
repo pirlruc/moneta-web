@@ -239,7 +239,7 @@ void test("a wide filter bar changes the list at once and takes a filter away", 
   assert.deepEqual(told, [{ text: "cafe", category: "Casa" }]);
   await click(byRole(view.host, "button", instance.t("kit.filter.remove", { label: `${NAME}: Casa` })));
   assert.deepEqual(told.at(-1), { text: "cafe", category: "" });
-  assert.equal(document.activeElement, byRole(view.host, "region", instance.t("kit.filter.title")));
+  assert.ok(document.activeElement === byRole(view.host, "region", instance.t("kit.filter.title")));
   await write(byRole(view.host, "textbox", NAME), "Lazer");
   await click(byRole(view.host, "button", instance.t("kit.filter.clear")));
   assert.deepEqual(told.at(-1), NONE);

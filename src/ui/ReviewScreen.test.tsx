@@ -309,7 +309,7 @@ void test("table mode confirms the selected page through the attestation dialog"
   await settle();
   assert.deepEqual(posted.map((item) => item.ids), [["line", "fee"], ["line", "fee"]]);
   assert.equal(posted[0]?.total, 2);
-  assert.equal(view.host.querySelector("[data-testid='review-check-line']"), null);
+  assert.ok(view.host.querySelector("[data-testid='review-check-line']") === null);
   assert.ok(view.host.querySelector("[data-testid='review-check-other']") instanceof HTMLInputElement);
   view.unmount();
   let reloads = 0;
@@ -377,7 +377,7 @@ void test("table mode confirms the selected page through the attestation dialog"
   press(missing.host, "review-select-high");
   press(missing.host, "review-confirm-selected");
   assert.equal(textByTestId(missing.host, "review-notice"), english.t("errors:scope_required"));
-  assert.equal(missing.host.querySelector("[data-testid='review-attest']"), null);
+  assert.ok(missing.host.querySelector("[data-testid='review-attest']") === null);
   missing.unmount();
 });
 
@@ -441,8 +441,8 @@ void test("a split line lists every part in the table", async () => {
   );
   await settle();
   press(view.host, "review-mode-table");
-  assert.equal(view.host.querySelector("[data-testid='review-table-scope-line']"), null);
-  assert.equal(view.host.querySelector("[data-testid='review-table-category-line']"), null);
+  assert.ok(view.host.querySelector("[data-testid='review-table-scope-line']") === null);
+  assert.ok(view.host.querySelector("[data-testid='review-table-category-line']") === null);
   assert.equal(view.host.textContent.includes(", "), true);
   view.unmount();
 });
@@ -574,7 +574,7 @@ void test("one failed save stops the bulk confirm and registers nothing", async 
   assert.deepEqual(calls, ["save:line", "save:other"]);
   assert.equal(textByTestId(view.host, "review-notice"), instance.t("errors:conflict"));
   assert.equal(textByTestId(view.host, "review-unsaved"), instance.t("review.unsaved"));
-  assert.equal(view.host.querySelector("[data-testid='review-attest']"), null);
+  assert.ok(view.host.querySelector("[data-testid='review-attest']") === null);
   const kept = view.host.querySelector("[data-testid='review-table-category-other']");
   assert.ok(kept instanceof HTMLSelectElement);
   assert.equal(kept.value, "lazer");
@@ -584,7 +584,7 @@ void test("one failed save stops the bulk confirm and registers nothing", async 
   press(view.host, "review-attest-confirm");
   await finish();
   assert.deepEqual(calls, ["save:other", "bulk:line:b,other:b"]);
-  assert.equal(view.host.querySelector("[data-testid='review-unsaved']"), null);
+  assert.ok(view.host.querySelector("[data-testid='review-unsaved']") === null);
   view.unmount();
 });
 

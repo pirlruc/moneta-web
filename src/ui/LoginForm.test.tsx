@@ -28,7 +28,7 @@ void test("the sign-in form follows the locale and shows why it was refused", as
     const plain = await renderWithLocale(form(), locale);
     assert.equal(textByTestId(plain.host, "title"), instance.t("app.title"));
     byRole(plain.host, "button", instance.t("login.submit"));
-    assert.equal(plain.host.querySelector("[data-testid='login-error']"), null);
+    assert.ok(plain.host.querySelector("[data-testid='login-error']") === null);
     plain.unmount();
     for (const [status, code] of [[429, "locked"], [429, "rate_limited"], [401, "invalid_credentials"], [503, "database_unavailable"]] as const) {
       const view = await renderWithLocale(form({ failure: refused(status, code) }), locale);

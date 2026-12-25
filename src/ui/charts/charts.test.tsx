@@ -50,13 +50,13 @@ void test("the bars are one stop for Tab, and the arrows, Enter, and Esc work th
   assert.deepEqual([casa.tabIndex, lazer.tabIndex], [0, -1]);
   act(() => { casa.focus(); });
   assert.equal(await press(casa, "ArrowDown"), false);
-  assert.equal(document.activeElement, lazer);
+  assert.ok(document.activeElement === lazer);
   assert.deepEqual([casa.tabIndex, lazer.tabIndex], [-1, 0]);
   assert.deepEqual(tooltip(figure), ["Lazer", euros(5000)]);
   assert.equal(await press(lazer, "ArrowDown"), true);
   await press(lazer, "Escape");
   assert.deepEqual(tooltip(figure), []);
-  assert.equal(document.activeElement, lazer);
+  assert.ok(document.activeElement === lazer);
   await click(lazer);
   assert.deepEqual(paths, ["/transactions?category=c2"]);
   act(() => { lazer.blur(); });
@@ -116,7 +116,7 @@ void test("a stack is worked as a whole and by its parts", async () => {
   ]);
   act(() => { march.focus(); });
   await press(march, "ArrowUp");
-  assert.equal(document.activeElement, casa);
+  assert.ok(document.activeElement === casa);
   assert.equal(byRole(view.host, "listitem", "Casa").className, "legend-on");
   await press(casa, "ArrowRight");
   assert.equal(nameOf(document.activeElement), `Casa, ${euros(30000)}, abril de 2099`);
