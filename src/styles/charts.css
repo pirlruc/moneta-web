@@ -1,0 +1,75 @@
+/* The bars of the dashboard and the reports, until the SVG charts replace them. */
+@layer charts {
+  .dash-track,
+  .dash-stack {
+    display: flex;
+    background: var(--sunken);
+  }
+
+  button:has(> .dash-track) {
+    display: flex;
+    flex: 1 1 100%;
+    align-items: center;
+    gap: var(--space-3);
+    text-align: start;
+  }
+
+  button > :not(.dash-track):has(+ .dash-track) {
+    flex: 0 0 min(9rem, 40%);
+  }
+
+  .dash-track {
+    position: relative;
+    flex: 1;
+    min-width: 6rem;
+    height: 14px;
+  }
+
+  .dash-ghost,
+  .dash-fill,
+  .dash-segment,
+  .dash-income {
+    display: block;
+    background: var(--chart-1);
+  }
+
+  .dash-ghost,
+  .dash-fill {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+  }
+
+  .dash-ghost {
+    z-index: 1;
+    background: none;
+    border-inline-end: 2px solid var(--text);
+  }
+
+  .dash-stack {
+    align-items: flex-end;
+    flex-wrap: nowrap;
+    height: 8rem;
+    gap: var(--space-2);
+  }
+
+  .dash-column {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column-reverse;
+    height: 100%;
+  }
+
+  .dash-segment {
+    border-top: 2px solid var(--sunken);
+  }
+
+  .dash-income {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--text);
+  }
+}

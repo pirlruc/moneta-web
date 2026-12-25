@@ -1,181 +1,205 @@
+@layer base, layout, components, charts;
+
+/*
+ * Every colour, size, and distance of the client. `contrast.test.ts` reads this
+ * file, so a colour that drops below its limit fails the tests.
+ */
 :root {
   color-scheme: light;
+
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --weight-normal: 400;
+  --weight-bold: 600;
+
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
+  --space-5: 20px;
   --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 48px;
+
+  --radius-sm: 4px;
   --radius: 8px;
+  --radius-full: 999px;
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.08);
+  --shadow-2: 0 8px 24px rgb(0 0 0 / 0.18);
+  --control-h: 36px;
+  --row-h: 40px;
+  --content-w: 1200px;
+  --fade: 120ms;
+
   --bg: #f7f6f3;
   --surface: #ffffff;
+  --sunken: #efede8;
   --text: #1c1917;
   --muted: #57534e;
-  --line: #e7e5e4;
+  --line: #e2dfd9;
+  --control: #857f78;
+  --accent: #005a8f;
+  --on-accent: #ffffff;
+  --accent-soft: #e1eff8;
   --focus: #0072b2;
-  --money-in: #1b7f4e;
-  --money-out: #b45309;
-  --confidence-high: #1b7f4e;
-  --confidence-medium: #b8860b;
-  --confidence-low: #b45309;
-  --scope-joint: #0072b2;
-  --scope-personal: #cc79a7;
-  --scope-default-warning: #b45309;
-  --chart-1: #0072b2;
-  --chart-2: #e69f00;
-  --chart-3: #009e73;
-  --chart-4: #d55e00;
-  --chart-5: #cc79a7;
-  --chart-6: #56b4e9;
-  --chart-7: #f0e442;
-  --chart-8: #332288;
-  --chart-9: #88ccee;
-  --chart-10: #44aa99;
-  --chart-11: #117733;
-  --chart-12: #882255;
-  font-family: "Source Sans 3", "Segoe UI", sans-serif;
-  background: var(--bg);
-  color: var(--text);
+  --danger: #b3261e;
+  --danger-soft: #fdeceb;
+  --warn: #7a4a00;
+  --warn-soft: #fff1d6;
+  --ok: #17633b;
+  --ok-soft: #e4f4ea;
+  --scope-joint: #005a8f;
+  --scope-personal-1: #8a2f73;
+  --scope-personal-2: #6a4b00;
+  --chart-other: #8a847e;
+  --chart-1: #2b79a8;
+  --chart-ink-1: #ffffff;
+  --chart-2: #a3394e;
+  --chart-ink-2: #ffffff;
+  --chart-3: #bd72e7;
+  --chart-ink-3: #0b0b0b;
+  --chart-4: #149483;
+  --chart-ink-4: #0b0b0b;
+  --chart-5: #7e4401;
+  --chart-ink-5: #ffffff;
+  --chart-6: #7e68e3;
+  --chart-ink-6: #0b0b0b;
+  --chart-7: #e75d37;
+  --chart-ink-7: #0b0b0b;
+  --chart-8: #3b9bc1;
+  --chart-ink-8: #0b0b0b;
+  --chart-9: #69427f;
+  --chart-ink-9: #ffffff;
+  --chart-10: #868531;
+  --chart-ink-10: #0b0b0b;
+  --chart-11: #d671a7;
+  --chart-ink-11: #0b0b0b;
+  --chart-12: #0b663c;
+  --chart-ink-12: #ffffff;
+
+  --money-in: var(--ok);
+  --money-out: var(--text);
+  --confidence-high: var(--ok);
+  --confidence-medium: var(--accent);
+  --confidence-low: var(--warn);
+}
+
+/* The dark values are here twice: for a system that is dark before the script
+ * runs, and for a person who chose dark. The test compares the two lists. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #121417;
+    --surface: #1c2128;
+    --sunken: #262d36;
+    --text: #f5f5f4;
+    --muted: #b4aea8;
+    --line: #3a414b;
+    --control: #828b96;
+    --accent: #74bdf0;
+    --on-accent: #0b1620;
+    --accent-soft: #17334a;
+    --focus: #74bdf0;
+    --danger: #ff9c93;
+    --danger-soft: #48201d;
+    --warn: #fbc36b;
+    --warn-soft: #40300f;
+    --ok: #7fdcaa;
+    --ok-soft: #16382a;
+    --scope-joint: #74bdf0;
+    --scope-personal-1: #f0a6dc;
+    --scope-personal-2: #e3c16f;
+    --chart-other: #8b939d;
+    --chart-1: #3682b2;
+    --chart-ink-1: #0b0b0b;
+    --chart-2: #ce3e5d;
+    --chart-ink-2: #ffffff;
+    --chart-3: #c277ec;
+    --chart-ink-3: #0b0b0b;
+    --chart-4: #33a795;
+    --chart-ink-4: #0b0b0b;
+    --chart-5: #9a5e27;
+    --chart-ink-5: #ffffff;
+    --chart-6: #7962dd;
+    --chart-ink-6: #ffffff;
+    --chart-7: #e67a5d;
+    --chart-ink-7: #0b0b0b;
+    --chart-8: #4ba9d0;
+    --chart-ink-8: #0b0b0b;
+    --chart-9: #835c9b;
+    --chart-ink-9: #ffffff;
+    --chart-10: #9b980b;
+    --chart-ink-10: #0b0b0b;
+    --chart-11: #db76ac;
+    --chart-ink-11: #0b0b0b;
+    --chart-12: #308054;
+    --chart-ink-12: #ffffff;
+  }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #121417;
   --surface: #1c2128;
+  --sunken: #262d36;
   --text: #f5f5f4;
-  --muted: #a8a29e;
-  --line: #3f3f46;
-  --focus: #56b4e9;
-  --money-in: #6ee7b7;
-  --money-out: #fdba74;
-  --confidence-high: #6ee7b7;
-  --confidence-medium: #fde68a;
-  --confidence-low: #fdba74;
-  --scope-joint: #56b4e9;
-  --scope-personal: #f0abfc;
-  --scope-default-warning: #fdba74;
+  --muted: #b4aea8;
+  --line: #3a414b;
+  --control: #828b96;
+  --accent: #74bdf0;
+  --on-accent: #0b1620;
+  --accent-soft: #17334a;
+  --focus: #74bdf0;
+  --danger: #ff9c93;
+  --danger-soft: #48201d;
+  --warn: #fbc36b;
+  --warn-soft: #40300f;
+  --ok: #7fdcaa;
+  --ok-soft: #16382a;
+  --scope-joint: #74bdf0;
+  --scope-personal-1: #f0a6dc;
+  --scope-personal-2: #e3c16f;
+  --chart-other: #8b939d;
+  --chart-1: #3682b2;
+  --chart-ink-1: #0b0b0b;
+  --chart-2: #ce3e5d;
+  --chart-ink-2: #ffffff;
+  --chart-3: #c277ec;
+  --chart-ink-3: #0b0b0b;
+  --chart-4: #33a795;
+  --chart-ink-4: #0b0b0b;
+  --chart-5: #9a5e27;
+  --chart-ink-5: #ffffff;
+  --chart-6: #7962dd;
+  --chart-ink-6: #ffffff;
+  --chart-7: #e67a5d;
+  --chart-ink-7: #0b0b0b;
+  --chart-8: #4ba9d0;
+  --chart-ink-8: #0b0b0b;
+  --chart-9: #835c9b;
+  --chart-ink-9: #ffffff;
+  --chart-10: #9b980b;
+  --chart-ink-10: #0b0b0b;
+  --chart-11: #db76ac;
+  --chart-ink-11: #0b0b0b;
+  --chart-12: #308054;
+  --chart-ink-12: #ffffff;
 }
 
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--text);
-}
-
-:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-
-button,
-input,
-a {
-  font: inherit;
-  color: inherit;
-}
-
-.login,
-.workspace {
-  padding: var(--space-6);
-}
-
-.login-form,
-.import-form,
-.topbar,
-.sidebar,
-.palette {
-  display: flex;
-  gap: var(--space-3);
-}
-
-.login-form,
-.import-form,
-.palette {
-  flex-direction: column;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: var(--space-4);
-}
-
-.shell {
-  display: flex;
-  min-height: 100vh;
-}
-
-.sidebar {
-  flex-direction: column;
-  width: 14rem;
-  padding: var(--space-4);
-  background: var(--surface);
-  border-right: 1px solid var(--line);
-}
-
-.topbar {
-  align-items: center;
-  padding-bottom: var(--space-4);
-  border-bottom: 1px solid var(--line);
-}
-
-.palette {
-  margin-top: var(--space-4);
-}
-
-[data-default="true"] {
-  outline: 2px solid var(--scope-default-warning);
-}
-
-.dash-track,
-.dash-stack {
-  display: flex;
-  background: var(--line);
-}
-
-.dash-track {
-  height: var(--space-2);
-}
-
-.dash-ghost,
-.dash-fill,
-.dash-segment,
-.dash-income {
-  display: block;
-  background: var(--chart-1);
-}
-
-.dash-ghost {
-  background: var(--muted);
-}
-
-.dash-stack {
-  align-items: flex-end;
-  height: 8rem;
-  gap: var(--space-2);
-}
-
-.dash-column {
-  position: relative;
-  flex: 1;
-  display: flex;
-  flex-direction: column-reverse;
-  height: 100%;
-}
-
-.dash-income {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: var(--money-in);
-}
-
-@media (max-width: 1023px) {
-  .shell {
-    flex-direction: column;
+@media (pointer: coarse) {
+  :root {
+    --control-h: 44px;
+    --row-h: 52px;
   }
+}
 
-  .sidebar {
-    width: auto;
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --fade: 0ms;
   }
 }

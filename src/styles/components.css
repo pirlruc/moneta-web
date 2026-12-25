@@ -1,0 +1,390 @@
+/* One block of rules for each component of `src/ui/kit`. */
+@layer components {
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    border: 0;
+    white-space: nowrap;
+  }
+
+  .icon {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* Button */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: var(--control-h);
+    max-width: 100%;
+    padding: var(--space-1) var(--space-4);
+    background: var(--surface);
+    border: 1px solid var(--control);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-bold);
+    line-height: 1.3;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color var(--fade), color var(--fade), border-color var(--fade);
+  }
+
+  .btn:hover {
+    background: var(--sunken);
+  }
+
+  .btn[aria-pressed="true"] {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+    color: var(--accent);
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .btn-primary:hover {
+    background: color-mix(in srgb, var(--accent) 88%, var(--text));
+  }
+
+  .btn-quiet {
+    background: transparent;
+    border-color: transparent;
+    color: var(--accent);
+  }
+
+  .btn-danger {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+
+  .btn-danger:hover {
+    background: var(--danger-soft);
+  }
+
+  .btn[aria-disabled="true"] {
+    background: var(--sunken);
+    border-color: var(--line);
+    color: var(--muted);
+    cursor: not-allowed;
+  }
+
+  .btn-reason {
+    color: var(--muted);
+    font-size: var(--text-sm);
+  }
+
+  .spinner {
+    flex: none;
+    width: 1em;
+    height: 1em;
+    border: 2px solid currentColor;
+    border-inline-end-color: transparent;
+    border-radius: var(--radius-full);
+    animation: spin 800ms linear infinite;
+  }
+
+  @keyframes spin {
+    to {
+      rotate: 1turn;
+    }
+  }
+
+  /* Field */
+  .field {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-1);
+    min-width: 0;
+    max-width: 26rem;
+  }
+
+  .field > label {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-bold);
+  }
+
+  .field-help {
+    color: var(--muted);
+    font-size: var(--text-sm);
+  }
+
+  .field-error {
+    display: flex;
+    gap: var(--space-1);
+    color: var(--danger);
+    font-size: var(--text-sm);
+  }
+
+  /* Money */
+  .money {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--money-out);
+  }
+
+  .money-in {
+    color: var(--money-in);
+    font-weight: var(--weight-bold);
+  }
+
+  /* Card */
+  .card {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-4);
+    min-width: 0;
+    padding: var(--space-4);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+
+  .card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+  }
+
+  .card-head > :is(h2, h3) {
+    flex: 0 1 auto;
+    margin: 0;
+    font-size: var(--text-lg);
+    line-height: 1.4;
+  }
+
+  /* Badge */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px var(--space-2);
+    background: var(--sunken);
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-bold);
+    line-height: 1.35;
+    white-space: nowrap;
+  }
+
+  .badge-ok {
+    background: var(--ok-soft);
+    color: var(--ok);
+  }
+
+  .badge-warn {
+    background: var(--warn-soft);
+    color: var(--warn);
+  }
+
+  .badge-danger {
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+
+  .badge-info {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .badge-count {
+    justify-content: center;
+    min-width: 1.5rem;
+    background: var(--accent);
+    border-radius: var(--radius-full);
+    color: var(--on-accent);
+  }
+
+  /* Confidence and scope */
+  .conf,
+  .scope {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    font-size: var(--text-sm);
+  }
+
+  .conf > svg {
+    width: 0.875rem;
+    height: 0.75rem;
+  }
+
+  .conf-high {
+    color: var(--confidence-high);
+  }
+
+  .conf-medium {
+    color: var(--confidence-medium);
+  }
+
+  .conf-low {
+    color: var(--confidence-low);
+  }
+
+  .conf-on {
+    fill: currentColor;
+  }
+
+  .conf-off {
+    fill: var(--line);
+  }
+
+  .scope-dot {
+    flex: none;
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: var(--radius-full);
+    background: currentColor;
+  }
+
+  .scope-joint > .scope-dot {
+    background: var(--scope-joint);
+  }
+
+  .scope-personal-1 > .scope-dot {
+    background: var(--scope-personal-1);
+  }
+
+  .scope-personal-2 > .scope-dot {
+    background: var(--scope-personal-2);
+  }
+
+  /* Alert. An empty region stays on the page and takes no place. */
+  .region:empty {
+    position: absolute;
+  }
+
+  .alert {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid currentColor;
+    border-radius: var(--radius);
+  }
+
+  .alert > p {
+    flex: 1 1 8rem;
+    color: var(--text);
+  }
+
+  .alert-danger {
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+
+  .alert-warn {
+    background: var(--warn-soft);
+    color: var(--warn);
+  }
+
+  .alert-info {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .alert-ok {
+    background: var(--ok-soft);
+    color: var(--ok);
+  }
+
+  /* Skeleton. A fast answer shows neither the shapes nor the text. */
+  .skel,
+  .loading {
+    animation: appear var(--fade) 200ms both;
+  }
+
+  .loading {
+    color: var(--muted);
+    font-size: var(--text-sm);
+  }
+
+  .skel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    align-self: stretch;
+  }
+
+  .skel > span {
+    background: var(--sunken);
+    border-radius: var(--radius-sm);
+  }
+
+  .skel-line {
+    height: 1rem;
+  }
+
+  .skel-line:last-child:not(:first-child) {
+    width: 60%;
+  }
+
+  .skel-row {
+    height: calc(var(--row-h) - var(--space-2));
+  }
+
+  .skel-block {
+    height: 14rem;
+  }
+
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* Empty state */
+  .empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-7) var(--space-4);
+    border: 1px dashed var(--control);
+    border-radius: var(--radius);
+    color: var(--muted);
+    text-align: center;
+  }
+
+  @media (forced-colors: active) {
+    .btn[aria-pressed="true"] {
+      background: Highlight;
+      color: HighlightText;
+    }
+
+    .conf-on {
+      fill: CanvasText;
+    }
+
+    .conf-off {
+      fill: none;
+      stroke: CanvasText;
+    }
+  }
+}
