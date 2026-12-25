@@ -1,16 +1,63 @@
 schemaVersion: "2.0.0"
 metadataTest:
-  user: "nginx"
+  user: "101:102"
   cmd: ["-g", "daemon off;"]
-  entrypoint: ["nginx"]
+  entrypoint: ["nginx", "-e", "stderr"]
+commandTests:
+  - name: "nginx accepts its configuration"
+    command: "/usr/sbin/nginx"
+    args: ["-e", "stderr", "-t"]
+  - name: "the probe fails when nothing listens"
+    command: "/usr/bin/moneta-healthcheck"
+    exitCode: 1
 fileContentTests:
   - name: "index is present"
     path: "/usr/share/nginx/html/index.html"
     expectedContents: ["id=\"root\""]
+  # The scanners read this list. Without it they report that the image has no packages.
+  - name: "package list"
+    path: "/lib/apk/db/installed"
+    expectedContents:
+      - "(?m)^P:nginx$"
+      - "(?m)^P:libssl3$"
+      - "(?m)^P:libcrypto3$"
+      - "(?m)^P:pcre2$"
+      - "(?m)^P:zlib$"
+      - "(?m)^P:musl$"
+    excludedContents:
+      - "(?m)^P:busybox"
+      - "(?m)^P:ssl_client$"
 fileExistenceTests:
   - name: "nginx config"
     path: "/etc/nginx/conf.d/default.conf"
     shouldExist: true
+    permissions: "-rw-r--r--"
+    uid: 0
+    gid: 0
+  - name: "entry page belongs to root"
+    path: "/usr/share/nginx/html/index.html"
+    shouldExist: true
+    permissions: "-rw-r--r--"
+    uid: 0
+    gid: 0
+  - name: "health probe"
+    path: "/usr/bin/moneta-healthcheck"
+    shouldExist: true
+    permissions: "-rwxr-xr-x"
+    uid: 0
+    gid: 0
+  - name: "no wget"
+    path: "/usr/bin/wget"
+    shouldExist: false
+  - name: "no shell"
+    path: "/bin/sh"
+    shouldExist: false
+  - name: "no busybox"
+    path: "/bin/busybox"
+    shouldExist: false
+  - name: "no ssl_client"
+    path: "/usr/bin/ssl_client"
+    shouldExist: false
   - name: "node absent"
     path: "/usr/local/bin/node"
     shouldExist: false

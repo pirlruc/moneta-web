@@ -4,7 +4,7 @@
 # `skipped: <job> (reason)`, and the run fails when a job below is neither run nor named.
 # The first marker is the jobs of ci.yml (GS-CI-008). The second is the jobs of the other workflows.
 # ci-jobs: node-quality required
-# other-jobs: docs policy pins scaffold-verify threshold-drift suppressions secrets-sast client-contract image-guard lint build scan smoke publish cleanup version-preflight version supply-chain images release release-digests dependency-review codeql scorecard rescan deviation-reminder eol-node
+# other-jobs: docs policy pins scaffold-verify threshold-drift suppressions secrets-sast client-contract image-guard lint build scan smoke image-checks publish cleanup version-preflight version supply-chain images release release-digests dependency-review codeql scorecard rescan rescan-packages deviation-reminder eol-node
 set -eu
 
 ROOT="$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)"
@@ -14,6 +14,10 @@ cd "${ROOT}"
 CACHE="${XDG_CACHE_HOME:-${HOME}/.cache}/moneta-web-ci"
 LOGS="${CACHE}/logs"
 mkdir -p "${LOGS}"
+# Worktrees share the logs, the image names, the Compose project, and the port, so one gate
+# runs at a time.
+exec 9>"${CACHE}/lock"
+flock 9
 
 NODE_IMAGE=node:24-bookworm@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f
 GITLEAKS_IMAGE=ghcr.io/gitleaks/gitleaks@sha256:b109bc5f8f76a38196a3e413704fc5b9e3c32360bce4e4b603bd6f45b3721dbb
@@ -115,14 +119,28 @@ image_gates() {
 	bash "${CONTAINER}/scripts/check-container-local.sh" --dockerfile "${ROOT}/Dockerfile" \
 		--context "${ROOT}" --size-class application --image "${IMAGE}" \
 		--structure-test "${ROOT}/container-structure-test.yml"
+	# The step above scans only the language packages. The scan job also reads the packages of
+	# the distribution, so scan those here as well, with the same script.
+	scan="$(mktemp -d)"
+	tools="${XDG_CACHE_HOME:-${HOME}/.cache}/containerdevops-local/tools"
+	HOME="${tools}" INSTALL_ONLY=trivy,syft,grype bash "${CONTAINER}/scripts/install-container-tools.sh"
+	daemon="${DOCKER_HOST:-$(docker context inspect --format '{{.Endpoints.docker.Host}}')}"
+	for scanner in trivy:HIGH syft:high grype:high; do
+		PATH="${tools}/.local/bin:${PATH}" DOCKER_HOST="${daemon}" TRIVY_CACHE_DIR="${CACHE}/trivy" \
+			IMAGE="${IMAGE}" RESULTS_DIR="${scan}" PKG_TYPES=os,library SEV="${scanner#*:}" \
+			bash "${CONTAINER}/scripts/scan-image.sh" "${scanner%:*}"
+	done
+	# image-checks: the package list of the scan, then the running image.
+	python3 scripts/check-sbom-packages.py "${scan}/sbom.cdx.json"
+	rm -rf "${scan}"
+	python3 scripts/check-image.py "${IMAGE}"
 	# compose-smoke: the same checks and script as the hosted job, on a port of the gate.
 	checks="$("${VENV}/bin/python" -c 'import sys, yaml; print(yaml.safe_load(open(sys.argv[1]))["jobs"]["smoke"]["with"]["http_checks"])' \
 		.github/workflows/container.yml | sed "s/127.0.0.1:8080/127.0.0.1:${WEB_PORT}/")"
-	status=0
-	docker compose -f docker-compose.smoke.yml up --build --wait --quiet-pull &&
-		HTTP_CHECKS="${checks}" python3 "${CONTAINER}/scripts/http_checks.py" || status=$?
-	docker compose -f docker-compose.smoke.yml down --remove-orphans
-	return "${status}"
+	# The script does not build, so build first: an old moneta-web:smoke would pass for this tree.
+	docker compose -f docker-compose.smoke.yml build --quiet
+	HTTP_CHECKS="${checks}" COMPOSE_FILES=docker-compose.smoke.yml COMPOSE_PROJECT="${COMPOSE_PROJECT_NAME}" \
+		bash "${CONTAINER}/scripts/compose-smoke.sh"
 }
 
 workflow_lint() {
@@ -158,7 +176,7 @@ python3 "${COMMON}/scripts/contract_lock.py" --lock vendor/moneta/contract.lock.
 git diff --exit-code -- src/generated
 
 ran node-quality docs policy pins scaffold-verify threshold-drift suppressions secrets-sast client-contract
-ran lint build scan smoke version-preflight
+ran lint build scan smoke image-checks version-preflight
 
 echo "==> jobs that only GitHub or a schedule can run"
 skipped required "an aggregate of GitHub job results"
@@ -174,6 +192,7 @@ skipped dependency-review "needs the pull request diff from the GitHub API"
 skipped codeql "needs the code scanning upload"
 skipped scorecard "needs the GitHub API and runs on the default branch"
 skipped rescan "weekly: scans the published image and uploads to code scanning"
+skipped rescan-packages "weekly: reads the report of rescan"
 skipped deviation-reminder "weekly: writes issues"
 skipped eol-node "weekly: reads endoflife.date and writes issues"
 

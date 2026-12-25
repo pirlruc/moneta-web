@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The image answers its health check with `/usr/bin/moneta-healthcheck`, a static program that asks only `http://127.0.0.1:8080/`.
+- Hashed assets are cached as immutable, the entry page is revalidated, and scripts and styles are compressed.
+- Every answer carries `Permissions-Policy` and `Cross-Origin-Opener-Policy`.
 - A failed load shows a localized message and a Retry button. A render failure shows a recovery view.
 - Each route sets the document title, and a navigation moves the focus to the page heading.
 - The client accepts the `moneta_csrf` cookie of an engine that runs without TLS.
@@ -25,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A refused request shows its own message instead of "unknown", and a changed proposal reloads.
 - A lost network no longer leaves a page on "loading", and a failed action keeps what was typed.
 - Back and Forward change the page.
+- A missing asset answers `404` instead of the entry page.
 - An expired session shows the sign-in form and returns to the same page.
 - The CSV export downloads the file instead of failing to read it as JSON.
 - The translation check reads each source file once, without checking the path first.
@@ -35,14 +39,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `/taxonomy` is `/categories`, `/settings` is `/settings/profile`, the CSV export is `/settings/inputs`, `/reports` is `/reports/annual`, and `/reports/cards` is `/statements`. The old addresses redirect.
 - `/members` opens the first adult, with the other adults listed above the report.
 - The search text and the trend series key stay out of the address. A reload and Back keep them, and a copied link opens without them.
-- The image uses the current `node:24-alpine` base, and its health probe is busybox `1.38.0-r13`.
+- **Breaking for deployments:** `/usr/bin/wget` is gone. A health check that calls it has to call `/usr/bin/moneta-healthcheck` with no argument.
+- The image runs as `101:102`, and its entrypoint is `nginx -e stderr`.
+- The image uses the current `node:24-alpine` base.
 - ESLint 10. The `legacy-peer-deps` setting is gone.
 - CI uses guardrails and github-scaffold `1.23.0`, nodedevops `1.11.0`, containerdevops `6.27.0`, and commondevops `v6.33.0`.
 - The engine contract is pinned in `vendor/moneta/contract.lock.json`.
 
 ### Security
 
-- The image no longer ships a busybox with CVE-2026-124747.
+- The image ships no BusyBox, so it has no shell under any name.
+- The image keeps its package list, so Trivy, Syft, and Grype see nginx, OpenSSL, pcre2, zlib, and musl. CI fails when the list is empty.
+- The access log no longer stores the query string or the `Referer`.
 
 ## [0.1.0] - 2026-12-12
 
