@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { errorCodesFromDocument, flattenNamespace, i18nProblems } from "../src/i18n/audit.ts";
@@ -20,12 +20,13 @@ function loadLocale(dir) {
   return leaves;
 }
 
+// The entry names its own type, so no path is checked first and read later.
 function corpusOf(dir) {
   const parts = [];
-  for (const name of readdirSync(dir)) {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) {
-      if (name !== "generated") {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name !== "generated") {
         parts.push(corpusOf(path));
       }
     } else if (path.endsWith(".ts") || path.endsWith(".tsx")) {
