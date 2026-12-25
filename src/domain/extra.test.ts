@@ -7,9 +7,6 @@ import {
   cashEntry,
   cashHref,
   cashSpend,
-  isCashbackPath,
-  isCashPath,
-  isReportsPath,
   isoDate,
   readAnnual,
   readCards,
@@ -32,16 +29,10 @@ const pending = { count: 1, total_minor: -50 };
 const span = { from: "2099-01-01", to: "2099-12-31", group: "month" as const };
 
 void test("report paths stay on their own pages", () => {
-  assert.equal(isReportsPath("/reports/annual?from=2099-01-01"), true);
-  assert.equal(isReportsPath("/cash"), false);
-  assert.equal(isCashbackPath("/cashback"), true);
-  assert.equal(isCashbackPath("/cash"), false);
-  assert.equal(isCashPath("/cash?from=2099-01-01"), true);
-  assert.equal(isCashPath("/cashback"), false);
   assert.equal(reportTab("/reports"), "annual");
   assert.equal(reportTab("/reports/trends"), "trends");
   assert.equal(reportTab("/reports/tags"), "tags");
-  assert.equal(reportTab("/reports/cards"), "cards");
+  assert.equal(reportTab("/statements"), "cards");
 });
 
 void test("trend and cashback queries fall back when the address is incomplete", () => {
@@ -61,7 +52,7 @@ void test("trend and cashback queries fall back when the address is incomplete",
 
 void test("report links keep the span only where the engine uses it", () => {
   assert.equal(reportsHref("annual", span, "category", ""), "/reports/annual");
-  assert.equal(reportsHref("cards", span, "category", ""), "/reports/cards");
+  assert.equal(reportsHref("cards", span, "category", ""), "/statements");
   assert.equal(
     reportsHref("trends", span, "category", "varias"),
     "/reports/trends?from=2099-01-01&to=2099-12-31&dimension=category&key=varias",

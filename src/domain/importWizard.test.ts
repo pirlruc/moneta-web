@@ -9,7 +9,6 @@ import {
   fileKind,
   initialWizard,
   isHistoryPath,
-  isImportPath,
   MAX_UPLOAD_BYTES,
   needsMapping,
   noticeKey,
@@ -85,9 +84,6 @@ void test("a staged batch opens review and a reset clears the form", () => {
   assert.deepEqual(reduceWizard(failed, { type: "reset" }), initialWizard());
   const chosen = reduceWizard(ready(), { type: "profile", id: "p9" });
   assert.equal(chosen.profileId, "p9");
-  assert.equal(isImportPath("/import"), true);
-  assert.equal(isImportPath("/import/history"), true);
-  assert.equal(isImportPath("/dashboard"), false);
   assert.equal(isHistoryPath("/import/history"), true);
   assert.equal(isHistoryPath("/import"), false);
   assert.equal(profileCode("ABCDEF12-zz"), "pabcdef12");

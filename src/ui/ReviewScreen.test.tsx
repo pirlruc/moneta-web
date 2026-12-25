@@ -432,3 +432,186 @@ void test("a split line lists every part in the table", async () => {
   assert.equal(view.host.textContent.includes(", "), true);
   view.unmount();
 });
+
+function change(host: ParentNode, testId: string, value: string): void {
+  const node = host.querySelector(`[data-testid='${testId}']`);
+  assert.ok(node instanceof HTMLSelectElement);
+  act(() => {
+    node.value = value;
+    node.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+}
+
+/** A key as the browser sends it. False means the page took the native action. */
+function key(host: ParentNode, testId: string, name: string, repeat = false): boolean {
+  const node = host.querySelector(`[data-testid='${testId}']`);
+  assert.ok(node instanceof HTMLElement);
+  let allowed = true;
+  act(() => {
+    allowed = node.dispatchEvent(new KeyboardEvent("keydown", { key: name, repeat, bubbles: true, cancelable: true }));
+  });
+  return allowed;
+}
+
+const two = [...categories, { id: "c2", code: "lazer", label: { pt: "Lazer", en: "Leisure" } }];
+
+/** Every write, in order, as `save:<id>:<category>` or `<call>:<id>:<hash>`. */
+function recording(cards: readonly ReviewCard[], calls: string[], overrides: Partial<ReviewActions> = {}): ReviewActions {
+  return actions({
+    load: () => Promise.resolve({ cards, pending: cards.length, scopes, categories: two }),
+    save: (row) => {
+      calls.push(`save:${row.id}:${row.parts[0]?.categoryCode ?? ""}`);
+      return Promise.resolve({ ...row, hash: "b".repeat(64) });
+    },
+    confirm: (row) => {
+      calls.push(`confirm:${row.id}:${row.hash.slice(0, 1)}`);
+      return Promise.resolve({ ok: true });
+    },
+    skip: (ids) => {
+      calls.push(`skip:${ids.join(",")}`);
+      return Promise.resolve({ ok: true });
+    },
+    bulk: (rows) => {
+      calls.push(`bulk:${rows.map((row) => `${row.id}:${row.hash.slice(0, 1)}`).join(",")}`);
+      return Promise.resolve({ ok: true });
+    },
+    ...overrides,
+  });
+}
+
+async function inbox(given: ReviewActions) {
+  const view = await renderWithLocale(createElement(ReviewScreen, { path: "/review", actions: given }), "en");
+  await settle();
+  return view;
+}
+
+async function finish(): Promise<void> {
+  for (let turn = 0; turn < 8; turn += 1) {
+    await settle();
+  }
+}
+
+void test("a card key leaves the key of a focused control alone", async () => {
+  const calls: string[] = [];
+  const view = await inbox(recording([card(), card("other")], calls));
+  for (const button of ["review-prev", "review-next", "review-skip-duplicate", "review-skip-other", "review-confirm"]) {
+    assert.equal(key(view.host, button, "Enter"), true);
+  }
+  for (const name of ["Enter", "d", "x", "ArrowRight"]) {
+    key(view.host, "review-scope-0", name);
+    key(view.host, "review-category-0", name);
+  }
+  await finish();
+  assert.deepEqual(calls, []);
+  assert.equal(textByTestId(view.host, "review-place"), (await createI18n("en")).t("review.place", { index: 1, total: 2 }));
+  view.unmount();
+});
+
+void test("card keys still work on the card, and a held key does nothing", async () => {
+  const calls: string[] = [];
+  const view = await inbox(recording([card(), card("other")], calls));
+  const section = view.host.querySelector("[data-testid='review-card']");
+  assert.ok(section instanceof HTMLElement);
+  assert.equal(section.getAttribute("tabindex"), "-1");
+  assert.equal(key(view.host, "review-confirm", "Enter", true), false);
+  key(view.host, "review-card", "Enter", true);
+  key(view.host, "review-card", "d", true);
+  await finish();
+  assert.deepEqual(calls, []);
+  key(view.host, "review-next", "d");
+  await finish();
+  key(view.host, "review-card", "Enter");
+  await finish();
+  assert.deepEqual(calls, ["skip:line", "confirm:other:a"]);
+  view.unmount();
+});
+
+void test("a category changed in the table is saved before the bulk confirm", async () => {
+  const calls: string[] = [];
+  const view = await inbox(recording([card("line"), card("other")], calls));
+  press(view.host, "review-mode-table");
+  change(view.host, "review-table-category-line", "lazer");
+  press(view.host, "review-select-high");
+  press(view.host, "review-confirm-selected");
+  press(view.host, "review-attest-confirm");
+  await finish();
+  assert.deepEqual(calls, ["save:line:lazer", "bulk:line:b,other:a"]);
+  view.unmount();
+});
+
+void test("one failed save stops the bulk confirm and registers nothing", async () => {
+  const calls: string[] = [];
+  let refuse = true;
+  const view = await inbox(recording([card("line"), card("other")], calls, {
+    save: (row) => {
+      calls.push(`save:${row.id}`);
+      const failed = row.id === "other" && refuse;
+      return Promise.resolve(failed ? refused(409, "conflict") : { ...row, hash: "b".repeat(64) });
+    },
+  }));
+  press(view.host, "review-mode-table");
+  change(view.host, "review-table-category-line", "lazer");
+  change(view.host, "review-table-category-other", "lazer");
+  press(view.host, "review-select-high");
+  press(view.host, "review-confirm-selected");
+  press(view.host, "review-attest-confirm");
+  await finish();
+  const instance = await createI18n("en");
+  assert.deepEqual(calls, ["save:line", "save:other"]);
+  assert.equal(textByTestId(view.host, "review-notice"), instance.t("errors:conflict"));
+  assert.equal(textByTestId(view.host, "review-unsaved"), instance.t("review.unsaved"));
+  assert.equal(view.host.querySelector("[data-testid='review-attest']"), null);
+  const kept = view.host.querySelector("[data-testid='review-table-category-other']");
+  assert.ok(kept instanceof HTMLSelectElement);
+  assert.equal(kept.value, "lazer");
+  refuse = false;
+  calls.length = 0;
+  press(view.host, "review-confirm-selected");
+  press(view.host, "review-attest-confirm");
+  await finish();
+  assert.deepEqual(calls, ["save:other", "bulk:line:b,other:b"]);
+  assert.equal(view.host.querySelector("[data-testid='review-unsaved']"), null);
+  view.unmount();
+});
+
+void test("an edited card is saved before confirm after moving away and back", async () => {
+  const calls: string[] = [];
+  const view = await inbox(recording([card("line"), card("other")], calls));
+  press(view.host, "review-next");
+  change(view.host, "review-category-0", "lazer");
+  press(view.host, "review-confirm");
+  await finish();
+  assert.deepEqual(calls, ["save:other:lazer", "confirm:other:b"]);
+  view.unmount();
+});
+
+void test("an edit on a fee in the table is saved when the group is confirmed from the card", async () => {
+  const calls: string[] = [];
+  const view = await inbox(recording([card("line", "g1"), card("fee", "g1")], calls));
+  press(view.host, "review-mode-table");
+  change(view.host, "review-table-category-fee", "lazer");
+  press(view.host, "review-mode-cards");
+  press(view.host, "review-confirm");
+  await finish();
+  assert.deepEqual(calls, ["save:fee:lazer", "confirm:line:a"]);
+  view.unmount();
+});
+
+void test("the draft cannot be edited while a confirm is being written", async () => {
+  const view = await inbox(recording([card("line"), card("other")], [], {
+    confirm: () => new Promise(() => undefined),
+    bulk: () => new Promise(() => undefined),
+  }));
+  press(view.host, "review-confirm");
+  await finish();
+  const scope = view.host.querySelector("[data-testid='review-scope-0']");
+  assert.ok(scope instanceof HTMLSelectElement);
+  assert.equal(scope.disabled, true);
+  press(view.host, "review-mode-table");
+  const check = view.host.querySelector("[data-testid='review-check-other']");
+  const category = view.host.querySelector("[data-testid='review-table-category-other']");
+  assert.ok(check instanceof HTMLInputElement && category instanceof HTMLSelectElement);
+  assert.equal(check.disabled, true);
+  assert.equal(category.disabled, true);
+  view.unmount();
+});

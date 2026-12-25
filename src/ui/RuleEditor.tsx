@@ -116,7 +116,7 @@ function EditorForm({
         <input data-testid={`${EDITOR}-name`} value={draft.name} onChange={(event) => { setDraft(reduceDraft(draft, { type: "name", value: event.currentTarget.value })); }} />
       </label>
       <label>
-        {t("extra.description")}
+        {t("rule.description")}
         <input data-testid={`${EDITOR}-description`} value={draft.description} onChange={(event) => { setDraft(reduceDraft(draft, { type: "description", value: event.currentTarget.value })); }} />
       </label>
       <label>
@@ -271,10 +271,10 @@ function ClassifyFields({
   return (
     <div>
       {action.type === "classify" ? (
-        <ChoiceField label={t("extra.scope")} testId={`${EDITOR}-scope`} value={action.scope} choices={catalog.scopes} onChange={(value) => { onChange({ type: "scope", value }); }} />
+        <ChoiceField label={t("rule.scope")} testId={`${EDITOR}-scope`} value={action.scope} choices={catalog.scopes} onChange={(value) => { onChange({ type: "scope", value }); }} />
       ) : null}
       {action.type === "classify" ? (
-        <ChoiceField label={t("extra.category")} testId={`${EDITOR}-category`} value={action.category} choices={catalog.categories} onChange={(value) => { onChange({ type: "category", value }); }} />
+        <ChoiceField label={t("rule.category")} testId={`${EDITOR}-category`} value={action.category} choices={catalog.categories} onChange={(value) => { onChange({ type: "category", value }); }} />
       ) : null}
       <label>
         {t("rule.tags")}
@@ -343,7 +343,7 @@ function TestPane({
         <input data-testid={`${EDITOR}-adhoc-text`} value={text} onChange={(event) => { setText(event.currentTarget.value); }} />
       </label>
       <label>
-        {t("extra.amount")}
+        {t("rule.amount")}
         <input data-testid={`${EDITOR}-adhoc-amount`} value={amount} onChange={(event) => { setAmount(event.currentTarget.value); }} />
       </label>
       <select data-testid={`${EDITOR}-adhoc-sign`} value={sign} onChange={(event) => { setSign(event.currentTarget.value === CREDIT ? CREDIT : DEBIT); }}>

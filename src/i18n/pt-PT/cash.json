@@ -1,0 +1,15 @@
+{
+  "cash": {
+    "withdrawals": "Levantamentos",
+    "recorded": "Registado",
+    "unexplained": "Não justificado",
+    "lines": "Movimentos",
+    "account": "Conta",
+    "date": "Data",
+    "description": "Descrição",
+    "amount": "Montante",
+    "scope": "Âmbito",
+    "category": "Categoria",
+    "save": "Registar"
+  }
+}
