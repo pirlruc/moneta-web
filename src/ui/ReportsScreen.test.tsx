@@ -142,10 +142,10 @@ void test("tags and cards show the engine rows", async () => {
   );
   await settle();
   const english = await createI18n("en");
-  assert.equal(textByTestId(cards.host, "reports-card-stmt-1").includes(english.t("extra.status_reconciled")), true);
+  assert.equal(textByTestId(cards.host, "reports-card-stmt-1").includes(english.t("reports.status_reconciled")), true);
   assert.equal(textByTestId(cards.host, "reports-card-stmt-2").includes("open"), true);
-  assert.equal(textByTestId(cards.host, "reports-card-stmt-3").includes(english.t("extra.status_missing")), true);
-  assert.equal(textByTestId(cards.host, "reports-card-stmt-4").includes(english.t("extra.status_mismatch")), true);
+  assert.equal(textByTestId(cards.host, "reports-card-stmt-3").includes(english.t("reports.status_missing")), true);
+  assert.equal(textByTestId(cards.host, "reports-card-stmt-4").includes(english.t("reports.status_mismatch")), true);
   cards.unmount();
   const emptyTags = await renderWithLocale(
     createElement(ReportsScreen, {

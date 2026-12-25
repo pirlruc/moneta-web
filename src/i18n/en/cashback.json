@@ -1,0 +1,11 @@
+{
+  "cashback": {
+    "eligible": "Eligible purchases",
+    "reported": "On the statement",
+    "estimated": "Estimate",
+    "cumulative": "Cumulative",
+    "program": "Programme",
+    "inactive": "Show older programmes",
+    "show": "Show"
+  }
+}

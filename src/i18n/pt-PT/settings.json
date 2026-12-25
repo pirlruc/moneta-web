@@ -1,0 +1,12 @@
+{
+  "set": {
+    "language": "Idioma",
+    "export": "Exportar",
+    "from": "De",
+    "to": "Até",
+    "dialect": "Formato",
+    "rfc": "CSV",
+    "excel": "Excel",
+    "download": "Transferir"
+  }
+}
