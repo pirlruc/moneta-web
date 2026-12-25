@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import {
   actionOf,
@@ -146,8 +146,8 @@ void test("refused edits and odd documents do not invent a tree", () => {
   assert.equal(draftFromRule({ id: "r1", name: "Regra teste", version: 1, match: { not: null }, action: { type: "other" } })?.locked, true);
 });
 
-void test("random edits keep a child and a depth of four", () => {
-  fc.assert(fc.property(fc.array(fc.integer({ min: 0, max: 4 }), { maxLength: 16 }), (steps) => {
+void test("random edits keep a child and a depth of four", async () => {
+  await fc.assert(fc.property(fc.array(fc.integer({ min: 0, max: 4 }), { maxLength: 16 }), (steps) => {
     let draft = blankDraft();
     steps.forEach((kind, index) => {
       draft = apply(draft, kind, index);

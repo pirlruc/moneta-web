@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import {
   applyProposal,
@@ -56,7 +56,7 @@ function state(cards: readonly ReviewCard[]): ReviewState {
   return { cards, index: 0 };
 }
 
-void test("the queue keeps every id and never splits a group", () => {
+void test("the queue keeps every id and never splits a group", async () => {
   const grouped = state([card("line", "g1"), card("fee", "g1"), card("other", null)]);
   assert.deepEqual(heads(grouped.cards).map((item) => item.id), ["line", "other"]);
   assert.deepEqual(groupIds(grouped.cards, "fee"), ["line", "fee"]);
@@ -87,7 +87,7 @@ void test("the queue keeps every id and never splits a group", () => {
   assert.equal(heads(replaced.cards)[0]?.parts[0]?.scopeCode, "pessoal");
   const edited = reduceReview(replaced, { type: "category", index: 0, categoryCode: "casa" });
   assert.equal(heads(edited.cards)[0]?.parts[0]?.categoryCode, "casa");
-  fc.assert(fc.property(
+  await fc.assert(fc.property(
     fc.array(fc.integer({ min: 0, max: 2 }), { maxLength: 16 }),
     (steps) => {
       let current = grouped;

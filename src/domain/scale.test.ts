@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { axisSteps, fitText, labelStride, onAxis, spreadLabels } from "./scale.ts";
 
@@ -13,8 +13,8 @@ void test("an axis has round steps around zero", () => {
   assert.deepEqual(axisSteps(0, 0), [0, 100]);
 });
 
-void test("an axis holds every value it was made for, in whole cents", () => {
-  fc.assert(fc.property(CENTS, CENTS, (a, b) => {
+void test("an axis holds every value it was made for, in whole cents", async () => {
+  await fc.assert(fc.property(CENTS, CENTS, (a, b) => {
     const [low, high] = a < b ? [a, b] : [b, a];
     const steps = axisSteps(low, high);
     const first = steps[0] ?? Number.NaN;
