@@ -33,6 +33,7 @@
 | P9 T3 | [homelab-docker-catalog](https://github.com/NidavellirMetal/homelab-docker-catalog) `8b84229` pins that index. [homelab-fleet-gitops](https://github.com/NidavellirMetal/homelab-fleet-gitops) `e413a7d` follows the catalog. Traefik sends `/` to this image. The page does not register a line. |
 | P9 T5 | The authored backlog is `docs/issues.yml`. MW-001 is `done`. MW-006-T3 is `done`. MW-006-T4 stays `open` because this repo has no browser end-to-end tests. `docs/continuous-improvement.md` is the reviewer prompt. |
 | P8 T9 | `ee116ae` (PR #30). The transaction drawer explains the line from `GET /transactions/{id}/explain`. A deciding rule links to the editor. A stale version offers the existing reapply preview. "Criar regra" prefills the editor and does not save the rule. The override hint appears when a part came from a rule that already has a `high_override` finding. The finding has no count. None of this registers an import. |
+| MW-007-T1, T2 | Every engine call ends in one `Outcome`. Screens load and write through `useLoad` and `useAction`. Popstate, route titles, heading focus, expired sessions, and error boundaries are in. MW-007-T3 (image and cache headers) is open. |
 
 ## Commands
 
@@ -55,7 +56,7 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 
 ## Layout
 
-`src/domain` is pure TypeScript. `src/api` is the typed client. `src/ui` and `src/app` are React. `vendor/moneta/openapi.json` is the engine document. `vendor/moneta/contract.lock.json` names its release and digest, and `common-client-contract` checks both and the generated `src/generated/schema.ts`.
+`src/domain` is pure TypeScript. `src/api` is the typed client. `src/ui` and `src/app` are React. Every client call is wrapped in `outcome()` from `src/api/outcome.ts`; ESLint rejects a raw call or a bare `fetch`. `src/ui/remote.ts` holds `useLoad`, `useAction`, and `useDebounced`; `src/ui/Remote.tsx` holds `Alert`, `Waiting`, and `Reloaded`. Tests use the real client over a fake `fetch` (`src/test/api.ts`). `vendor/moneta/openapi.json` is the engine document. `vendor/moneta/contract.lock.json` names its release and digest, and `common-client-contract` checks both and the generated `src/generated/schema.ts`.
 
 ## Known pitfalls
 
@@ -76,9 +77,11 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 - Before login, `localStorage` key `moneta.locale` stores `pt-PT` or `en`. Anything else falls through to `navigator.languages`. After login the server locale wins, via `PATCH /api/v1/auth/me`.
 - `moneta.theme` stores `light` or `dark`. Anything else follows `prefers-color-scheme`. Tokens live in `src/styles/tokens.css`.
 - Routes are `history.pushState` paths (`/login`, `/dashboard`, …). Do not add a second router beside `src/app/location.ts`. react-router arrives with the page set.
-- A failed login is HTTP 401, and the client reports every 401 through `onUnauthorized`. The form still shows `errors.invalid_credentials` because that callback only changes the path.
+- The client calls `onUnauthorized` for every 401 except the login request. The shell stays mounted, hidden, behind the sign-in form, so a half-filled form survives; another account gets a new shell.
+- A new `load` function identity means new inputs to `useLoad`, so wrap it in `useCallback`. `useAction` runs one request at a time per scope and ignores a second click while it is pending.
+- A new engine error code needs a line in both `errors.json` files and in `ERROR_KEYS`. Without it the page shows the status only. The engine answers 422 `invalid_body` without field errors.
 - Tests install `localStorage` from the jsdom window. Node 22 does not provide that global, and assigning it with `Object.assign` fails where the property is getter-only. Node 22 also counts import lines as uncovered and can report under 95 while Node 24 passes. Use `scripts/check-ci-local.sh` as the gate.
-- Import list and detail JSON is an empty object in the engine document, so the generated client types those bodies as unknown. The upload body is `never` because the engine reads raw multipart. The wizard posts with `fetch` and the CSRF header. A saved profile is options only.
+- Import list and detail JSON is an empty object in the engine document, so the generated client types those bodies as unknown. The upload body is `never` in the generated types, so `uploadFile` passes the form through `bodySerializer`. A saved profile is options only.
 - The history and staged summary show pending, skipped, and possible duplicates. The engine does not return a balance check or confidence bands, so the wizard does not invent them. Revert asks twice. A refusal stays on the page as an errors-catalog notice.
 - Allocation replace wants a subcategory code, and there is no list of subcategories. A part that has a subcategory id is left unchanged. Saving `subcategory_code: null` would clear it. The detail also omits `beneficiary_id`, so a save sends null. Tag ids on the detail are resolved through `GET /api/v1/tags` by name. An unknown tag blocks the save.
 - Playwright is not in this repo. The list, the split editor, the review cards, the attestation dialog, and the dashboard are covered by component tests and fast-check. A staged line is registered only by confirm. Charts are CSS bars from `chartOptions.ts`. ECharts is not a dependency.
@@ -95,8 +98,8 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 
 ## Suggested next work
 
-1. MW-007: read every API outcome in one place, then history, expired sessions, and the image cache headers.
+1. MW-007-T3: the image and its cache headers.
 2. MW-008: browser tests of the built image. MW-006-T4 stays open until then.
 3. Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-25 (wave 2 foundation: pins and shared workflows).*
+*Last updated: 2026-12-25 (MW-007-T1 and T2: one outcome type, shared screen hooks, session and history).*

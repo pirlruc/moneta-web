@@ -221,7 +221,7 @@ milestones:
           - APP-PAGE-003
         tasks:
           - id: MW-007-T1
-            status: open
+            status: done
             title: Read every outcome in one place
             instructions:
               files:
@@ -231,7 +231,7 @@ milestones:
             guardrail_refs:
               - APP-PAGE-003
           - id: MW-007-T2
-            status: open
+            status: done
             title: Handle history, expired sessions, and render failures
             instructions:
               files:
