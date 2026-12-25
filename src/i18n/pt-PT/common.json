@@ -88,6 +88,7 @@
     "confirm_scope": "Confirmar âmbito",
     "hold": "Uma parte tem uma subcategoria, por isso a divisão não pode ser substituída.",
     "sign": "Uma parte tem o sinal errado.",
+    "unapplied": "Aplique percentagens que somem 100, ou divida em partes iguais, antes de guardar.",
     "catalog": "Falta um código ou uma etiqueta.",
     "none": "Nenhum",
     "why": "Porquê esta categoria?",

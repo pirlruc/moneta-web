@@ -88,6 +88,7 @@
     "confirm_scope": "Confirm scope",
     "hold": "A part has a subcategory, so this split cannot be replaced.",
     "sign": "A part has the wrong sign.",
+    "unapplied": "Apply percents that add up to 100, or split equally, before saving.",
     "catalog": "A code or a tag is missing.",
     "none": "None",
     "why": "Why this category?",

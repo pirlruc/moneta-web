@@ -1,4 +1,4 @@
-import { remainder, sameScopes, scopeSummary, signedLike, type SplitRow, type SplitState } from "./split.ts";
+import { remainder, sameScopes, scopeSummary, signedLike, unappliedPercents, type SplitRow, type SplitState } from "./split.ts";
 import { partSource, type CodedChoice, type PartSource, type TagChoice } from "./txnRead.ts";
 
 /** One part the engine can store. */
@@ -23,7 +23,7 @@ interface AttestationBody {
 /** A replacement, or why it cannot be sent. */
 export type AllocationSave =
   | { readonly ok: true; readonly allocations: readonly AllocationBody[]; readonly attestation: AttestationBody | null }
-  | { readonly ok: false; readonly reason: "remainder" | "subcategory" | "catalog" | "sign" };
+  | { readonly ok: false; readonly reason: "remainder" | "subcategory" | "catalog" | "sign" | "percent" };
 
 /** Build a replacement. A subcategory id cannot be turned back into a code. */
 export function allocationSave(
@@ -38,6 +38,9 @@ export function allocationSave(
   }
   if (state.rows.some((row) => !row.tagsKnown)) {
     return { ok: false, reason: "catalog" };
+  }
+  if (unappliedPercents(state)) {
+    return { ok: false, reason: "percent" };
   }
   if (remainder(state.total, state.rows.map((row) => row.amountMinor)) !== 0) {
     return { ok: false, reason: "remainder" };
