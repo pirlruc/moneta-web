@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 /** What the components of the kit choose from: class names, drawings, and texts. */
 export const BUTTON = {
   secondary: "btn",
@@ -50,6 +52,9 @@ export const ICON = {
   warn: "M12 9v5m0 3.5h.01M12 3.5 2.5 20h19L12 3.5Z",
   info: "M12 11v6m0-10h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z",
   ok: "m8 12.5 3 3 5.5-6M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z",
+  back: "m14.5 6-6 6 6 6",
+  forward: "m9.5 6 6 6-6 6",
+  remove: "m7 7 10 10M17 7 7 17",
 } as const;
 
 export type IconName = keyof typeof ICON;
@@ -74,3 +79,61 @@ export interface ToastMessage {
 
 /** The key that lists the keys of a page. */
 export const HELP_KEY = { command: "help", key: "?" } as const;
+
+/** One choice of a `ToggleGroup`. */
+export interface Choice<Id extends string> {
+  readonly id: Id;
+  readonly label: string;
+}
+
+/** One place of a `Tabs` bar. */
+export interface Tab {
+  readonly id: string;
+  readonly label: string;
+  readonly href: string;
+  /** A number that waits there. Zero shows nothing. */
+  readonly count?: number | undefined;
+}
+
+/** One filter that is on. `without` is what the filters are when the person takes it away. */
+export interface Chip<Filters> {
+  readonly id: string;
+  /** The whole filter, such as "Categoria: Casa". */
+  readonly label: string;
+  readonly without: Filters;
+}
+
+/** One column of a `DataTable`. */
+export interface Column<Row> {
+  readonly id: string;
+  readonly header: string;
+  readonly cell: (row: Row) => ReactNode;
+  /** Names the row for a screen reader, and carries the link when the rows have one. */
+  readonly main?: boolean | undefined;
+  /** `end` for amounts. */
+  readonly align?: "end" | undefined;
+  /** Takes the free width and cuts a long text. */
+  readonly wide?: boolean | undefined;
+  /** Not shown under 1024 pixels. Only for what the open row says too. */
+  readonly spare?: boolean | undefined;
+  readonly sort?: "ascending" | "descending" | "none" | undefined;
+  /** Makes the header a button. */
+  readonly onSort?: (() => void) | undefined;
+  /** The cell of the last line, for totals. */
+  readonly foot?: ReactNode;
+}
+
+/** Checkboxes before the rows. */
+export interface Selection<Row> {
+  readonly selected: ReadonlySet<string>;
+  readonly onChange: (selected: ReadonlySet<string>) => void;
+  /** The name of the checkbox, such as "Selecionar LOJA TESTE, -12,34 €". */
+  readonly label: (row: Row) => string;
+}
+
+/** What a line of a `RowList` shows. */
+export interface RowFace {
+  readonly title: string;
+  readonly end?: ReactNode;
+  readonly detail?: ReactNode;
+}

@@ -35,6 +35,42 @@
       "total": "Movimentos: {{count}}",
       "lines": "Ver as linhas",
       "again": "Feche e confirme de novo."
+    },
+    "rows": {
+      "more": "Carregar mais",
+      "loaded": "{{count}} carregados",
+      "end": "Fim da lista",
+      "all": "Selecionar todas as linhas carregadas"
+    },
+    "filter": {
+      "title": "Filtros",
+      "open": "Filtros ({{count}})",
+      "more": "Mais filtros",
+      "clear": "Limpar",
+      "apply": "Aplicar",
+      "remove": "Remover o filtro {{label}}"
+    },
+    "period": {
+      "title": "Período",
+      "month": "Mês",
+      "year": "Ano",
+      "previous_month": "Mês anterior",
+      "next_month": "Mês seguinte",
+      "previous_year": "Ano anterior",
+      "next_year": "Ano seguinte"
+    },
+    "chart": {
+      "view": "Ver como",
+      "chart": "Gráfico",
+      "table": "Tabela",
+      "other": "Outras",
+      "amount": "Montante",
+      "average": "Média",
+      "total": "Total",
+      "period": "Período",
+      "category": "Categoria",
+      "most": "Valor mais alto: {{label}}, {{amount}}.",
+      "span": "De {{from}} a {{to}}."
     }
   }
 }

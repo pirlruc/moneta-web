@@ -121,6 +121,7 @@
 
   /* A table that is wider than the page scrolls in its own box. */
   main :is(section, div):not([class]):has(> table) {
+    position: relative;
     overflow-x: auto;
   }
 

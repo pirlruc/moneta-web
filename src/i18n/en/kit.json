@@ -35,6 +35,42 @@
       "total": "Transactions: {{count}}",
       "lines": "Show the lines",
       "again": "Close this and confirm again."
+    },
+    "rows": {
+      "more": "Load more",
+      "loaded": "{{count}} loaded",
+      "end": "End of the list",
+      "all": "Select every loaded row"
+    },
+    "filter": {
+      "title": "Filters",
+      "open": "Filters ({{count}})",
+      "more": "More filters",
+      "clear": "Clear",
+      "apply": "Apply",
+      "remove": "Remove the filter {{label}}"
+    },
+    "period": {
+      "title": "Period",
+      "month": "Month",
+      "year": "Year",
+      "previous_month": "Previous month",
+      "next_month": "Next month",
+      "previous_year": "Previous year",
+      "next_year": "Next year"
+    },
+    "chart": {
+      "view": "Show as",
+      "chart": "Chart",
+      "table": "Table",
+      "other": "Other",
+      "amount": "Amount",
+      "average": "Average",
+      "total": "Total",
+      "period": "Period",
+      "category": "Category",
+      "most": "Highest: {{label}}, {{amount}}.",
+      "span": "From {{from}} to {{to}}."
     }
   }
 }

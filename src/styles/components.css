@@ -623,6 +623,352 @@
     color: var(--ok);
   }
 
+  /* Table */
+  .table caption {
+    padding: 0 0 var(--space-2);
+    font-weight: var(--weight-bold);
+    text-align: start;
+  }
+
+  .table caption.sr-only {
+    padding: 0;
+  }
+
+  .table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+
+  .table thead button {
+    min-height: 1.5rem;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+  }
+
+  .table thead button::after {
+    content: "↕";
+    margin-inline-start: var(--space-1);
+  }
+
+  .table [aria-sort="ascending"] > button::after {
+    content: "↑";
+  }
+
+  .table [aria-sort="descending"] > button::after {
+    content: "↓";
+  }
+
+  .table tbody th[scope="row"] {
+    font-weight: var(--weight-normal);
+  }
+
+  .table :is(td, th) {
+    white-space: nowrap;
+  }
+
+  .table .cell-end {
+    text-align: end;
+  }
+
+  .table .cell-check {
+    width: 1px;
+    padding-inline-end: 0;
+  }
+
+  .table .cell-wide {
+    width: 100%;
+    min-width: 10rem;
+    max-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .table .cell-wide > a {
+    display: block;
+    overflow: hidden;
+    padding-block: var(--space-1);
+    text-overflow: ellipsis;
+  }
+
+  .table .cell-wide > a:focus-visible {
+    outline-offset: -2px;
+  }
+
+  /* The header that stays at the top does not cover a focused row. */
+  .table tbody :is(a, input, button, select) {
+    scroll-margin-block: calc(2 * var(--row-h));
+  }
+
+  .table .row-link {
+    cursor: pointer;
+  }
+
+  .table tbody tr:not(.table-group):hover > * {
+    background: var(--sunken);
+  }
+
+  .table tbody tr:has(.cell-check :checked) > * {
+    background: var(--accent-soft);
+  }
+
+  .table .table-group > th {
+    height: auto;
+    padding-top: var(--space-4);
+    color: var(--muted);
+    font-weight: var(--weight-bold);
+  }
+
+  .table tfoot > tr > * {
+    border-top: 2px solid var(--control);
+    border-bottom: 0;
+    font-weight: var(--weight-bold);
+  }
+
+  @media (max-width: 1023px) {
+    .table .cell-spare {
+      display: none;
+    }
+  }
+
+  /* A hidden text inside is placed against the box, or the page would scroll sideways. */
+  .table-box {
+    position: relative;
+    max-width: 100%;
+    max-height: min(80dvh, 44rem);
+    overflow: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+  }
+
+  .table-box > .table :is(tbody, tfoot) > tr > :first-child,
+  .table-box > .table thead th:first-child {
+    position: sticky;
+    left: 0;
+    border-inline-end: 1px solid var(--line);
+  }
+
+  :where(.table-box > .table > :is(tbody, tfoot) > tr > :first-child) {
+    background: var(--surface);
+  }
+
+  .table-box > .table thead th:first-child {
+    z-index: 2;
+  }
+
+  .table-box > .table > caption:not(.sr-only) {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  /* Lines on a phone */
+  .rows {
+    overflow: clip;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+
+  /* In a card the lines go from side to side, because the card is the frame. */
+  .card > .rows {
+    margin-inline: calc(-1 * var(--space-4));
+    border-inline: 0;
+    border-radius: 0;
+  }
+
+  .rows > ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .rows-group {
+    padding: var(--space-3) var(--space-4) var(--space-1);
+    background: var(--sunken);
+    color: var(--muted);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-bold);
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 var(--space-3);
+    align-items: center;
+    min-height: var(--row-h);
+    padding: var(--space-2) var(--space-4);
+    border-bottom: 1px solid var(--line);
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .row:focus-visible {
+    border-radius: var(--radius-sm);
+    outline-offset: -3px;
+  }
+
+  .rows > ul:last-child > li:last-child > .row {
+    border-bottom: 0;
+  }
+
+  .row-title {
+    overflow-wrap: anywhere;
+    font-weight: var(--weight-bold);
+  }
+
+  .row-end {
+    text-align: end;
+  }
+
+  .row-detail {
+    grid-column: 1 / -1;
+    color: var(--muted);
+    font-size: var(--text-sm);
+  }
+
+  .load-more {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2) var(--space-4);
+    padding-block: var(--space-3);
+  }
+
+  .load-more > p {
+    display: flex;
+    gap: var(--space-3);
+    color: var(--muted);
+    font-size: var(--text-sm);
+  }
+
+  /* Filters */
+  .filters {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+
+  .filter-fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-3);
+    width: 100%;
+  }
+
+  .filter-fields > .field {
+    flex: 1 1 10rem;
+    max-width: 16rem;
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: 2rem;
+    padding: 2px var(--space-2) 2px var(--space-3);
+    background: var(--accent-soft);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-full);
+    color: var(--accent);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-normal);
+    text-align: start;
+  }
+
+  .chip > .icon {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  @media (pointer: coarse) {
+    .chip {
+      min-height: var(--control-h);
+    }
+  }
+
+  /* Period */
+  .period,
+  .toggle {
+    display: flex;
+    gap: var(--space-1);
+  }
+
+  .period {
+    max-width: 100%;
+  }
+
+  .period > select {
+    flex: 0 1 auto;
+    width: auto;
+    min-width: 0;
+    padding-inline: var(--space-2);
+    font-weight: var(--weight-bold);
+  }
+
+  @media (max-width: 399px) {
+    .period > select {
+      padding-inline: 2px;
+    }
+  }
+
+  .btn-icon {
+    flex: none;
+    width: var(--control-h);
+    padding: 0;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-1);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .tabs > a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--control-h);
+    margin-bottom: -1px;
+    padding: var(--space-1) var(--space-3);
+    border-bottom: 3px solid transparent;
+    color: var(--muted);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-bold);
+    text-decoration: none;
+  }
+
+  .tabs > a:hover {
+    color: var(--text);
+  }
+
+  .tabs > a[aria-current] {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .tabs-menu > select {
+    width: 100%;
+    font-weight: var(--weight-bold);
+  }
+
   @media (forced-colors: active) {
     .btn[aria-pressed="true"],
     .palette [role="option"][aria-selected="true"] {

@@ -16,6 +16,7 @@ const NATIVE: Readonly<Record<string, string>> = {
   navigation: "nav",
   region: "section[aria-labelledby], section[aria-label]",
   row: "tr",
+  rowheader: "th[scope='row']",
   table: "table",
   textbox: "input:not([type='checkbox'], [type='radio'], [role])",
 };
@@ -99,6 +100,15 @@ export async function write(element: HTMLElement, value: string): Promise<void> 
   await act(async () => {
     Object.getOwnPropertyDescriptor(owner, "value")?.set?.call(element, value);
     element.dispatchEvent(new Event(element instanceof HTMLSelectElement ? "change" : "input", { bubbles: true }));
+    await Promise.resolve();
+  });
+}
+
+/** Change the width of the window, for `useMedia` and for the charts. */
+export async function resize(width: number): Promise<void> {
+  await act(async () => {
+    window.innerWidth = width;
+    window.dispatchEvent(new window.Event("resize"));
     await Promise.resolve();
   });
 }
