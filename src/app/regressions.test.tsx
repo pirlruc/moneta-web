@@ -44,8 +44,8 @@ async function shell(path: string, fetch: (request: Request) => Promise<Response
 }
 
 void test("a refusal keeps its code through the real client", async () => {
-  const actions = reviewActions(apiWith(() => Promise.resolve(json(409, { code: "group_incomplete" }))));
-  const result = await actions.skip(["a"], "duplicate");
+  const { skip } = reviewActions(apiWith(() => Promise.resolve(json(409, { code: "group_incomplete" }))));
+  const result = await skip(["a"], "duplicate");
   assert.equal("code" in result ? result.code : "", "group_incomplete");
 });
 

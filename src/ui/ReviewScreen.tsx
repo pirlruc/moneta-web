@@ -163,7 +163,8 @@ function Loaded(props: LoadedProps) {
           onConfirm={() => { confirmOne(props, card, original); }}
           onSkip={(reason) => {
             const ids = groupIds(queue.cards, card.id);
-            writing.run(() => actions.skip(ids, reason), () => { drop(props, ids); });
+            const { skip } = actions;
+            writing.run(() => skip(ids, reason), () => { drop(props, ids); });
           }}
         />
       )}
