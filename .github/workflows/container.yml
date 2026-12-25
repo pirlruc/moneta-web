@@ -104,7 +104,7 @@ jobs:
   # Then the scanned digest runs, and its files, headers, caching, and log are checked.
   image-checks:
     needs: [build, scan]
-    if: ${{ !cancelled() && needs.scan.result == 'success' }}
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.scan.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -162,7 +162,8 @@ jobs:
       always() &&
       needs.build.result != 'skipped' &&
       needs.build.outputs.handoff_tag != '' &&
-      needs.scan.result != ''
+      needs.scan.result != '' &&
+      needs.image-checks.result != ''
     permissions:
       packages: write
     uses: pirlruc/containerdevops/.github/workflows/container-handoff-cleanup.yml@ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
