@@ -34,5 +34,18 @@
   "invalid_regex": "A expressão não é válida.",
   "rule_version_conflict": "A regra foi alterada por outra pessoa.",
   "preview_stale": "A pré-visualização ficou desatualizada.",
-  "precondition_required": "Falta a versão da pré-visualização."
+  "precondition_required": "Falta a versão da pré-visualização.",
+  "offline": "Não foi possível contactar o servidor. Verifique a ligação e tente de novo.",
+  "unknown_status": "Ocorreu um erro (estado {{status}}).",
+  "already_imported": "Este ficheiro já foi importado.",
+  "edited_after_confirm": "Uma linha confirmada foi alterada, por isso esta importação não pode ser anulada.",
+  "bad_amount": "O ficheiro tem um montante ilegível.",
+  "bad_date": "O ficheiro tem uma data ilegível.",
+  "encrypted_pdf": "O PDF está protegido por palavra-passe.",
+  "header_missing": "O ficheiro não tem um cabeçalho reconhecido.",
+  "layout_unrecognized": "A estrutura do ficheiro não é reconhecida.",
+  "no_text_layer": "O PDF não tem texto para ler.",
+  "timeout": "A leitura do ficheiro demorou demasiado.",
+  "too_large": "O ficheiro é demasiado grande.",
+  "unsupported_type": "Este tipo de ficheiro não é aceite."
 }

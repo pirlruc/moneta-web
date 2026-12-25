@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { ApplyOutcome, RunActions, RunPage } from "../api/reclassify.ts";
@@ -15,7 +15,9 @@ import {
   type Part,
   type RunWindow,
 } from "../domain/reclassify.ts";
-import { errorText } from "../i18n/messages.ts";
+import { refused, type Failure } from "../api/outcome.ts";
+import { useAction, useLoad, type Action } from "./remote.ts";
+import { Alert, Reloaded, Waiting } from "./Remote.tsx";
 
 const RUN = "run";
 const NONE = "";
@@ -38,17 +40,20 @@ export function RunScreen({
   if (id === NONE) {
     return null;
   }
-  if (loaded.page === null) {
-    return <Wait failure={loaded.failure} onRetry={loaded.reload} />;
+  if (loaded.value === null) {
+    return <Waiting prefix={RUN} failure={loaded.failure} onRetry={loaded.reload} />;
   }
   return (
-    <RunForm
-      page={loaded.page}
-      window={windowOf(path)}
-      actions={actions}
-      onNavigate={onNavigate}
-      onReload={loaded.reload}
-    />
+    <>
+      <Reloaded prefix={RUN} load={loaded} />
+      <RunForm
+        page={loaded.value}
+        window={windowOf(path)}
+        actions={actions}
+        onNavigate={onNavigate}
+        onReload={loaded.reload}
+      />
+    </>
   );
 }
 
@@ -71,7 +76,7 @@ function RunForm({
   const [labels, setLabels] = useState(false);
   const [typed, setTyped] = useState("");
   const [ask, setAsk] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
+  const writing = useAction(page.run.id);
   const [stale, setStale] = useState(false);
   const [outcome, setOutcome] = useState<ApplyOutcome | null>(null);
   const [undo, setUndo] = useState<{ readonly reverted: number; readonly skipped: number } | null>(null);
@@ -91,15 +96,15 @@ function RunForm({
       </label>
       <DiffList title={t("run.label_section")} rows={labelsRows} locale={locale} ticked={[]} onTick={() => undefined} />
       <ManualGate include={window.includeManual} typed={typed} onType={setTyped} />
-      <Notices failure={failure} stale={stale} outcome={outcome} undo={undo} window={window} actions={actions} onNavigate={onNavigate} />
+      <Notices failure={writing.failure} stale={stale} outcome={outcome} undo={undo} window={window} actions={actions} onNavigate={onNavigate} />
       <ApplyBar
         open={open}
         stale={stale}
         applied={page.run.status === APPLIED}
-        onApply={() => { void submit(page, ticks, labels, false, actions, setAsk, setFailure, setStale, setOutcome, onReload); }}
-        onRevert={() => { void undoRun(actions, page.run.id, setFailure, setUndo, onReload); }}
+        onApply={() => { submit(writing, page, ticks, labels, false, actions, setAsk, setStale, setOutcome, onReload); }}
+        onRevert={() => { writing.run(() => actions.revert(page.run.id), (result) => { setUndo(result); onReload(); }); }}
       />
-      {ask ? <Attest page={page} ticks={ticks} labels={labels} onCancel={() => { setAsk(false); }} onConfirm={() => { setAsk(false); void submit(page, ticks, labels, true, actions, setAsk, setFailure, setStale, setOutcome, onReload); }} /> : null}
+      {ask ? <Attest page={page} ticks={ticks} labels={labels} onCancel={() => { setAsk(false); }} onConfirm={() => { setAsk(false); submit(writing, page, ticks, labels, true, actions, setAsk, setStale, setOutcome, onReload); }} /> : null}
     </section>
   );
 }
@@ -126,7 +131,7 @@ function Notices({
   actions,
   onNavigate,
 }: {
-  readonly failure: string | null;
+  readonly failure: Failure | null;
   readonly stale: boolean;
   readonly outcome: ApplyOutcome | null;
   readonly undo: { readonly reverted: number; readonly skipped: number } | null;
@@ -134,10 +139,10 @@ function Notices({
   readonly actions: RunActions;
   readonly onNavigate: (path: string) => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   return (
     <div>
-      {failure === null ? null : <p data-testid={`${RUN}-error`}>{errorText(i18n, failure)}</p>}
+      <Alert testId={`${RUN}-error`} failure={failure} />
       {stale ? <Stale window={window} actions={actions} onNavigate={onNavigate} /> : null}
       {outcome === null ? null : <p data-testid={`${RUN}-written`}>{t("run.written", { count: outcome.written })}</p>}
       {undo === null ? null : <p data-testid={`${RUN}-reverted`}>{t("run.reverted_count", { restored: undo.reverted, skipped: undo.skipped })}</p>}
@@ -245,20 +250,20 @@ function Stale({
   readonly actions: RunActions;
   readonly onNavigate: (path: string) => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [draft, setDraft] = useState(window);
-  const [failure, setFailure] = useState<string | null>(null);
+  const previewing = useAction(JSON.stringify(draft));
   return (
     <form
       data-testid={`${RUN}-stale`}
       onSubmit={(event) => {
         event.preventDefault();
-        void again(actions, draft, onNavigate, setFailure);
+        previewing.run(() => actions.preview(draft), (result) => { onNavigate(runHref(result.id, draft)); });
       }}
     >
       <p>{t("run.stale")}</p>
       <WindowFields value={draft} accounts={[]} onChange={setDraft} />
-      {failure === null ? null : <p data-testid={`${RUN}-again-error`}>{errorText(i18n, failure)}</p>}
+      <Alert testId={`${RUN}-again-error`} failure={previewing.failure} />
       <button data-testid={`${RUN}-again`} type="submit" disabled={!windowReady(draft)}>{t("run.again")}</button>
     </form>
   );
@@ -300,120 +305,54 @@ export function WindowFields({
   );
 }
 
-function Wait({ failure, onRetry }: { readonly failure: string | null; readonly onRetry: () => void }) {
-  const { t, i18n } = useTranslation();
-  if (failure !== null) {
-    return (
-      <section data-testid={`${RUN}-error-panel`}>
-        <p data-testid={`${RUN}-error`}>{errorText(i18n, failure)}</p>
-        <button data-testid={`${RUN}-retry`} type="button" onClick={onRetry}>{t("dash.retry")}</button>
-      </section>
-    );
-  }
-  return <p data-testid={`${RUN}-loading`}>{t("dash.loading")}</p>;
-}
-
-function useRun(actions: RunActions, id: string): { readonly page: RunPage | null; readonly failure: string | null; readonly reload: () => void } {
-  const [page, setPage] = useState<RunPage | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
-  const [pulse, setPulse] = useState(0);
+function useRun(actions: RunActions, id: string) {
+  const read = useCallback(() => actions.load(id), [actions, id]);
+  const loaded = useLoad(id === NONE ? null : read);
+  const { value, reload } = loaded;
   useEffect(() => {
-    if (id === NONE) {
+    if (value?.run.status !== APPLYING) {
       return undefined;
     }
-    let live = true;
-    void actions.load(id).then((result) => {
-      if (!live) {
-        return;
-      }
-      if ("code" in result) {
-        setFailure(result.code);
-        setPage(null);
-        return;
-      }
-      setFailure(null);
-      setPage(result);
-    });
-    return () => {
-      live = false;
-    };
-  }, [actions, id, pulse]);
-  useEffect(() => {
-    if (page?.run.status !== APPLYING) {
-      return undefined;
-    }
-    const handle = setTimeout(() => { setPulse((value) => value + 1); }, 2000);
+    const handle = setTimeout(reload, 2000);
     return () => { clearTimeout(handle); };
-  }, [page]);
-  return { page, failure, reload: () => { setPulse((value) => value + 1); } };
+  }, [value, reload]);
+  return loaded;
 }
 
-async function submit(
+function submit(
+  writing: Action,
   page: RunPage,
   ticks: readonly string[],
   labels: boolean,
   confirmed: boolean,
   actions: RunActions,
   setAsk: (ask: boolean) => void,
-  setFailure: (code: string | null) => void,
   setStale: (stale: boolean) => void,
   setOutcome: (outcome: ApplyOutcome | null) => void,
   onReload: () => void,
-): Promise<void> {
+): void {
   const summary = attestChosen(page.rows, page.scopes, labels, ticks);
   if (summary.kind === "missing") {
-    setFailure("rule_reference_invalid");
+    writing.fail(refused(422, "rule_reference_invalid"));
     return;
   }
   if (summary.kind === "ready" && !confirmed) {
     setAsk(true);
     return;
   }
-  const result = await actions.apply(page.run.id, page.run.hash, {
-    accept_label_changes: labels,
-    accepted_scope_change_ids: [...ticks],
-    attestation: summary.kind === "ready" ? copyAttest(summary.body) : null,
-  });
-  if ("code" in result) {
-    setFailure(result.code);
-    setStale(result.code === "preview_stale");
-    return;
-  }
-  setFailure(null);
-  setStale(false);
-  setOutcome(result);
-  onReload();
-}
-
-async function undoRun(
-  actions: RunActions,
-  id: string,
-  setFailure: (code: string | null) => void,
-  setUndo: (undo: { readonly reverted: number; readonly skipped: number } | null) => void,
-  onReload: () => void,
-): Promise<void> {
-  const result = await actions.revert(id);
-  if ("code" in result) {
-    setFailure(result.code);
-    return;
-  }
-  setFailure(null);
-  setUndo(result);
-  onReload();
-}
-
-async function again(
-  actions: RunActions,
-  draft: RunWindow,
-  onNavigate: (path: string) => void,
-  setFailure: (code: string | null) => void,
-): Promise<void> {
-  const result = await actions.preview(draft);
-  if ("code" in result) {
-    setFailure(result.code);
-    return;
-  }
-  onNavigate(runHref(result.id, draft));
+  writing.run(
+    () => actions.apply(page.run.id, page.run.hash, {
+      accept_label_changes: labels,
+      accepted_scope_change_ids: [...ticks],
+      attestation: summary.kind === "ready" ? copyAttest(summary.body) : null,
+    }),
+    (result) => {
+      setStale(false);
+      setOutcome(result);
+      onReload();
+    },
+    (failure) => { setStale(failure.code === "preview_stale"); },
+  );
 }
 
 function copyAttest(body: { readonly by_scope: readonly { readonly scope_id: string; readonly count: number; readonly total_minor: number }[]; readonly total_count: number; readonly total_minor: number }) {

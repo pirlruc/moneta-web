@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { act, createElement } from "react";
 
+import { refused } from "../api/outcome.ts";
 import type { HouseholdActions } from "../api/household.ts";
 import type { Adult, MemberReport } from "../domain/household.ts";
 import { formatMinor } from "../domain/format.ts";
@@ -27,9 +28,9 @@ const report: MemberReport = {
 
 function actions(load: Partial<HouseholdActions>): HouseholdActions {
   return {
-    loadJoint: () => Promise.resolve({ code: "not_found" }),
+    loadJoint: () => Promise.resolve(refused(409, "not_found")),
     loadAdults: () => Promise.resolve({ adults: [] }),
-    loadMember: () => Promise.resolve({ code: "not_found" }),
+    loadMember: () => Promise.resolve(refused(409, "not_found")),
     ...load,
   };
 }
@@ -87,7 +88,7 @@ void test("one adult's report shows the five figures", async () => {
       actions: actions({
         loadMember: () => {
           calls += 1;
-          return Promise.resolve(calls === 1 ? { code: "not_found" } : report);
+          return Promise.resolve(calls === 1 ? refused(409, "not_found") : report);
         },
       }),
       onNavigate: (path) => { visited.push(path); },

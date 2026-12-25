@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { act, createElement } from "react";
 
+import { refused } from "../api/outcome.ts";
 import type { EditorActions, EditorCatalog, TestReport } from "../api/ruleEditor.ts";
 import { renderWithLocale, textByTestId } from "../test/render.tsx";
 import { RuleEditor } from "./RuleEditor.tsx";
@@ -132,7 +133,7 @@ void test("a version conflict can be replaced or discarded", async () => {
         loads += 1;
         return Promise.resolve({ rule: stored });
       },
-      saveRule: () => Promise.resolve({ code: "rule_version_conflict", rule: { ...stored, version: 9 } }),
+      saveRule: () => Promise.resolve(refused(409, "rule_version_conflict", { rule: { ...stored, version: 9 } })),
     }),
   }), "pt-PT");
   await settle();
@@ -250,7 +251,7 @@ void test("a missing rule and a bad conflict stay on the error", async () => {
   const missing = await renderWithLocale(createElement(RuleEditor, {
     path: "/rules/r1",
     onNavigate: () => undefined,
-    actions: actions({ loadRule: () => Promise.resolve({ code: "not_found" }) }),
+    actions: actions({ loadRule: () => Promise.resolve(refused(409, "not_found")) }),
   }), "pt-PT");
   await settle();
   assert.equal(textByTestId(missing.host, "editor-error").length > 0, true);
@@ -266,7 +267,7 @@ void test("a missing rule and a bad conflict stay on the error", async () => {
   const view = await renderWithLocale(createElement(RuleEditor, {
     path: "/rules/r1",
     onNavigate: () => undefined,
-      actions: actions({ saveRule: () => Promise.resolve({ code: "rule_version_conflict", rule: { id: 1 } }) }),
+      actions: actions({ saveRule: () => Promise.resolve(refused(409, "rule_version_conflict", { rule: { id: 1 } })) }),
   }), "pt-PT");
   await settle();
   press(view.host, "editor-save");
@@ -285,7 +286,7 @@ void test("a catalog refusal offers a retry", async () => {
     actions: actions({
       loadCatalog: () => {
         calls += 1;
-        return Promise.resolve(calls === 1 ? { code: "not_found" } : catalog);
+        return Promise.resolve(calls === 1 ? refused(409, "not_found") : catalog);
       },
     }),
   }), "pt-PT");

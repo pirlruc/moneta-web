@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { act, createElement } from "react";
 
+import { refused } from "../api/outcome.ts";
 import type { ExtraActions } from "../api/extra.ts";
 import type { CashBody, CashPage } from "../domain/extra.ts";
 import { formatMinor } from "../domain/format.ts";
@@ -29,8 +30,8 @@ function actions(
   saveCash: ExtraActions["saveCash"] = () => Promise.resolve(null),
 ): ExtraActions {
   return {
-    loadReport: () => Promise.resolve({ code: "not_found" }),
-    loadCashback: () => Promise.resolve({ code: "not_found" }),
+    loadReport: () => Promise.resolve(refused(409, "not_found")),
+    loadCashback: () => Promise.resolve(refused(409, "not_found")),
     loadCashPage,
     saveCash,
   };
@@ -114,7 +115,7 @@ void test("a refused cash save stays on the form", async () => {
       now: new Date(2099, 3, 2),
       actions: actions(
         () => Promise.resolve({ ...page, report: { ...page.report, months: [], lines: [] } }),
-        () => Promise.resolve({ code: "cash_account_required" }),
+        () => Promise.resolve(refused(409, "cash_account_required")),
       ),
       onNavigate: () => undefined,
     }),

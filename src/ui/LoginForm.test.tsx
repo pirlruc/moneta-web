@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { createElement } from "react";
 
+import { refused } from "../api/outcome.ts";
 import { createI18n } from "../i18n/index.ts";
 import { errorText } from "../i18n/messages.ts";
 import { renderWithLocale, textByTestId } from "../test/render.tsx";
@@ -12,7 +13,7 @@ void test("the sign-in form follows the locale and shows lockout", async () => {
   for (const locale of ["pt-PT", "en"] as const) {
     const instance = await createI18n(locale);
     const plain = await renderWithLocale(
-      createElement(LoginForm, { errorCode: null, onSubmit() { return undefined; }, onLocale() { return undefined; } }),
+      createElement(LoginForm, { failure: null, onSubmit() { return undefined; }, onLocale() { return undefined; } }),
       locale,
     );
     assert.notEqual(plain.host.querySelector("[data-testid='login-username']"), null);
@@ -23,7 +24,7 @@ void test("the sign-in form follows the locale and shows lockout", async () => {
     plain.unmount();
     const failed = await renderWithLocale(
       createElement(LoginForm, {
-        errorCode: "locked",
+        failure: refused(429, "locked"),
         onSubmit() { return undefined; },
         onLocale() { return undefined; },
       }),
@@ -32,7 +33,7 @@ void test("the sign-in form follows the locale and shows lockout", async () => {
     assert.equal(textByTestId(failed.host, "login-error"), errorText(instance, "locked"));
     const wrong = await renderWithLocale(
       createElement(LoginForm, {
-        errorCode: "invalid_credentials",
+        failure: refused(401, "invalid_credentials"),
         onSubmit() { return undefined; },
         onLocale() { return undefined; },
       }),

@@ -1,6 +1,6 @@
 import type { Client } from "openapi-fetch";
 
-import { problemCode } from "./errors.ts";
+import { failureOf, outcome, parsed, type Failure } from "./outcome.ts";
 import {
   readAlias,
   readAliases,
@@ -23,18 +23,18 @@ type AliasDraft = components["schemas"]["AliasDraft"];
 type Conflict = "skip" | "replace" | "rename";
 
 export interface BenchActions {
-  readonly suggestions: () => Promise<{ readonly items: readonly Suggestion[]; readonly complete: boolean } | { readonly code: string }>;
-  readonly accept: (id: string) => Promise<{ readonly draft: unknown } | { readonly code: string }>;
-  readonly dismiss: (id: string, snooze: boolean) => Promise<{ readonly status: string } | { readonly code: string }>;
-  readonly findings: () => Promise<{ readonly items: readonly Finding[]; readonly complete: boolean } | { readonly code: string }>;
-  readonly lint: () => Promise<{ readonly jobId: string } | { readonly code: string }>;
-  readonly aliases: () => Promise<{ readonly items: readonly Alias[]; readonly complete: boolean } | { readonly code: string }>;
-  readonly createAlias: (body: AliasDraft) => Promise<Alias | { readonly code: string }>;
-  readonly deleteAlias: (id: string) => Promise<{ readonly ok: true } | { readonly code: string }>;
-  readonly exportRules: () => Promise<RuleFile | { readonly code: string }>;
-  readonly importRules: (mode: "preview" | "apply", conflict: Conflict, document: RuleFile) => Promise<ImportPlan | { readonly code: string }>;
-  readonly revisions: (id: string) => Promise<{ readonly items: readonly Revision[] } | { readonly code: string }>;
-  readonly restore: (id: string, version: number) => Promise<{ readonly ok: true } | { readonly code: string }>;
+  readonly suggestions: () => Promise<{ readonly items: readonly Suggestion[]; readonly complete: boolean } | Failure>;
+  readonly accept: (id: string) => Promise<{ readonly draft: unknown } | Failure>;
+  readonly dismiss: (id: string, snooze: boolean) => Promise<{ readonly status: string } | Failure>;
+  readonly findings: () => Promise<{ readonly items: readonly Finding[]; readonly complete: boolean } | Failure>;
+  readonly lint: () => Promise<{ readonly jobId: string } | Failure>;
+  readonly aliases: () => Promise<{ readonly items: readonly Alias[]; readonly complete: boolean } | Failure>;
+  readonly createAlias: (body: AliasDraft) => Promise<Alias | Failure>;
+  readonly deleteAlias: (id: string) => Promise<{ readonly ok: true } | Failure>;
+  readonly exportRules: () => Promise<RuleFile | Failure>;
+  readonly importRules: (mode: "preview" | "apply", conflict: Conflict, document: RuleFile) => Promise<ImportPlan | Failure>;
+  readonly revisions: (id: string) => Promise<{ readonly items: readonly Revision[] } | Failure>;
+  readonly restore: (id: string, version: number) => Promise<{ readonly ok: true } | Failure>;
 }
 
 const CAP = 5;
@@ -57,15 +57,15 @@ export function benchActions(api: Client<paths>): BenchActions {
   };
 }
 
-async function loadSuggestions(api: Client<paths>): Promise<{ readonly items: readonly Suggestion[]; readonly complete: boolean } | { readonly code: string }> {
+async function loadSuggestions(api: Client<paths>): Promise<{ readonly items: readonly Suggestion[]; readonly complete: boolean } | Failure> {
   return collect(api, "/api/v1/rule-suggestions", readSuggestions);
 }
 
-async function loadFindings(api: Client<paths>): Promise<{ readonly items: readonly Finding[]; readonly complete: boolean } | { readonly code: string }> {
+async function loadFindings(api: Client<paths>): Promise<{ readonly items: readonly Finding[]; readonly complete: boolean } | Failure> {
   return collect(api, "/api/v1/rules:lint", readFindings);
 }
 
-async function loadAliases(api: Client<paths>): Promise<{ readonly items: readonly Alias[]; readonly complete: boolean } | { readonly code: string }> {
+async function loadAliases(api: Client<paths>): Promise<{ readonly items: readonly Alias[]; readonly complete: boolean } | Failure> {
   return collect(api, "/api/v1/merchant-aliases", readAliases);
 }
 
@@ -73,18 +73,18 @@ async function collect<T>(
   api: Client<paths>,
   path: "/api/v1/rule-suggestions" | "/api/v1/rules:lint" | "/api/v1/merchant-aliases",
   read: (value: unknown) => readonly T[],
-): Promise<{ readonly items: readonly T[]; readonly complete: boolean } | { readonly code: string }> {
+): Promise<{ readonly items: readonly T[]; readonly complete: boolean } | Failure> {
   const items: T[] = [];
   let cursor = "";
   let page = 0;
   let complete = false;
   while (page < CAP) {
-    const sent = await api.GET(path, { params: { query: pageQuery(cursor) } });
-    if (!sent.response.ok) {
-      return { code: problemCode(payload(sent)) };
+    const sent = await outcome(api.GET(path, { params: { query: pageQuery(cursor) } }));
+    if (sent.kind !== "ok") {
+      return sent;
     }
-    items.push(...read(payload(sent)));
-    const next = readCursor(payload(sent));
+    items.push(...read(sent.data));
+    const next = readCursor(sent.data);
     page += 1;
     if (next === null) {
       complete = true;
@@ -95,57 +95,34 @@ async function collect<T>(
   return { items, complete };
 }
 
-async function acceptSuggestion(api: Client<paths>, id: string): Promise<{ readonly draft: unknown } | { readonly code: string }> {
-  const sent = await api.POST("/api/v1/rule-suggestions/{suggestion_id}:accept", { params: { path: { suggestion_id: id } } });
-  if (!sent.response.ok) {
-    return { code: problemCode(payload(sent)) };
-  }
-  return { draft: payload(sent) };
+async function acceptSuggestion(api: Client<paths>, id: string): Promise<{ readonly draft: unknown } | Failure> {
+  const sent = await outcome(api.POST("/api/v1/rule-suggestions/{suggestion_id}:accept", { params: { path: { suggestion_id: id } } }));
+  return sent.kind === "ok" ? { draft: sent.data } : sent;
 }
 
-async function dismissSuggestion(api: Client<paths>, id: string, snooze: boolean): Promise<{ readonly status: string } | { readonly code: string }> {
-  const sent = await api.POST("/api/v1/rule-suggestions/{suggestion_id}:dismiss", {
+async function dismissSuggestion(api: Client<paths>, id: string, snooze: boolean): Promise<{ readonly status: string } | Failure> {
+  const sent = await outcome(api.POST("/api/v1/rule-suggestions/{suggestion_id}:dismiss", {
     params: { path: { suggestion_id: id } },
     body: snooze ? { snooze_days: 90 } : {},
-  });
-  if (!sent.response.ok) {
-    return { code: problemCode(payload(sent)) };
-  }
-  return readStatus(payload(sent));
+  }));
+  return parsed(sent, readStatus);
 }
 
-async function lintNow(api: Client<paths>): Promise<{ readonly jobId: string } | { readonly code: string }> {
-  const sent = await api.POST("/api/v1/rules:lint");
-  if (!sent.response.ok) {
-    return { code: problemCode(payload(sent)) };
-  }
-  return readJob(payload(sent));
+async function lintNow(api: Client<paths>): Promise<{ readonly jobId: string } | Failure> {
+  return parsed(await outcome(api.POST("/api/v1/rules:lint")), readJob);
 }
 
-async function createAlias(api: Client<paths>, body: AliasDraft): Promise<Alias | { readonly code: string }> {
-  const sent = await api.POST("/api/v1/merchant-aliases", { body });
-  if (!sent.response.ok) {
-    return { code: problemCode(payload(sent)) };
-  }
-  const alias = readAlias(payload(sent));
-  return alias === null ? { code: "invalid_body" } : alias;
+async function createAlias(api: Client<paths>, body: AliasDraft): Promise<Alias | Failure> {
+  return parsed(await outcome(api.POST("/api/v1/merchant-aliases", { body })), readAlias);
 }
 
-async function deleteAlias(api: Client<paths>, id: string): Promise<{ readonly ok: true } | { readonly code: string }> {
-  const sent = await api.DELETE("/api/v1/merchant-aliases/{alias_id}", { params: { path: { alias_id: id } } });
-  if (!sent.response.ok) {
-    return { code: problemCode(payload(sent)) };
-  }
-  return { ok: true };
+async function deleteAlias(api: Client<paths>, id: string): Promise<{ readonly ok: true } | Failure> {
+  const sent = await outcome(api.DELETE("/api/v1/merchant-aliases/{alias_id}", { params: { path: { alias_id: id } } }));
+  return failureOf(sent) ?? { ok: true };
 }
 
-async function exportRules(api: Client<paths>): Promise<RuleFile | { readonly code: string }> {
-  const sent = await api.GET("/api/v1/rules:export");
-  if (!sent.response.ok) {
-    return { code: problemCode(payload(sent)) };
-  }
-  const document = readDocument(payload(sent));
-  return document === null ? { code: "invalid_body" } : document;
+async function exportRules(api: Client<paths>): Promise<RuleFile | Failure> {
+  return parsed(await outcome(api.GET("/api/v1/rules:export")), readDocument);
 }
 
 async function importRules(
@@ -153,8 +130,8 @@ async function importRules(
   mode: "preview" | "apply",
   conflict: Conflict,
   document: RuleFile,
-): Promise<ImportPlan | { readonly code: string }> {
-  const sent = await api.POST("/api/v1/rules:import", {
+): Promise<ImportPlan | Failure> {
+  const sent = await outcome(api.POST("/api/v1/rules:import", {
     body: {
       mode,
       on_name_conflict: conflict,
@@ -168,31 +145,21 @@ async function importRules(
         merchant_aliases: document.merchant_aliases.map(aliasDraftOf),
       },
     },
-  });
-  if (!sent.response.ok) {
-    return { code: problemCode(payload(sent)) };
-  }
-  const plan = readPlan(payload(sent));
-  return plan === null ? { code: "invalid_body" } : plan;
+  }));
+  return parsed(sent, readPlan);
 }
 
-async function loadRevisions(api: Client<paths>, id: string): Promise<{ readonly items: readonly Revision[] } | { readonly code: string }> {
-  const sent = await api.GET("/api/v1/rules/{rule_id}/revisions", { params: { path: { rule_id: id } } });
-  if (!sent.response.ok) {
-    return { code: problemCode(payload(sent)) };
-  }
-  return { items: readRevisions(payload(sent)) };
+async function loadRevisions(api: Client<paths>, id: string): Promise<{ readonly items: readonly Revision[] } | Failure> {
+  const sent = await outcome(api.GET("/api/v1/rules/{rule_id}/revisions", { params: { path: { rule_id: id } } }));
+  return sent.kind === "ok" ? { items: readRevisions(sent.data) } : sent;
 }
 
-async function restoreRevision(api: Client<paths>, id: string, version: number): Promise<{ readonly ok: true } | { readonly code: string }> {
-  const sent = await api.POST("/api/v1/rules/{rule_id}:restore-revision", {
+async function restoreRevision(api: Client<paths>, id: string, version: number): Promise<{ readonly ok: true } | Failure> {
+  const sent = await outcome(api.POST("/api/v1/rules/{rule_id}:restore-revision", {
     params: { path: { rule_id: id } },
     body: { version },
-  });
-  if (!sent.response.ok) {
-    return { code: problemCode(payload(sent)) };
-  }
-  return { ok: true };
+  }));
+  return failureOf(sent) ?? { ok: true };
 }
 
 function pageQuery(cursor: string): never {
@@ -203,16 +170,16 @@ function pageQuery(cursor: string): never {
   return query as never;
 }
 
-function readStatus(value: unknown): { readonly status: string } | { readonly code: string } {
+function readStatus(value: unknown): { readonly status: string } | null {
   if (typeof value !== "object" || value === null || !("status" in value) || typeof value.status !== "string") {
-    return { code: "invalid_body" };
+    return null;
   }
   return { status: value.status };
 }
 
-function readJob(value: unknown): { readonly jobId: string } | { readonly code: string } {
+function readJob(value: unknown): { readonly jobId: string } | null {
   if (typeof value !== "object" || value === null || !("job_id" in value) || typeof value.job_id !== "string") {
-    return { code: "invalid_body" };
+    return null;
   }
   return { jobId: value.job_id };
 }
@@ -270,8 +237,4 @@ function text(value: unknown): string {
 
 function whole(value: unknown): number {
   return typeof value === "number" && Number.isInteger(value) ? value : 0;
-}
-
-function payload(sent: { readonly data?: unknown; readonly error?: unknown }): unknown {
-  return sent.error ?? sent.data;
 }

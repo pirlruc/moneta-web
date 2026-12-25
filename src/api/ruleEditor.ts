@@ -1,6 +1,6 @@
 import type { Client } from "openapi-fetch";
 
-import { problemCode } from "./errors.ts";
+import { dataOf, firstFailure, outcome, parsed, type Failure } from "./outcome.ts";
 import type { components, paths } from "../generated/schema.ts";
 
 type TestBody = components["schemas"]["TestBody"];
@@ -55,12 +55,12 @@ export interface RuleSave {
 
 /** Reads and writes for the editor. None of these register a line. */
 export interface EditorActions {
-  readonly loadCatalog: () => Promise<EditorCatalog | { readonly code: string }>;
-  readonly loadRule: (id: string) => Promise<{ readonly rule: unknown } | { readonly code: string }>;
-  readonly createRule: (body: RuleSave) => Promise<SavedRule | { readonly code: string; readonly rule: unknown }>;
-  readonly saveRule: (body: RuleSave) => Promise<SavedRule | { readonly code: string; readonly rule: unknown }>;
-  readonly validateRule: (match: Record<string, unknown>, action: Record<string, unknown>) => Promise<{ readonly issues: readonly string[] } | null>;
-  readonly testRule: (body: TestBody) => Promise<TestReport | { readonly code: string }>;
+  readonly loadCatalog: () => Promise<EditorCatalog | Failure>;
+  readonly loadRule: (id: string) => Promise<{ readonly rule: unknown } | Failure>;
+  readonly createRule: (body: RuleSave) => Promise<SavedRule | Failure>;
+  readonly saveRule: (body: RuleSave) => Promise<SavedRule | Failure>;
+  readonly validateRule: (match: Record<string, unknown>, action: Record<string, unknown>) => Promise<{ readonly issues: readonly string[] } | Failure | null>;
+  readonly testRule: (body: TestBody) => Promise<TestReport | Failure>;
 }
 
 /** Engine calls for the rule editor. */
@@ -76,44 +76,41 @@ export function editorActions(api: Client<paths>): EditorActions {
 }
 
 /** Categories, scopes, tags, templates, and accounts for the form. */
-export async function loadCatalog(api: Client<paths>): Promise<EditorCatalog | { readonly code: string }> {
-  const categories = await api.GET("/api/v1/categories", { params: { query: { limit: 200 } } });
-  const scopes = await api.GET("/api/v1/scopes", { params: { query: { limit: 200 } } });
-  const tags = await api.GET("/api/v1/tags", { params: { query: { limit: 200 } } });
-  const templates = await api.GET("/api/v1/split-templates", { params: { query: { limit: 200 } } });
-  const accounts = await api.GET("/api/v1/accounts", { params: { query: { limit: 200 } } });
-  const groups = await api.GET("/api/v1/rule-groups", { params: { query: { limit: 200 } } });
-  if (!categories.response.ok) {
-    return { code: problemCode(payload(categories)) };
+export async function loadCatalog(api: Client<paths>): Promise<EditorCatalog | Failure> {
+  const categories = await outcome(api.GET("/api/v1/categories", { params: { query: { limit: 200 } } }));
+  const scopes = await outcome(api.GET("/api/v1/scopes", { params: { query: { limit: 200 } } }));
+  const tags = await outcome(api.GET("/api/v1/tags", { params: { query: { limit: 200 } } }));
+  const templates = await outcome(api.GET("/api/v1/split-templates", { params: { query: { limit: 200 } } }));
+  const accounts = await outcome(api.GET("/api/v1/accounts", { params: { query: { limit: 200 } } }));
+  const groups = await outcome(api.GET("/api/v1/rule-groups", { params: { query: { limit: 200 } } }));
+  const failed = firstFailure(categories, scopes, tags, templates, accounts, groups);
+  if (failed !== null) {
+    return failed;
   }
   return {
-    categories: readChoices(categories.data, "code"),
-    scopes: readChoices(scopes.data, "code"),
-    tags: readChoices(tags.data, "name"),
-    templates: readChoices(templates.data, "id"),
-    accounts: readChoices(accounts.data, "id"),
-    groups: readChoices(groups.data, "id"),
+    categories: readChoices(dataOf(categories), "code"),
+    scopes: readChoices(dataOf(scopes), "code"),
+    tags: readChoices(dataOf(tags), "name"),
+    templates: readChoices(dataOf(templates), "id"),
+    accounts: readChoices(dataOf(accounts), "id"),
+    groups: readChoices(dataOf(groups), "id"),
   };
 }
 
 /** One stored rule. */
-export async function loadRule(api: Client<paths>, id: string): Promise<{ readonly rule: unknown } | { readonly code: string }> {
-  const sent = await api.GET("/api/v1/rules/{rule_id}", { params: { path: { rule_id: id } } });
-  if (!sent.response.ok) {
-    return { code: problemCode(payload(sent)) };
-  }
-  return { rule: sent.data };
+export async function loadRule(api: Client<paths>, id: string): Promise<{ readonly rule: unknown } | Failure> {
+  const sent = await outcome(api.GET("/api/v1/rules/{rule_id}", { params: { path: { rule_id: id } } }));
+  return sent.kind === "ok" ? { rule: sent.data } : sent;
 }
 
 /** Save a new rule. */
-export async function createRule(api: Client<paths>, body: RuleSave): Promise<SavedRule | { readonly code: string; readonly rule: unknown }> {
-  const sent = await api.POST("/api/v1/rules", { body: createBody(body) });
-  return saved(sent);
+export async function createRule(api: Client<paths>, body: RuleSave): Promise<SavedRule | Failure> {
+  return parsed(await outcome(api.POST("/api/v1/rules", { body: createBody(body) })), readSaved);
 }
 
-/** Replace a rule when If-Match is its version. */
-export async function saveRule(api: Client<paths>, body: RuleSave): Promise<SavedRule | { readonly code: string; readonly rule: unknown }> {
-  const sent = await api.PATCH("/api/v1/rules/{rule_id}", {
+/** Replace a rule when If-Match is its version. A conflict carries the current rule on the body. */
+export async function saveRule(api: Client<paths>, body: RuleSave): Promise<SavedRule | Failure> {
+  const sent = await outcome(api.PATCH("/api/v1/rules/{rule_id}", {
     params: { path: { rule_id: body.ruleId ?? "" }, header: { "if-match": String(body.version ?? "") } },
     body: {
       name: body.name,
@@ -125,8 +122,8 @@ export async function saveRule(api: Client<paths>, body: RuleSave): Promise<Save
       enabled: body.enabled,
       change_note: body.note === "" ? null : body.note,
     },
-  });
-  return saved(sent);
+  }));
+  return parsed(sent, readSaved);
 }
 
 /** Check a draft. Null means the engine accepted it. */
@@ -134,25 +131,17 @@ export async function validateRule(
   api: Client<paths>,
   match: Record<string, unknown>,
   action: Record<string, unknown>,
-): Promise<{ readonly issues: readonly string[] } | null> {
-  const sent = await api.POST("/api/v1/rules:validate", { body: { match, action } });
-  if (sent.response.ok) {
+): Promise<{ readonly issues: readonly string[] } | Failure | null> {
+  const sent = await outcome(api.POST("/api/v1/rules:validate", { body: { match, action } }));
+  if (sent.kind === "ok") {
     return null;
   }
-  return { issues: issuesOf(payload(sent)) };
+  return sent.fields.length > 0 ? { issues: sent.fields.map((field) => field.pointer) } : sent;
 }
 
 /** Score a draft against history, or one synthetic line. */
-export async function testRule(api: Client<paths>, body: TestBody): Promise<TestReport | { readonly code: string }> {
-  const sent = await api.POST("/api/v1/rules:test", { body });
-  if (!sent.response.ok) {
-    return { code: problemCode(payload(sent)) };
-  }
-  const report = readReport(sent.data);
-  if (report === null) {
-    return { code: "invalid_body" };
-  }
-  return report;
+export async function testRule(api: Client<paths>, body: TestBody): Promise<TestReport | Failure> {
+  return parsed(await outcome(api.POST("/api/v1/rules:test", { body })), readReport);
 }
 
 /** Choice rows. A missing page is an empty list. */
@@ -167,22 +156,6 @@ export function readChoices(value: unknown, key: "code" | "name" | "id"): readon
     const choice = row === null ? null : choiceOf(row, key);
     if (choice !== null) {
       found.push(choice);
-    }
-  }
-  return found;
-}
-
-/** Pointers from a validate refusal. */
-export function issuesOf(value: unknown): readonly string[] {
-  const body = record(value);
-  if (body === null || !Array.isArray(body.errors)) {
-    return [];
-  }
-  const found: string[] = [];
-  for (const item of body.errors) {
-    const row = record(item);
-    if (row !== null && typeof row.pointer === "string") {
-      found.push(row.pointer);
     }
   }
   return found;
@@ -205,19 +178,6 @@ export function readReport(value: unknown): TestReport | null {
     return null;
   }
   return { matched, changes, pending, sample: body.sample.flatMap(readSample), adHocMatched: null };
-}
-
-function saved(sent: { readonly response: Response; readonly data?: unknown; readonly error?: unknown }): SavedRule | { readonly code: string; readonly rule: unknown } {
-  const body = payload(sent);
-  if (!sent.response.ok) {
-    const rule = record(body);
-    return { code: problemCode(body), rule: rule?.rule ?? null };
-  }
-  const parsed = readSaved(body);
-  if (parsed === null) {
-    return { code: "invalid_body", rule: null };
-  }
-  return parsed;
 }
 
 function readSaved(value: unknown): SavedRule | null {
@@ -286,10 +246,6 @@ function createBody(body: RuleSave): {
     return draft;
   }
   return { ...draft, group_id: body.groupId };
-}
-
-function payload(sent: { readonly data?: unknown; readonly error?: unknown }): unknown {
-  return sent.error ?? sent.data;
 }
 
 function record(value: unknown): Record<string, unknown> | null {

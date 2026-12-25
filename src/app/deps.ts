@@ -6,7 +6,7 @@ import { applyDocumentLocale, writePreLoginLocale } from "../i18n/locale.ts";
 import { applyTheme, writeTheme } from "../domain/theme.ts";
 import type { ActionDeps } from "./actions.ts";
 import { endSession, saveLocale, submitCredentials } from "./gate.ts";
-import { go } from "./location.ts";
+import { arrive, go } from "./location.ts";
 
 /** Wire the shell handlers to the API, the document, and local storage. */
 export function shellDeps(instance: i18n, api: Client<paths>, signedIn: boolean): ActionDeps {
@@ -28,5 +28,6 @@ export function shellDeps(instance: i18n, api: Client<paths>, signedIn: boolean)
       applyTheme(next);
     },
     go,
+    arrive,
   };
 }

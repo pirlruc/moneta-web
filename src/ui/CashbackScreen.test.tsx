@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { act, createElement } from "react";
 
+import { refused } from "../api/outcome.ts";
 import type { ExtraActions } from "../api/extra.ts";
 import type { CashbackReport } from "../domain/extra.ts";
 import { formatMinor } from "../domain/format.ts";
@@ -22,9 +23,9 @@ const report: CashbackReport = {
 
 function actions(loadCashback: ExtraActions["loadCashback"]): ExtraActions {
   return {
-    loadReport: () => Promise.resolve({ code: "not_found" }),
+    loadReport: () => Promise.resolve(refused(409, "not_found")),
     loadCashback,
-    loadCashPage: () => Promise.resolve({ code: "not_found" }),
+    loadCashPage: () => Promise.resolve(refused(409, "not_found")),
     saveCash: () => Promise.resolve(null),
   };
 }
@@ -44,7 +45,7 @@ void test("cashback shows one programme and can ask for another year", async () 
       now: new Date(2099, 3, 2),
       actions: actions(() => {
         calls += 1;
-        return Promise.resolve(calls === 1 ? { code: "not_found" } : report);
+        return Promise.resolve(calls === 1 ? refused(409, "not_found") : report);
       }),
       onNavigate: (path) => { visited.push(path); },
     }),

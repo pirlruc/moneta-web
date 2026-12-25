@@ -16,7 +16,7 @@ import {
   type TrendDimension,
 } from "../domain/extra.ts";
 import type { ReportWindow } from "../domain/household.ts";
-import { problemCode } from "./errors.ts";
+import { dataOf, failureOf, firstFailure, isFailure, outcome, parsed, unreadable, type Failure } from "./outcome.ts";
 import type { paths } from "../generated/schema.ts";
 
 /** Reads for Relatórios, Cashback, and Dinheiro. Only `saveCash` registers a line. */
@@ -26,14 +26,14 @@ export interface ExtraActions {
     window: ReportWindow,
     dimension: TrendDimension,
     key: string,
-  ) => Promise<ReportBundle | { readonly code: string }>;
+  ) => Promise<ReportBundle | Failure>;
   readonly loadCashback: (
     year: number,
     program: string,
     inactive: boolean,
-  ) => Promise<CashbackReport | { readonly code: string }>;
-  readonly loadCashPage: (window: ReportWindow) => Promise<CashPage | { readonly code: string }>;
-  readonly saveCash: (body: CashBody) => Promise<{ readonly code: string } | null>;
+  ) => Promise<CashbackReport | Failure>;
+  readonly loadCashPage: (window: ReportWindow) => Promise<CashPage | Failure>;
+  readonly saveCash: (body: CashBody) => Promise<Failure | null>;
 }
 
 /** Engine calls for the three pages. */
@@ -53,7 +53,7 @@ export async function loadReport(
   window: ReportWindow,
   dimension: TrendDimension,
   key: string,
-): Promise<ReportBundle | { readonly code: string }> {
+): Promise<ReportBundle | Failure> {
   if (tab === "annual") {
     return annual(api);
   }
@@ -72,53 +72,42 @@ export async function loadCashback(
   year: number,
   program: string,
   inactive: boolean,
-): Promise<CashbackReport | { readonly code: string }> {
-  const report = await api.GET("/api/v1/reports/cashback", {
+): Promise<CashbackReport | Failure> {
+  const sent = await outcome(api.GET("/api/v1/reports/cashback", {
     params: { query: { year, program, include_inactive: inactive } },
-  });
-  return readOne(report, readCashback);
+  }));
+  return parsed(sent, readCashback);
 }
 
 /** The cash report and the catalogs the form needs. */
 export async function loadCashPage(
   api: Client<paths>,
   window: ReportWindow,
-): Promise<CashPage | { readonly code: string }> {
-  const report = await api.GET("/api/v1/reports/cash", { params: { query: { from: window.from, to: window.to } } });
-  const accounts = await api.GET("/api/v1/accounts", { params: { query: { limit: 200 } } });
-  const scopes = await api.GET("/api/v1/scopes", { params: { query: { limit: 200 } } });
-  const categories = await api.GET("/api/v1/categories", { params: { query: { limit: 200 } } });
-  const refused = firstRefusal([report, accounts, scopes, categories]);
-  if (refused !== null) {
-    return refused;
+): Promise<CashPage | Failure> {
+  const report = await outcome(api.GET("/api/v1/reports/cash", { params: { query: { from: window.from, to: window.to } } }));
+  const accounts = await outcome(api.GET("/api/v1/accounts", { params: { query: { limit: 200 } } }));
+  const scopes = await outcome(api.GET("/api/v1/scopes", { params: { query: { limit: 200 } } }));
+  const categories = await outcome(api.GET("/api/v1/categories", { params: { query: { limit: 200 } } }));
+  const failed = firstFailure(report, accounts, scopes, categories);
+  if (failed !== null) {
+    return failed;
   }
-  const parsed = readCash(report.data);
-  const catalog = readCashCatalog(accounts.data, scopes.data, categories.data);
-  if (parsed === null || catalog === null) {
-    return { code: "invalid_body" };
+  const months = readCash(dataOf(report));
+  const catalog = readCashCatalog(dataOf(accounts), dataOf(scopes), dataOf(categories));
+  if (months === null || catalog === null) {
+    return unreadable();
   }
-  return { report: parsed, catalog };
+  return { report: months, catalog };
 }
 
 /** Register a cash line. Submitting the form is the confirmation. */
-export async function saveCash(
-  api: Client<paths>,
-  body: CashBody,
-): Promise<{ readonly code: string } | null> {
-  const saved = await api.POST("/api/v1/transactions", { body });
-  if (!saved.response.ok) {
-    return { code: problemCode(saved.data) };
-  }
-  return null;
+export async function saveCash(api: Client<paths>, body: CashBody): Promise<Failure | null> {
+  return failureOf(await outcome(api.POST("/api/v1/transactions", { body })));
 }
 
-async function annual(api: Client<paths>): Promise<ReportBundle | { readonly code: string }> {
-  const report = await api.GET("/api/v1/reports/annual");
-  const parsed = readOne(report, readAnnual);
-  if ("code" in parsed) {
-    return parsed;
-  }
-  return { tab: "annual", report: parsed };
+async function annual(api: Client<paths>): Promise<ReportBundle | Failure> {
+  const report = parsed(await outcome(api.GET("/api/v1/reports/annual")), readAnnual);
+  return isFailure(report) ? report : { tab: "annual", report };
 }
 
 async function trends(
@@ -126,61 +115,21 @@ async function trends(
   window: ReportWindow,
   dimension: TrendDimension,
   key: string,
-): Promise<ReportBundle | { readonly code: string }> {
-  const report = await api.GET("/api/v1/reports/trends", {
+): Promise<ReportBundle | Failure> {
+  const report = parsed(await outcome(api.GET("/api/v1/reports/trends", {
     params: { query: { from: window.from, to: window.to, dimension, key } },
-  });
-  const parsed = readOne(report, readTrend);
-  if ("code" in parsed) {
-    return parsed;
-  }
-  return { tab: "trends", report: parsed };
+  })), readTrend);
+  return isFailure(report) ? report : { tab: "trends", report };
 }
 
-async function tags(
-  api: Client<paths>,
-  window: ReportWindow,
-): Promise<ReportBundle | { readonly code: string }> {
-  const report = await api.GET("/api/v1/reports/tags", {
+async function tags(api: Client<paths>, window: ReportWindow): Promise<ReportBundle | Failure> {
+  const report = parsed(await outcome(api.GET("/api/v1/reports/tags", {
     params: { query: { from: window.from, to: window.to } },
-  });
-  const parsed = readOne(report, readTags);
-  if ("code" in parsed) {
-    return parsed;
-  }
-  return { tab: "tags", report: parsed };
+  })), readTags);
+  return isFailure(report) ? report : { tab: "tags", report };
 }
 
-async function cards(api: Client<paths>): Promise<ReportBundle | { readonly code: string }> {
-  const report = await api.GET("/api/v1/reports/card-reconciliation");
-  const parsed = readOne(report, readCards);
-  if ("code" in parsed) {
-    return parsed;
-  }
-  return { tab: "cards", report: parsed };
-}
-
-function readOne<T extends object>(
-  report: { readonly response: Response; readonly data?: unknown },
-  read: (value: unknown) => T | null,
-): T | { readonly code: string } {
-  if (!report.response.ok) {
-    return { code: problemCode(report.data) };
-  }
-  const body = read(report.data);
-  if (body === null) {
-    return { code: "invalid_body" };
-  }
-  return body;
-}
-
-function firstRefusal(
-  pages: readonly { readonly response: Response; readonly data?: unknown }[],
-): { readonly code: string } | null {
-  for (const page of pages) {
-    if (!page.response.ok) {
-      return { code: problemCode(page.data) };
-    }
-  }
-  return null;
+async function cards(api: Client<paths>): Promise<ReportBundle | Failure> {
+  const report = parsed(await outcome(api.GET("/api/v1/reports/card-reconciliation")), readCards);
+  return isFailure(report) ? report : { tab: "cards", report };
 }

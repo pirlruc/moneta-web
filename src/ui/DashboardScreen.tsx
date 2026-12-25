@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { DashboardActions } from "../api/dashboard.ts";
@@ -11,7 +11,10 @@ import {
 import { formatMinor, formatMonth, formatRate, type Locale } from "../domain/format.ts";
 import { categoryHref } from "../domain/txnPath.ts";
 import { labelText } from "../domain/txnRead.ts";
-import { errorText } from "../i18n/messages.ts";
+import { useLoad } from "./remote.ts";
+import { Reloaded, Waiting } from "./Remote.tsx";
+
+const DASH = "dash";
 
 /** One month of the ledger. Nothing here registers an imported line. */
 export function DashboardScreen({
@@ -26,53 +29,21 @@ export function DashboardScreen({
   readonly now?: Date;
 }) {
   const month = dashboardMonthFrom(path, now);
-  const [bundle, setBundle] = useState<Awaited<ReturnType<DashboardActions["load"]>> | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    let live = true;
-    void actions.load(month).then((value) => {
-      if (!live) {
-        return;
-      }
-      setBundle(value);
-      setFailure("code" in value ? value.code : null);
-    });
-    return () => {
-      live = false;
-    };
-  }, [actions, month, attempt]);
-  if (bundle === null || "code" in bundle) {
-    return <Waiting bundle={bundle} failure={failure} onRetry={() => { setAttempt(attempt + 1); setFailure(null); setBundle(null); }} />;
+  const read = useCallback(() => actions.load(month), [actions, month]);
+  const loaded = useLoad(read);
+  if (loaded.value === null) {
+    return <Waiting prefix={DASH} failure={loaded.failure} onRetry={loaded.reload} />;
   }
   return (
-    <DashboardView
-      dashboard={bundle.dashboard}
-      categoryIds={bundle.categoryIds}
-      onNavigate={onNavigate}
-    />
+    <>
+      <Reloaded prefix={DASH} load={loaded} />
+      <DashboardView
+        dashboard={loaded.value.dashboard}
+        categoryIds={loaded.value.categoryIds}
+        onNavigate={onNavigate}
+      />
+    </>
   );
-}
-
-function Waiting({
-  bundle,
-  failure,
-  onRetry,
-}: {
-  readonly bundle: Awaited<ReturnType<DashboardActions["load"]>> | null;
-  readonly failure: string | null;
-  readonly onRetry: () => void;
-}) {
-  const { t, i18n } = useTranslation();
-  if (bundle !== null && failure !== null) {
-    return (
-      <section data-testid="dash-error-panel">
-        <p data-testid="dash-error">{errorText(i18n, failure)}</p>
-        <button data-testid="dash-retry" type="button" onClick={onRetry}>{t("dash.retry")}</button>
-      </section>
-    );
-  }
-  return <p data-testid="dash-loading">{t("dash.loading")}</p>;
 }
 
 function useLocale(): { readonly locale: Locale; readonly i18n: ReturnType<typeof useTranslation>["i18n"] } {

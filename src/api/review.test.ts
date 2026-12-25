@@ -1,11 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { Client } from "openapi-fetch";
-
-import type { paths } from "../generated/schema.ts";
 import type { ReviewCard } from "../domain/review.ts";
 import { changedCard, confirmCard, confirmMany, loadReview, reviewActions, saveCard, skipCards } from "./review.ts";
+import { apiReturning, record, type Seen } from "../test/api.ts";
 
 const hash = "a".repeat(64);
 
@@ -43,10 +41,8 @@ function card(): ReviewCard {
   };
 }
 
-function client(status: number, data: unknown): Client<paths> {
-  const response = new Response(null, { status });
-  const sent = Promise.resolve({ data, response });
-  return { GET: () => sent, POST: () => sent, PATCH: () => sent } as unknown as Client<paths>;
+function client(status: number, data: unknown) {
+  return apiReturning(status, data);
 }
 
 void test("a review page follows the first problem", async () => {
@@ -61,11 +57,14 @@ void test("a review page follows the first problem", async () => {
 
 void test("confirm, skip, and save follow the response", async () => {
   const confirmed = await confirmCard(client(200, { status: "confirmed", txn_ids: ["t1"] }), card());
-  assert.equal(confirmed.ok, true);
+  assert.deepEqual(confirmed, { ok: true });
   const moved = await confirmCard(client(409, { code: "proposal_changed", proposal: { hash: "b".repeat(64), allocations: [] } }), card());
-  assert.equal(moved.ok, false);
+  assert.ok(!("ok" in moved));
+  assert.equal(moved.code, "proposal_changed");
   assert.equal(changedCard(card(), moved)?.hash, "b".repeat(64));
-  assert.equal(changedCard(card(), { ok: true }), null);
+  const bare = await confirmCard(client(409, { code: "conflict" }), card());
+  assert.ok(!("ok" in bare));
+  assert.equal(changedCard(card(), bare), null);
   const skipped = await skipCards(client(200, { status: "skipped", count: 2 }), ["line", "fee"], "duplicate");
   assert.equal("ok" in skipped ? skipped.ok : false, true);
   const blocked = await skipCards(client(409, { code: "group_incomplete" }), ["line"], "not_ours");
@@ -87,25 +86,12 @@ void test("a bulk confirm sends the summary the dialog showed", async () => {
     totalCount: 1,
     totalMinor: -1000,
   };
-  const seen: { body?: unknown } = {};
-  const posted = await confirmMany(capturing(409, { code: "attestation_mismatch" }, seen), [card()], summary);
-  assert.equal(posted.ok, false);
-  const body = seen.body as { items?: { row_id: string }[]; attestation?: { total_count: number } };
+  const seen: Seen[] = [];
+  const posted = await confirmMany(record(client(409, { code: "attestation_mismatch" }), seen), [card()], summary);
+  assert.equal("code" in posted ? posted.code : "", "attestation_mismatch");
+  const body = seen[0]?.body as { items?: { row_id: string }[]; attestation?: { total_count: number } };
   assert.equal(body.items?.[0]?.row_id, "line");
   assert.equal(body.attestation?.total_count, 1);
   const registered = await confirmMany(client(200, { status: "confirmed", txn_ids: [] }), [card()], summary);
-  assert.equal(registered.ok, true);
+  assert.deepEqual(registered, { ok: true });
 });
-
-function capturing(status: number, data: unknown, seen: { body?: unknown }): Client<paths> {
-  const response = new Response(null, { status });
-  const sent = Promise.resolve({ data, response });
-  return {
-    GET: () => sent,
-    POST: (_path: string, init?: { body?: unknown }) => {
-      seen.body = init?.body;
-      return sent;
-    },
-    PATCH: () => sent,
-  } as unknown as Client<paths>;
-}

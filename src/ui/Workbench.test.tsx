@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { act, createElement } from "react";
 
+import { refused, type Failure } from "../api/outcome.ts";
 import type { BenchActions } from "../api/workbench.ts";
 import { holdProposal } from "../domain/workbench.ts";
 import type { EditorActions, EditorCatalog, TestReport } from "../api/ruleEditor.ts";
@@ -25,7 +26,7 @@ const report: TestReport = { matched: 0, changes: 0, pending: 0, sample: [], adH
 function editorActions(): EditorActions {
   return {
     loadCatalog: () => Promise.resolve(catalog),
-    loadRule: () => Promise.resolve({ code: "not_found" }),
+    loadRule: () => Promise.resolve(refused(409, "not_found")),
     createRule: () => Promise.resolve({ id: "r1", version: 1 }),
     saveRule: () => Promise.resolve({ id: "r1", version: 1 }),
     validateRule: () => Promise.resolve(null),
@@ -177,8 +178,8 @@ void test("a refused page can be retried and a bad file stays unread", async () 
   const suggestions = await renderWithLocale(createElement(Workbench, {
     path: "/rules/suggestions",
     actions: actions({
-      suggestions: () => Promise.resolve(fail ? { code: "not_found" } : { items: [], complete: true }),
-      accept: () => Promise.resolve({ code: "conflict" }),
+      suggestions: () => Promise.resolve(fail ? refused(409, "not_found") : { items: [], complete: true }),
+      accept: () => Promise.resolve(refused(409, "conflict")),
     }),
     onNavigate: () => undefined,
   }), "pt-PT");
@@ -191,7 +192,7 @@ void test("a refused page can be retried and a bad file stays unread", async () 
   suggestions.unmount();
   const history = await renderWithLocale(createElement(HistoryScreen, {
     path: "/rules/r1/history",
-    actions: actions({ revisions: () => Promise.resolve({ code: "not_found" }) }),
+    actions: actions({ revisions: () => Promise.resolve(refused(409, "not_found")) }),
     onNavigate: () => undefined,
   }), "pt-PT");
   await settle();
@@ -207,8 +208,8 @@ void test("a refused page can be retried and a bad file stays unread", async () 
   const exchange = await renderWithLocale(createElement(Workbench, {
     path: "/rules/exchange",
     actions: actions({
-      exportRules: () => Promise.resolve({ code: "not_found" }),
-      importRules: () => Promise.resolve({ code: "rule_invalid" }),
+      exportRules: () => Promise.resolve(refused(409, "not_found")),
+      importRules: () => Promise.resolve(refused(409, "rule_invalid")),
     }),
     onNavigate: () => undefined,
   }), "pt-PT");
@@ -240,7 +241,7 @@ void test("a late page is ignored and a conflict select is kept", async () => {
   const visited: string[] = [];
   const view = await renderWithLocale(createElement(Workbench, {
     path: "/rules/suggestions",
-    actions: actions({ accept: () => Promise.resolve({ code: "conflict" }), lint: () => Promise.resolve({ code: "not_found" }) }),
+    actions: actions({ accept: () => Promise.resolve(refused(409, "conflict")), lint: () => Promise.resolve(refused(409, "not_found")) }),
     onNavigate: (path) => { visited.push(path); },
   }), "pt-PT");
   await settle();
@@ -251,7 +252,7 @@ void test("a late page is ignored and a conflict select is kept", async () => {
   view.unmount();
   const merchants = await renderWithLocale(createElement(Workbench, {
     path: "/rules/merchants",
-    actions: actions({ deleteAlias: () => Promise.resolve({ code: "conflict" }) }),
+    actions: actions({ deleteAlias: () => Promise.resolve(refused(409, "conflict")) }),
     onNavigate: () => undefined,
   }), "pt-PT");
   await settle();
@@ -269,7 +270,7 @@ void test("a late page is ignored and a conflict select is kept", async () => {
         if (calls === 1) {
           return Promise.resolve({ groups: [{ op: "create", name: "Grupo teste", source: "Grupo teste" }], rules: [], templates: [], aliases: [], errors: [] });
         }
-        return Promise.resolve({ code: "rule_invalid" });
+        return Promise.resolve(refused(409, "rule_invalid"));
       },
     }),
     onNavigate: () => undefined,
@@ -302,15 +303,15 @@ void test("a late page is ignored and a conflict select is kept", async () => {
 });
 
 void test("restoring a revision opens the rule", async () => {
-  let releaseHistory: (value: { readonly code: string }) => void = () => undefined;
-  const waiting = new Promise<{ readonly code: string }>((resolve) => { releaseHistory = resolve; });
+  let releaseHistory: (value: Failure) => void = () => undefined;
+  const waiting = new Promise<Failure>((resolve) => { releaseHistory = resolve; });
   const pendingHistory = await renderWithLocale(createElement(HistoryScreen, {
     path: "/rules/r1/history",
     actions: actions({ revisions: () => waiting }),
     onNavigate: () => undefined,
   }), "pt-PT");
   pendingHistory.unmount();
-  await act(async () => { releaseHistory({ code: "not_found" }); await Promise.resolve(); });
+  await act(async () => { releaseHistory(refused(409, "not_found")); await Promise.resolve(); });
   const visited: string[] = [];
   const view = await renderWithLocale(createElement(HistoryScreen, {
     path: "/rules/r1/history",

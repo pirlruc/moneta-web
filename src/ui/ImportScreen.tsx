@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { reportValue } from "../app/actions.ts";
-import { errorText } from "../i18n/messages.ts";
+import type { Failure } from "../api/outcome.ts";
+import { useAction, useLoad } from "./remote.ts";
+import { Alert, Reloaded, Waiting } from "./Remote.tsx";
 import {
   canUpload,
   initialWizard,
@@ -19,15 +21,19 @@ import {
   type WizardState,
 } from "../domain/importWizard.ts";
 
+const IMPORT = "import";
+const FAILURE = "import-failure";
+const HISTORY_NOTICE = "import-history-notice";
+
 const decimalComma = "comma";
 const decimalDot = "dot";
 
 /** What the screen asks the engine to do. None of these register a line. */
 export interface ImportActions {
-  readonly load: () => Promise<ImportCatalog>;
-  readonly upload: (accountId: string, file: File) => Promise<{ readonly code: string } | { readonly batchId: string; readonly pending: number; readonly skipped: number; readonly possibleDuplicates: number }>;
-  readonly saveProfile: (draft: ProfileDraft) => Promise<{ readonly code: string } | { readonly id: string }>;
-  readonly revert: (batchId: string) => Promise<{ readonly code: string } | null>;
+  readonly load: () => Promise<ImportCatalog | Failure>;
+  readonly upload: (accountId: string, file: File) => Promise<Failure | { readonly batchId: string; readonly pending: number; readonly skipped: number; readonly possibleDuplicates: number }>;
+  readonly saveProfile: (draft: ProfileDraft) => Promise<Failure | { readonly id: string }>;
+  readonly revert: (batchId: string) => Promise<Failure | null>;
 }
 
 /** Upload form and import history. Confirmation happens on Review. */
@@ -40,72 +46,72 @@ export function ImportScreen({
   readonly actions: ImportActions;
   readonly onNavigate: (path: string) => void;
 }) {
-  const { t, i18n } = useTranslation();
-  const [catalog, setCatalog] = useState<ImportCatalog | null>(null);
+  const { t } = useTranslation();
+  const read = useCallback(() => actions.load(), [actions]);
+  const loaded = useLoad(read);
+  const catalog = loaded.value;
   const [wizard, setWizard] = useState(initialWizard);
   const [file, setFile] = useState<File | null>(null);
   const [revertId, setRevertId] = useState<string | null>(null);
-  const [historyNotice, setHistoryNotice] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    void actions.load().then((value) => {
-      if (live) {
-        setCatalog(value);
-      }
-    });
-    return () => {
-      live = false;
-    };
-  }, [actions]);
+  const sending = useAction([wizard.step, wizard.accountId, wizard.profileId, wizard.fileName].join("\n"));
+  const reverting = useAction();
   if (catalog === null) {
-    return <p data-testid="import-loading">{t("import.loading")}</p>;
+    return <Waiting prefix={IMPORT} failure={loaded.failure} onRetry={loaded.reload} />;
   }
   if (isHistoryPath(path)) {
     return (
-      <HistoryTable
+      <>
+        <Reloaded prefix={IMPORT} load={loaded} />
+        <HistoryTable
+          catalog={catalog}
+          revertId={revertId}
+          onRevert={setRevertId}
+          notice={reverting.failure}
+          onConfirm={(id) => {
+            reverting.run(() => actions.revert(id), () => {
+              setRevertId(null);
+              loaded.reload();
+            }, () => { setRevertId(null); });
+          }}
+          onNavigate={onNavigate}
+        />
+      </>
+    );
+  }
+  return (
+    <>
+      <Reloaded prefix={IMPORT} load={loaded} />
+      <Alert testId={FAILURE} failure={sending.failure} />
+      <Wizard
         catalog={catalog}
-        revertId={revertId}
-        onRevert={setRevertId}
-        notice={historyNotice === null ? "" : errorText(i18n, historyNotice)}
-        onConfirm={(id) => {
-          void actions.revert(id).then((result) => {
-            setHistoryNotice(result === null ? null : result.code);
-            setRevertId(null);
-            return actions.load().then(setCatalog);
+        wizard={wizard}
+        notice={noticeOf(wizard.error, t)}
+        onFile={(next) => {
+          setFile(next);
+          setWizard(reduceWizard(wizard, picked(next)));
+        }}
+        onAccount={(id) => { setWizard(reduceWizard(wizard, { type: "account", id })); }}
+        onProfile={(id) => { setWizard(reduceWizard(wizard, { type: "profile", id })); }}
+        onMap={() => { setWizard(reduceWizard(wizard, { type: "map" })); }}
+        onBack={() => { setWizard(reduceWizard(wizard, { type: "reset" })); }}
+        onUpload={() => {
+          if (file === null || wizard.accountId === null) {
+            return;
+          }
+          const accountId = wizard.accountId;
+          sending.run(() => actions.upload(accountId, file), (result) => {
+            setWizard(reduceWizard(wizard, staged(result, file.name)));
+          });
+        }}
+        onSave={(draft) => {
+          sending.run(() => actions.saveProfile(draft), (result) => {
+            setWizard(reduceWizard(wizard, { type: "profileSaved", id: result.id }));
+            loaded.replace({ ...catalog, profiles: [...catalog.profiles, { id: result.id, name: draft.name }] });
           });
         }}
         onNavigate={onNavigate}
       />
-    );
-  }
-  return (
-    <Wizard
-      catalog={catalog}
-      wizard={wizard}
-      notice={noticeOf(wizard.error, i18n, t)}
-      onFile={(next) => {
-        setFile(next);
-        setWizard(reduceWizard(wizard, picked(next)));
-      }}
-      onAccount={(id) => { setWizard(reduceWizard(wizard, { type: "account", id })); }}
-      onProfile={(id) => { setWizard(reduceWizard(wizard, { type: "profile", id })); }}
-      onMap={() => { setWizard(reduceWizard(wizard, { type: "map" })); }}
-      onBack={() => { setWizard(reduceWizard(wizard, { type: "reset" })); }}
-      onUpload={() => {
-        void sendFile(file, wizard, actions).then((event) => { setWizard(reduceWizard(wizard, event)); });
-      }}
-      onSave={(draft) => {
-        void actions.saveProfile(draft).then((result) => {
-          if ("id" in result) {
-            setWizard(reduceWizard(wizard, { type: "profileSaved", id: result.id }));
-            setCatalog({ ...catalog, profiles: [...catalog.profiles, { id: result.id, name: draft.name }] });
-          } else {
-            setWizard(reduceWizard(wizard, { type: "fail", code: result.code }));
-          }
-        });
-      }}
-      onNavigate={onNavigate}
-    />
+    </>
   );
 }
 
@@ -116,30 +122,15 @@ function picked(next: File | null): WizardEvent {
   return { type: "pick", name: next.name, size: next.size };
 }
 
-function noticeOf(
-  code: string | null,
-  instance: Parameters<typeof errorText>[0],
-  t: (key: "import.too_large" | "import.kind") => string,
-): string {
+function noticeOf(code: string | null, t: (key: "import.too_large" | "import.kind") => string): string {
   const key = noticeKey(code);
-  if (key !== null) {
-    return t(key);
-  }
-  if (code === null) {
-    return "";
-  }
-  return errorText(instance, code);
+  return key === null ? "" : t(key);
 }
 
-/** Turn an upload into a wizard event. A missing file is a local refusal. */
-export async function sendFile(file: File | null, wizard: WizardState, actions: ImportActions): Promise<WizardEvent> {
-  if (file === null || wizard.accountId === null) {
-    return { type: "fail", code: "invalid_body" };
-  }
-  const result = await actions.upload(wizard.accountId, file);
-  if ("code" in result) {
-    return { type: "fail", code: result.code };
-  }
+function staged(
+  result: { readonly batchId: string; readonly pending: number; readonly skipped: number; readonly possibleDuplicates: number },
+  fileName: string,
+): WizardEvent {
   return {
     type: "staged",
     batch: {
@@ -147,7 +138,7 @@ export async function sendFile(file: File | null, wizard: WizardState, actions: 
       pending: result.pending,
       skipped: result.skipped,
       possibleDuplicates: result.possibleDuplicates,
-      fileName: file.name,
+      fileName,
     },
   };
 }
@@ -330,7 +321,7 @@ function HistoryTable({
 }: {
   readonly catalog: ImportCatalog;
   readonly revertId: string | null;
-  readonly notice: string;
+  readonly notice: Failure | null;
   readonly onRevert: (id: string | null) => void;
   readonly onConfirm: (id: string) => void;
   readonly onNavigate: (path: string) => void;
@@ -368,7 +359,7 @@ function HistoryTable({
     );
   return (
     <section data-testid="import-history-panel">
-      <p data-testid="import-history-notice">{notice}</p>
+      <Alert testId={HISTORY_NOTICE} failure={notice} />
       {rows}
     </section>
   );

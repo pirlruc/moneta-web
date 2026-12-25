@@ -1,18 +1,25 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { followLink } from "../app/actions.ts";
 import { bindPaletteKeys } from "../app/keys.ts";
-import { pageLabel, PAGES } from "../domain/commands.ts";
+import { pageLabel, PAGES, titleKey } from "../domain/commands.ts";
 import type { Locale } from "../domain/format.ts";
 import { nextTheme, type Theme } from "../domain/theme.ts";
+import type { Failure } from "../api/outcome.ts";
 import { CommandPalette } from "./CommandPalette.tsx";
+import { Alert } from "./Remote.tsx";
+import { useDocumentTitle } from "./useDocumentTitle.ts";
+
+const SHELL_ERROR = "shell-error";
 
 /** Signed-in frame: navigation, theme, language, and the palette. */
 export function Shell({
   path,
   theme,
   palette,
+  hidden = false,
+  failure = null,
   onNavigate,
   onTheme,
   onLocale,
@@ -23,6 +30,9 @@ export function Shell({
   readonly path: string;
   readonly theme: Theme;
   readonly palette: boolean;
+  /** Behind the sign-in form, which then owns the document title. */
+  readonly hidden?: boolean;
+  readonly failure?: Failure | null;
   readonly onNavigate: (path: string) => void;
   readonly onTheme: (theme: Theme) => void;
   readonly onLocale: (locale: Locale) => void;
@@ -33,6 +43,8 @@ export function Shell({
   const { t } = useTranslation();
   const upcoming = nextTheme(theme);
   useEffect(() => bindPaletteKeys(onPalette), [onPalette]);
+  useDocumentTitle(hidden ? null : titleKey(path));
+  const heading = useHeadingFocus(path);
   return (
     <div className="shell">
       <nav className="sidebar" data-testid="sidebar">
@@ -70,11 +82,29 @@ export function Shell({
           </button>
         </header>
         <main>
-          <h1 data-testid="page-title">{t(pageLabel(path))}</h1>
+          <h1 data-testid="page-title" ref={heading} tabIndex={-1}>{t(pageLabel(path))}</h1>
+          <Alert testId={SHELL_ERROR} failure={failure} />
           {children}
         </main>
         {palette ? <CommandPalette onNavigate={onNavigate} /> : null}
       </div>
     </div>
   );
+}
+
+/**
+ * Focus the heading after a navigation (WEB-A11Y-005). A change of query is
+ * the same page, so a filter keeps the focus it has.
+ */
+function useHeadingFocus(path: string) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const page = path.split("?")[0] ?? path;
+  const shown = useRef(page);
+  useEffect(() => {
+    if (shown.current !== page) {
+      shown.current = page;
+      heading.current?.focus();
+    }
+  }, [page]);
+  return heading;
 }

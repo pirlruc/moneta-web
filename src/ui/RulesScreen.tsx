@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { RuleBundle, RuleList, RulesActions } from "../api/rules.ts";
+import type { RuleList, RulesActions } from "../api/rules.ts";
 import {
   byPriority,
   canReorder,
@@ -19,13 +19,16 @@ import {
   type RuleQuery,
   type RuleRow,
 } from "../domain/rules.ts";
-import { errorText } from "../i18n/messages.ts";
+import type { Failure } from "../api/outcome.ts";
+import { useAction, useLoad, type Action } from "./remote.ts";
+import { Alert, Reloaded, Waiting } from "./Remote.tsx";
 import { BenchNav } from "./Workbench.tsx";
 
 const RULE = "rule";
 const BLANK = "";
 const YES = "true";
 const NO = "false";
+const DONE = true;
 
 /** The rules list: groups, reorder, and bulk edits. Nothing here registers a line. */
 export function RulesScreen({
@@ -37,25 +40,25 @@ export function RulesScreen({
   readonly actions: RulesActions;
   readonly onNavigate: (path: string) => void;
 }) {
-  const [nonce, setNonce] = useState(0);
   const { t } = useTranslation();
-  const loaded = useBundle(actions, path, nonce);
-  const reload = () => { setNonce((value) => value + 1); };
-  if (loaded.bundle === null) {
-    return <Wait failure={loaded.failure} onRetry={reload} />;
+  const read = useCallback(() => actions.load(path), [actions, path]);
+  const loaded = useLoad(read, { keep: true });
+  if (loaded.value === null) {
+    return <Waiting prefix={RULE} failure={loaded.failure} onRetry={loaded.reload} />;
   }
   return (
     <div>
       <a data-testid={`${RULE}-new`} href="/rules/new" onClick={(event) => { event.preventDefault(); onNavigate("/rules/new"); }}>{t("rule.new")}</a>
       <BenchNav onNavigate={onNavigate} />
-      <Filters path={path} groups={loaded.bundle.groups} onNavigate={onNavigate} />
-      <GroupBar groups={loaded.bundle.groups} actions={actions} onChanged={reload} />
+      <Reloaded prefix={RULE} load={loaded} />
+      <Filters path={path} groups={loaded.value.groups} onNavigate={onNavigate} />
+      <GroupBar groups={loaded.value.groups} actions={actions} onChanged={loaded.reload} />
       <RuleList
         path={path}
-        rules={loaded.bundle.rules}
-        groups={loaded.bundle.groups}
+        rules={loaded.value.rules}
+        groups={loaded.value.groups}
         actions={actions}
-        onChanged={reload}
+        onChanged={loaded.reload}
         onNavigate={onNavigate}
       />
     </div>
@@ -148,9 +151,9 @@ function GroupBar({
   readonly actions: RulesActions;
   readonly onChanged: () => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [name, setName] = useState("");
-  const [failure, setFailure] = useState<string | null>(null);
+  const writing = useAction();
   return (
     <div>
       {groups.map((group) => (
@@ -161,9 +164,8 @@ function GroupBar({
             type="checkbox"
             checked={group.enabled}
             onChange={(event) => {
-              void actions.setGroupEnabled(group.id, event.currentTarget.checked).then((result) => {
-                finish(result, setFailure, onChanged);
-              });
+              const enabled = event.currentTarget.checked;
+              write(writing, () => actions.setGroupEnabled(group.id, enabled), onChanged);
             }}
           />
         </label>
@@ -175,12 +177,10 @@ function GroupBar({
           if (name.trim() === "") {
             return;
           }
-          void actions.createGroup(name.trim()).then((result) => {
-            if (result === null) {
-              setName("");
-            }
-            finish(result, setFailure, onChanged);
-          });
+          write(writing, () => actions.createGroup(name.trim()), () => {
+            setName("");
+            onChanged();
+          }, onChanged);
         }}
       >
         <label>
@@ -189,7 +189,7 @@ function GroupBar({
         </label>
         <button data-testid={`${RULE}-group-save`} type="submit" disabled={name.trim() === ""}>{t("rule.create")}</button>
       </form>
-      {failure === null ? null : <p data-testid={`${RULE}-group-error`}>{errorText(i18n, failure)}</p>}
+      <Alert testId={`${RULE}-group-error`} failure={writing.failure} />
     </div>
   );
 }
@@ -209,7 +209,7 @@ function RuleList({
   readonly onChanged: () => void;
   readonly onNavigate: (path: string) => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const query = ruleQuery(path);
   const sorted = byPriority(rules.items);
   const baseKey = sorted.map((rule) => rule.id).join("\n");
@@ -218,7 +218,7 @@ function RuleList({
   const [hidden, setHidden] = useState<readonly string[]>([]);
   const [confirm, setConfirm] = useState("");
   const [moveGroup, setMoveGroup] = useState("");
-  const [failure, setFailure] = useState<string | null>(null);
+  const writing = useAction();
   const [updated, setUpdated] = useState<number | null>(null);
   useEffect(() => { setOrder(idsOf(baseKey)); }, [baseKey]);
   const allowed = canReorder(query) && rules.complete;
@@ -241,10 +241,10 @@ function RuleList({
           onToggle={() => { setHidden(toggle(hidden, group.id)); }}
           onMove={(id, delta) => { move(order, id, delta, allowed, setOrder); }}
           onPick={(id, on) => { setPicked(toggle(picked, id, on)); }}
-          onSwitch={(id, enabled) => { void runBulk(actions, enabled ? "enable" : "disable", [id], "", setFailure, setUpdated, onChanged); }}
-          onDuplicate={(id) => { void actions.duplicate(id).then((result) => { finish(result, setFailure, onChanged); }); }}
+          onSwitch={(id, enabled) => { runBulk(writing, actions, enabled ? "enable" : "disable", [id], "", setUpdated, onChanged); }}
+          onDuplicate={(id) => { write(writing, () => actions.duplicate(id), onChanged); }}
           onArchive={(id) => { setConfirm(id); }}
-          onConfirmArchive={(id) => { void actions.archive(id).then((result) => { setConfirm(""); finish(result, setFailure, onChanged); }); }}
+          onConfirmArchive={(id) => { write(writing, () => actions.archive(id), () => { setConfirm(""); onChanged(); }); }}
           onOpen={(id) => { onNavigate(`/rules/${id}`); }}
         />
       ))}
@@ -259,10 +259,10 @@ function RuleList({
         onToggle={() => { setHidden(toggle(hidden, BLANK)); }}
         onMove={(id, delta) => { move(order, id, delta, allowed, setOrder); }}
         onPick={(id, on) => { setPicked(toggle(picked, id, on)); }}
-        onSwitch={(id, enabled) => { void runBulk(actions, enabled ? "enable" : "disable", [id], "", setFailure, setUpdated, onChanged); }}
-        onDuplicate={(id) => { void actions.duplicate(id).then((result) => { finish(result, setFailure, onChanged); }); }}
+        onSwitch={(id, enabled) => { runBulk(writing, actions, enabled ? "enable" : "disable", [id], "", setUpdated, onChanged); }}
+        onDuplicate={(id) => { write(writing, () => actions.duplicate(id), onChanged); }}
         onArchive={(id) => { setConfirm(id); }}
-        onConfirmArchive={(id) => { void actions.archive(id).then((result) => { setConfirm(""); finish(result, setFailure, onChanged); }); }}
+        onConfirmArchive={(id) => { write(writing, () => actions.archive(id), () => { setConfirm(""); onChanged(); }); }}
         onOpen={(id) => { onNavigate(`/rules/${id}`); }}
       />
       <button
@@ -270,7 +270,7 @@ function RuleList({
         type="button"
         disabled={!allowed || sameOrder(order, idsOf(baseKey))}
         onClick={() => {
-          void actions.reorder(rules.version, order).then((result) => { finish(result, setFailure, onChanged); });
+          write(writing, () => actions.reorder(rules.version, order), onChanged);
         }}
       >
         {t("rule.save_order")}
@@ -280,10 +280,10 @@ function RuleList({
         picked={picked}
         moveGroup={moveGroup}
         onMoveGroup={setMoveGroup}
-        onBulk={(op) => { void runBulk(actions, op, picked, moveGroup, setFailure, setUpdated, onChanged); }}
+        onBulk={(op) => { runBulk(writing, actions, op, picked, moveGroup, setUpdated, onChanged); }}
       />
       {updated === null ? null : <p data-testid={`${RULE}-updated`}>{t("rule.hits_count", { recent: updated, total: updated })}</p>}
-      {failure === null ? null : <p data-testid={`${RULE}-error`}>{errorText(i18n, failure)}</p>}
+      <Alert testId={`${RULE}-error`} failure={writing.failure} />
     </div>
   );
 }
@@ -462,69 +462,44 @@ function BulkBar({
   );
 }
 
-function Wait({ failure, onRetry }: { readonly failure: string | null; readonly onRetry: () => void }) {
-  const { t, i18n } = useTranslation();
-  if (failure !== null) {
-    return (
-      <section data-testid={`${RULE}-error-panel`}>
-        <p data-testid={`${RULE}-error`}>{errorText(i18n, failure)}</p>
-        <button data-testid={`${RULE}-retry`} type="button" onClick={onRetry}>{t("dash.retry")}</button>
-      </section>
-    );
-  }
-  return <p data-testid={`${RULE}-loading`}>{t("dash.loading")}</p>;
+/** A write that answers nothing. A refusal also reads the list again. */
+function write(
+  writing: Action,
+  work: () => Promise<Failure | null>,
+  done: () => void,
+  refresh: () => void = done,
+): void {
+  writing.run(
+    async () => (await work()) ?? DONE,
+    done,
+    (failure) => { onRefusal(failure, refresh); },
+  );
 }
 
-function useBundle(actions: RulesActions, path: string, nonce: number): { readonly bundle: RuleBundle | null; readonly failure: string | null } {
-  const [bundle, setBundle] = useState<RuleBundle | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    void actions.load(path).then((page) => {
-      if (!live) {
-        return;
-      }
-      if ("code" in page) {
-        setFailure(page.code);
-        setBundle(null);
-        return;
-      }
-      setFailure(null);
-      setBundle(page);
-    });
-    return () => { live = false; };
-  }, [actions, path, nonce]);
-  return { bundle, failure };
-}
-
-function finish(result: { readonly code: string } | null, setFailure: (code: string | null) => void, onChanged: () => void): void {
-  if (result !== null) {
-    setFailure(result.code);
-  } else {
-    setFailure(null);
+function onRefusal(failure: Failure, refresh: () => void): void {
+  if (failure.kind === "refused") {
+    refresh();
   }
-  onChanged();
 }
 
 function runBulk(
+  writing: Action,
   actions: RulesActions,
   op: BulkOp,
   ids: readonly string[],
   groupId: string,
-  setFailure: (code: string | null) => void,
   setUpdated: (count: number | null) => void,
   onChanged: () => void,
-): Promise<void> {
-  return actions.bulk(op, ids, groupId).then((result) => {
-    if ("code" in result) {
-      setFailure(result.code);
-      setUpdated(null);
-      return;
-    }
-    setFailure(null);
-    setUpdated(result.updated);
-    onChanged();
-  });
+): void {
+  setUpdated(null);
+  writing.run(
+    () => actions.bulk(op, ids, groupId),
+    (result) => {
+      setUpdated(result.updated);
+      onChanged();
+    },
+    (failure) => { onRefusal(failure, onChanged); },
+  );
 }
 
 function move(

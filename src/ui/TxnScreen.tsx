@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { ExplainView, LedgerActions } from "../api/ledger.ts";
+import { refused, type Failure } from "../api/outcome.ts";
 import type { RunActions } from "../api/reclassify.ts";
 import { reportValue } from "../app/actions.ts";
 import type { ExplainTrace } from "../domain/explain.ts";
@@ -18,16 +19,21 @@ import {
   type TxnPage,
 } from "../domain/txnRead.ts";
 import { runHref, windowReady, type RunWindow } from "../domain/reclassify.ts";
-import { errorText } from "../i18n/messages.ts";
 import { MoneyInput } from "./MoneyInput.tsx";
+import { useAction, useLoad } from "./remote.ts";
+import { Alert, Reloaded, Waiting } from "./Remote.tsx";
 import { WindowFields } from "./RunScreen.tsx";
 
-const IDLE_RUNS: RunActions = {
-  preview: () => Promise.resolve({ code: "not_found" }),
-  load: () => Promise.resolve({ code: "not_found" }),
-  apply: () => Promise.resolve({ code: "not_found" }),
-  revert: () => Promise.resolve({ code: "not_found" }),
-};
+const TXN = "txn";
+const REAPPLY_ERROR = "txn-reapply-error";
+const NOTICE = "txn-notice";
+const EXPLAIN_ERROR = "txn-explain-error";
+const EXPLAIN_RETRY = "txn-explain-retry";
+const PREFILL_ERROR = "txn-explain-prefill";
+
+const NO_RUNS = () => Promise.resolve(refused(404, "not_found"));
+
+const IDLE_RUNS: RunActions = { preview: NO_RUNS, load: NO_RUNS, apply: NO_RUNS, revert: NO_RUNS };
 
 /** Registered lines and the drawer that edits their split. */
 export function TxnScreen({
@@ -41,119 +47,78 @@ export function TxnScreen({
   readonly runs?: RunActions;
   readonly onNavigate: (path: string) => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { i18n } = useTranslation();
   const locale = i18n.language === "en" ? "en" : "pt-PT";
-  const [bundle, setBundle] = useState<{ catalog: TxnCatalog; page: TxnPage } | null>(null);
-  const [detail, setDetail] = useState<TxnDetail | null>(null);
-  const [explained, setExplained] = useState<ExplainView | null>(null);
-  const [explainFailure, setExplainFailure] = useState<string | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
-  const [attempt, setAttempt] = useState(0);
   const query = txnQuery(path);
   const categoryId = txnCategory(path);
   const id = txnId(path);
-  useEffect(() => {
-    let live = true;
-    void actions.load(query, categoryId).then((value) => {
-      if (!live) {
-        return;
-      }
-      if ("code" in value) {
-        setFailure(value.code);
-        setBundle(null);
-        return;
-      }
-      setFailure(null);
-      setBundle(value);
-    });
-    return () => {
-      live = false;
-    };
-  }, [actions, query, categoryId, attempt]);
-  useEffect(() => {
-    if (id === null) {
-      return;
-    }
-    let live = true;
-    void actions.detail(id).then((value) => {
-      if (live) {
-        setDetail("code" in value ? null : value);
-        if ("code" in value) {
-          setFailure(value.code);
-        }
-      }
-    });
-    return () => {
-      live = false;
-    };
-  }, [actions, id, attempt]);
-  useEffect(() => {
-    if (id === null) {
-      return;
-    }
-    let live = true;
-    void actions.explain(id).then((value) => {
-      if (!live) {
-        return;
-      }
-      if ("code" in value) {
-        setExplained(null);
-        setExplainFailure(value.code);
-        return;
-      }
-      setExplainFailure(null);
-      setExplained(value);
-    });
-    return () => {
-      live = false;
-    };
-  }, [actions, id, attempt]);
-  if (bundle === null) {
-    return failure === null ? <p data-testid="txn-loading">{t("txn.loading")}</p> : (
-      <ErrorPanel code={failure} onRetry={() => { setAttempt(attempt + 1); setFailure(null); }} />
-    );
-  }
-  if (id === null) {
-    return (
-      <TxnList
-        page={bundle.page}
-        catalog={bundle.catalog}
-        locale={locale}
-        query={query}
-        runs={runs}
-        onNavigate={onNavigate}
-      />
-    );
-  }
-  if (detail === null) {
-    return failure === null ? <p data-testid="txn-loading">{t("txn.loading")}</p> : (
-      <ErrorPanel code={failure} onRetry={() => { setAttempt(attempt + 1); setFailure(null); }} />
-    );
+  const readList = useCallback(() => actions.load(query, categoryId), [actions, query, categoryId]);
+  const listed = useLoad(readList);
+  if (listed.value === null) {
+    return <Waiting prefix={TXN} failure={listed.failure} onRetry={listed.reload} />;
   }
   return (
-    <TxnDrawer
-      detail={detail}
-      catalog={bundle.catalog}
-      locale={locale}
-      notice={failure}
-      explained={explained}
-      explainFailure={explainFailure}
-      runs={runs}
-      onBack={() => { onNavigate(listPath()); }}
-      onNavigate={onNavigate}
-      onCreate={openNew(onNavigate)}
-      onPrefill={(itemId) => actions.prefill(itemId)}
-      onSave={(body) => {
-        void actions.save(id, body).then((value) => {
-          if ("code" in value) {
-            setFailure(value.code);
-            return;
-          }
-          setFailure(null);
-          setDetail(value);
-        });
-      }}
-    />
+    <>
+      <Reloaded prefix={TXN} load={listed} />
+      {id === null ? (
+        <TxnList
+          page={listed.value.page}
+          catalog={listed.value.catalog}
+          locale={locale}
+          query={query}
+          runs={runs}
+          onNavigate={onNavigate}
+        />
+      ) : (
+        <Line id={id} catalog={listed.value.catalog} locale={locale} actions={actions} runs={runs} onNavigate={onNavigate} />
+      )}
+    </>
+  );
+}
+
+/** One registered line and why it has its category. */
+function Line({
+  id,
+  catalog,
+  locale,
+  actions,
+  runs,
+  onNavigate,
+}: {
+  readonly id: string;
+  readonly catalog: TxnCatalog;
+  readonly locale: Locale;
+  readonly actions: LedgerActions;
+  readonly runs: RunActions;
+  readonly onNavigate: (path: string) => void;
+}) {
+  const readDetail = useCallback(() => actions.detail(id), [actions, id]);
+  const readExplain = useCallback(() => actions.explain(id), [actions, id]);
+  const detail = useLoad(readDetail);
+  const explained = useLoad(readExplain);
+  const saving = useAction(id);
+  if (detail.value === null) {
+    return <Waiting prefix={TXN} failure={detail.failure} onRetry={detail.reload} />;
+  }
+  return (
+    <>
+      <Reloaded prefix={TXN} load={detail} />
+      <TxnDrawer
+        detail={detail.value}
+        catalog={catalog}
+        locale={locale}
+        notice={saving.failure}
+        explained={explained.value}
+        explainFailure={explained.failure}
+        onExplainRetry={explained.reload}
+        runs={runs}
+        onBack={() => { onNavigate(listPath()); }}
+        onNavigate={onNavigate}
+        onCreate={openNew(onNavigate)}
+        onPrefill={actions.prefill}
+        onSave={(body) => { saving.run(() => actions.save(id, body), detail.replace); }}
+      />
+    </>
   );
 }
 
@@ -166,10 +131,10 @@ function Reapply({
   readonly runs: RunActions;
   readonly onNavigate: (path: string) => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<RunWindow>({ from: "", to: "", accountId: "", includeManual: false });
-  const [failure, setFailure] = useState<string | null>(null);
+  const previewing = useAction(JSON.stringify(draft));
   if (!open) {
     return <button data-testid="txn-reapply" type="button" onClick={() => { setOpen(true); }}>{t("run.reapply")}</button>;
   }
@@ -178,40 +143,15 @@ function Reapply({
       data-testid="txn-reapply-form"
       onSubmit={(event) => {
         event.preventDefault();
-        void preview(runs, draft, onNavigate, setFailure);
+        if (windowReady(draft)) {
+          previewing.run(() => runs.preview(draft), (result) => { onNavigate(runHref(result.id, draft)); });
+        }
       }}
     >
       <WindowFields value={draft} accounts={catalog.accounts} onChange={setDraft} />
-      {failure === null ? null : <p data-testid="txn-reapply-error">{errorText(i18n, failure)}</p>}
+      <Alert testId={REAPPLY_ERROR} failure={previewing.failure} />
       <button data-testid="txn-reapply-go" type="submit" disabled={!windowReady(draft)}>{t("run.preview")}</button>
     </form>
-  );
-}
-
-async function preview(
-  runs: RunActions,
-  draft: RunWindow,
-  onNavigate: (path: string) => void,
-  setFailure: (code: string | null) => void,
-): Promise<void> {
-  if (!windowReady(draft)) {
-    return;
-  }
-  const result = await runs.preview(draft);
-  if ("code" in result) {
-    setFailure(result.code);
-    return;
-  }
-  onNavigate(runHref(result.id, draft));
-}
-
-function ErrorPanel({ code, onRetry }: { readonly code: string; readonly onRetry: () => void }) {
-  const { t, i18n } = useTranslation();
-  return (
-    <section data-testid="txn-error-panel">
-      <p data-testid="txn-error">{errorText(i18n, code)}</p>
-      <button data-testid="txn-retry" type="button" onClick={onRetry}>{t("txn.retry")}</button>
-    </section>
   );
 }
 
@@ -292,6 +232,7 @@ function TxnDrawer({
   notice,
   explained,
   explainFailure,
+  onExplainRetry,
   runs,
   onBack,
   onNavigate,
@@ -302,9 +243,10 @@ function TxnDrawer({
   readonly detail: TxnDetail;
   readonly catalog: TxnCatalog;
   readonly locale: Locale;
-  readonly notice: string | null;
+  readonly notice: Failure | null;
   readonly explained: ExplainView | null;
-  readonly explainFailure: string | null;
+  readonly explainFailure: Failure | null;
+  readonly onExplainRetry: () => void;
   readonly runs: RunActions;
   readonly onBack: () => void;
   readonly onNavigate: (path: string) => void;
@@ -312,11 +254,11 @@ function TxnDrawer({
   readonly onPrefill: LedgerActions["prefill"];
   readonly onSave: (body: Parameters<LedgerActions["save"]>[1]) => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const tags = new Map(catalog.tags.map((tag) => [tag.id, tag.name]));
   const [split, setSplit] = useState(() => splitFrom(detail, tags));
   const [confirming, setConfirming] = useState(false);
-  const [prefillFailure, setPrefillFailure] = useState<string | null>(null);
+  const prefill = useAction(detail.id);
   useEffect(() => {
     const names = new Map(catalog.tags.map((tag) => [tag.id, tag.name]));
     setSplit(splitFrom(detail, names));
@@ -334,24 +276,18 @@ function TxnDrawer({
       <ul data-testid="txn-audit">
         {detail.audit.map((event) => <li key={event.id}>{event.action}</li>)}
       </ul>
-      {notice === null ? null : <p data-testid="txn-notice">{errorText(i18n, notice)}</p>}
+      <Alert testId={NOTICE} failure={notice} />
       <ExplainPanel
         detail={detail}
         explained={explained}
         failure={explainFailure}
-        prefillFailure={prefillFailure}
+        onRetry={onExplainRetry}
+        prefillFailure={prefill.failure}
         catalog={catalog}
         runs={runs}
         onNavigate={onNavigate}
         onCreate={() => {
-          void onPrefill(detail.id).then((value) => {
-            if ("code" in value) {
-              setPrefillFailure(value.code);
-              return;
-            }
-            setPrefillFailure(null);
-            onCreate(value.draft);
-          });
+          prefill.run(() => onPrefill(detail.id), (value) => { onCreate(value.draft); });
         }}
       />
       <SplitForm
@@ -482,6 +418,7 @@ function ExplainPanel({
   detail,
   explained,
   failure,
+  onRetry,
   prefillFailure,
   catalog,
   runs,
@@ -490,22 +427,22 @@ function ExplainPanel({
 }: {
   readonly detail: TxnDetail;
   readonly explained: ExplainView | null;
-  readonly failure: string | null;
-  readonly prefillFailure: string | null;
+  readonly failure: Failure | null;
+  readonly onRetry: () => void;
+  readonly prefillFailure: Failure | null;
   readonly catalog: TxnCatalog;
   readonly runs: RunActions;
   readonly onNavigate: (path: string) => void;
   readonly onCreate: () => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   if (explained === null) {
     return (
       <section data-testid="txn-explain">
         <h2>{t("txn.why")}</h2>
-        {failure === null
-          ? <p data-testid="txn-explain-loading">{t("txn.explain_loading")}</p>
-          : <p data-testid="txn-explain-error">{errorText(i18n, failure)}</p>}
-        {prefillFailure === null ? null : <p data-testid="txn-explain-prefill">{errorText(i18n, prefillFailure)}</p>}
+        {failure === null ? <p data-testid="txn-explain-loading">{t("txn.explain_loading")}</p> : null}
+        <Alert testId={EXPLAIN_ERROR} retryTestId={EXPLAIN_RETRY} failure={failure} onRetry={onRetry} />
+        <Alert testId={PREFILL_ERROR} failure={prefillFailure} />
         <button data-testid="txn-create-rule" type="button" onClick={onCreate}>{t("txn.create_rule")}</button>
       </section>
     );
@@ -534,13 +471,13 @@ function ExplainBody({
 }: {
   readonly detail: TxnDetail;
   readonly explained: ExplainView;
-  readonly prefillFailure: string | null;
+  readonly prefillFailure: Failure | null;
   readonly catalog: TxnCatalog;
   readonly runs: RunActions;
   readonly onNavigate: (path: string) => void;
   readonly onCreate: () => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const trace = explained.trace;
   const fromRule = detail.allocations.some((part) => part.source === "rule");
   return (
@@ -557,7 +494,7 @@ function ExplainBody({
       {trace.stale ? <StaleNotice catalog={catalog} runs={runs} onNavigate={onNavigate} /> : null}
       {trace.actionType === "" ? null : <p data-testid="txn-explain-action">{t("txn.action", { type: trace.actionType })}</p>}
       {explained.override && fromRule ? <p data-testid="txn-explain-override">{t("txn.override")}</p> : null}
-      {prefillFailure === null ? null : <p data-testid="txn-explain-prefill">{errorText(i18n, prefillFailure)}</p>}
+      <Alert testId={PREFILL_ERROR} failure={prefillFailure} />
       <button data-testid="txn-create-rule" type="button" onClick={onCreate}>{t("txn.create_rule")}</button>
     </section>
   );

@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { Client } from "openapi-fetch";
-
-import type { paths } from "../generated/schema.ts";
 import { ruleQuery } from "../domain/rules.ts";
 import {
   archiveRule,
@@ -16,20 +13,10 @@ import {
   rulesActions,
   setGroupEnabled,
 } from "./rules.ts";
+import { answer, apiReturning, fakeApi, record, type Seen } from "../test/api.ts";
 
-interface Seen {
-  readonly path: string;
-  readonly query: unknown;
-  readonly body: unknown;
-}
-
-function client(status: number, data: unknown, seen: Seen[]): Client<paths> {
-  const response = new Response(null, { status });
-  const call = (path: string, init?: { params?: { query?: unknown }; body?: unknown }) => {
-    seen.push({ path, query: init?.params?.query, body: init?.body });
-    return Promise.resolve({ data, response });
-  };
-  return { GET: call, POST: call, PATCH: call } as unknown as Client<paths>;
+function client(status: number, data: unknown, seen: Seen[]) {
+  return record(apiReturning(status, data), seen);
 }
 
 const rule = {
@@ -45,17 +32,12 @@ const rule = {
 void test("the list follows a cursor and stops when it repeats", async () => {
   const seen: Seen[] = [];
   let calls = 0;
-  const api = {
-    GET: (path: string, init?: { params?: { query?: unknown } }) => {
-      calls += 1;
-      seen.push({ path, query: init?.params?.query, body: null });
-      const next = calls === 1 ? "c1" : "c1";
-      const data = calls === 1
-        ? { items: [rule], next_cursor: next }
-        : { items: [{ ...rule, id: "r2", name: "Casa" }], next_cursor: "c1" };
-      return Promise.resolve({ data, response: new Response(null, { status: 200 }) });
-    },
-  } as unknown as Client<paths>;
+  const api = record(fakeApi(() => {
+    calls += 1;
+    return answer(200, calls === 1
+      ? { items: [rule], next_cursor: "c1" }
+      : { items: [{ ...rule, id: "r2", name: "Casa" }], next_cursor: "c1" });
+  }), seen);
   const page = await loadRules(api, ruleQuery("/rules"));
   assert.equal("items" in page ? page.items.length : 0, 2);
   assert.equal("complete" in page ? page.complete : false, true);
@@ -76,15 +58,10 @@ void test("a refused page and a blank body stay on the list", async () => {
 
 void test("a walk that never repeats is incomplete", async () => {
   let calls = 0;
-  const api = {
-    GET: () => {
-      calls += 1;
-      return Promise.resolve({
-        data: { items: [], next_cursor: `c${String(calls)}` },
-        response: new Response(null, { status: 200 }),
-      });
-    },
-  } as unknown as Client<paths>;
+  const api = fakeApi(() => {
+    calls += 1;
+    return answer(200, { items: [], next_cursor: `c${String(calls)}` });
+  });
   const page = await loadRules(api, ruleQuery("/rules"));
   assert.equal("complete" in page ? page.complete : true, false);
   assert.equal(calls, 100);
@@ -113,30 +90,19 @@ void test("reorder, bulk, groups, duplicate, and archive report a refusal", asyn
 });
 
 void test("the bundle loads rules and groups", async () => {
-  const api = {
-    GET: (path: string) => Promise.resolve({
-      data: path.includes("group")
-        ? { items: [{ id: "g1", name: "Grupo teste", enabled: true, sort: 1 }] }
-        : { items: [rule], next_cursor: null },
-      response: new Response(null, { status: 200 }),
-    }),
-  } as unknown as Client<paths>;
+  const api = fakeApi((request) => answer(200, request.url.includes("group")
+    ? { items: [{ id: "g1", name: "Grupo teste", enabled: true, sort: 1 }] }
+    : { items: [rule], next_cursor: null }));
   const wired = rulesActions(api);
   const page = await wired.load("/rules");
   assert.equal("rules" in page ? page.rules.items[0]?.name : "", "Regra teste");
   const failed = await rulesActions(client(401, { code: "unauthenticated" }, [])).load("/rules");
   assert.equal("code" in failed ? failed.code : "", "unauthenticated");
   let calls = 0;
-  const groupsFail = {
-    GET: () => {
-      calls += 1;
-      const ok = calls === 1;
-      return Promise.resolve({
-        data: ok ? { items: [], next_cursor: null } : { code: "not_found" },
-        response: new Response(null, { status: ok ? 200 : 404 }),
-      });
-    },
-  } as unknown as Client<paths>;
+  const groupsFail = fakeApi(() => {
+    calls += 1;
+    return calls === 1 ? answer(200, { items: [], next_cursor: null }) : answer(404, { code: "not_found" });
+  });
   const refused = await rulesActions(groupsFail).load("/rules");
   assert.equal("code" in refused ? refused.code : "", "not_found");
   const denied = await loadGroups(client(401, { code: "unauthenticated" }, []));

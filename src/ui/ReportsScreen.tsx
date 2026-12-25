@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { ExtraActions } from "../api/extra.ts";
@@ -21,7 +21,9 @@ import {
 import { formatMinor, type Locale } from "../domain/format.ts";
 import type { ReportWindow } from "../domain/household.ts";
 import { labelText } from "../domain/txnRead.ts";
-import { ReportWait, YearSpan } from "./ReportChrome.tsx";
+import { YearSpan } from "./ReportChrome.tsx";
+import { useLoad } from "./remote.ts";
+import { Reloaded, Waiting } from "./Remote.tsx";
 
 const REPORTS = "reports";
 const CURRENT = "page";
@@ -47,6 +49,8 @@ const STATUS_KEY = {
   amount_mismatch: "extra.status_mismatch",
 } as const;
 
+const NO_SERIES: ReportBundle = { tab: "trends", report: { pendingCount: 0, pendingMinor: 0, points: [] } };
+
 /** Relatórios. Nothing here registers a line. */
 export function ReportsScreen({
   path,
@@ -62,41 +66,24 @@ export function ReportsScreen({
   const tab = reportTab(path);
   const query = trendQuery(path, now);
   const { from, to, group } = query.window;
-  const [bundle, setBundle] = useState<ReportBundle | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    if (tab === "trends" && query.key.trim() === "") {
-      setBundle({ tab: "trends", report: { pendingCount: 0, pendingMinor: 0, points: [] } });
-      setFailure(null);
-      return;
-    }
-    let live = true;
-    setBundle(null);
-    setFailure(null);
-    void actions.loadReport(tab, { from, to, group }, query.dimension, query.key).then((value) => {
-      if (!live) {
-        return;
-      }
-      setBundle("code" in value ? null : value);
-      setFailure("code" in value ? value.code : null);
-    });
-    return () => {
-      live = false;
-    };
-  }, [actions, tab, from, to, group, query.dimension, query.key, attempt]);
+  const read = useCallback(
+    () => tab === "trends" && query.key.trim() === ""
+      ? Promise.resolve(NO_SERIES)
+      : actions.loadReport(tab, { from, to, group }, query.dimension, query.key),
+    [actions, tab, from, to, group, query.dimension, query.key],
+  );
+  const loaded = useLoad(read);
+  const bundle = loaded.value;
   return (
     <section>
       <ReportTabs tab={tab} path={path} now={now} onNavigate={onNavigate} />
       {bundle === null || bundle.tab !== tab ? (
-        <ReportWait
-          prefix={REPORTS}
-          failure={failure}
-          pending={failure === null}
-          onRetry={() => { setAttempt(attempt + 1); setFailure(null); setBundle(null); }}
-        />
+        <Waiting prefix={REPORTS} failure={loaded.failure} onRetry={loaded.reload} />
       ) : (
-        <ReportBody bundle={bundle} path={path} now={now} onNavigate={onNavigate} />
+        <>
+          <Reloaded prefix={REPORTS} load={loaded} />
+          <ReportBody bundle={bundle} path={path} now={now} onNavigate={onNavigate} />
+        </>
       )}
     </section>
   );

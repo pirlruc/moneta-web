@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { act, createElement } from "react";
 
+import { refused } from "../api/outcome.ts";
 import type { ReviewActions } from "../api/review.ts";
 import type { ReviewCard } from "../domain/review.ts";
 import { createI18n } from "../i18n/index.ts";
@@ -149,21 +150,19 @@ void test("an edited scope is saved before confirm and a new proposal stays on t
       actions: actions({
         load: () => {
           calls += 1;
-          return Promise.resolve(calls === 1 ? { code: "not_found" } : { cards: [card()], pending: 1, scopes, categories });
+          return Promise.resolve(calls === 1 ? refused(409, "not_found") : { cards: [card()], pending: 1, scopes, categories });
         },
         save: (row) => {
           saved.push(row.parts[0]?.scopeCode ?? "");
           return Promise.resolve({ ...row, hash: "b".repeat(64) });
         },
-        confirm: () => Promise.resolve({
-          ok: false,
-          code: "proposal_changed",
+        confirm: () => Promise.resolve(refused(409, "proposal_changed", {
           proposal: {
             hash: "c".repeat(64),
             default_scope: false,
             allocations: [{ scope_code: "pessoal", category_code: "varias", amount_minor: -1000, source: "manual" }],
           },
-        }),
+        })),
       }),
     }),
     "pt-PT",
@@ -243,7 +242,7 @@ void test("table mode confirms the selected page through the attestation dialog"
         bulk: (rows, summary) => {
           posted.push({ ids: rows.map((row) => row.id), total: summary.totalCount });
           if (posted.length === 1) {
-            return Promise.resolve({ ok: false, code: "attestation_mismatch", proposal: null });
+            return Promise.resolve(refused(409, "attestation_mismatch"));
           }
           return Promise.resolve({ ok: true });
         },
@@ -308,7 +307,7 @@ void test("table mode confirms the selected page through the attestation dialog"
           reloads += 1;
           return Promise.resolve({ cards: [card("line", "g1"), card("fee", "g1")], pending: 2, scopes, categories });
         },
-        bulk: () => Promise.resolve({ ok: false, code: "proposal_changed", proposal: null }),
+        bulk: () => Promise.resolve(refused(409, "proposal_changed")),
       }),
     }),
     "en",
@@ -329,7 +328,7 @@ void test("table mode confirms the selected page through the attestation dialog"
       path: "/review",
       actions: actions({
         load: () => Promise.resolve({ cards: [card()], pending: 1, scopes, categories }),
-        bulk: () => Promise.resolve({ ok: false, code: "group_incomplete", proposal: null }),
+        bulk: () => Promise.resolve(refused(409, "group_incomplete")),
       }),
     }),
     "en",
