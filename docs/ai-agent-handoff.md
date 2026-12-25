@@ -69,6 +69,8 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 - The probe tests run inside the image build (`RUN --network=none`), for each platform.
 - **The weekly `rescan-packages` job fails until a release after `v0.1.0` is published**, because `v0.1.0` has no package list. The catalog pin of `v0.1.0` still calls `/usr/bin/wget`; move the pin and the health check together.
 - Publish smoke is `/usr/sbin/nginx -t`, run as the entrypoint. Tag `v0.1.0` on `1218d26` pushed `sha256:5976827aafa1d9958330d61adcee5e48fdc509f7fb311ca84a1698277a4351c5` unsigned. The tag is now `0ed6014`. Cosign signed `sha256:e1bd83e44d3524d6797fb0b3dcb56539fec20aaa33c0f4043dafc4ae458d7562`.
+- Statement coverage is just above the floor: 95.05 to 95.09 alone on this branch, and one run on a loaded host read 94.94 and failed. New tests are needed before new source.
+- Gate runs from two worktrees share `moneta-web:local`, `moneta-web:smoke`, the Compose project, and port 18088. `check-ci-local.sh` now takes a lock, but a branch without this change does not.
 - The host may be Node 22. Node runs in `node:24-bookworm`. `Greeting.tsx` line 6 is two `BRDA` counts, so the tsx loader attributes TSX branches.
 - `src/main.tsx` and `src/generated/**` are outside the coverage include. Do not hide a TSX branch that way.
 - `package.json` has two `overrides`: `openapi-typescript` 7.13 declares a TypeScript 5 peer, and `eslint-plugin-react` 7.37.5 stops at ESLint 9. Remove each one when the package catches up. Only `react/no-danger` is on from that plugin; check that it still reports after an update.
