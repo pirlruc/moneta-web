@@ -69,7 +69,7 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 - The probe tests run inside the image build (`RUN --network=none`), for each platform.
 - **The weekly `rescan-packages` job fails until a release after `v0.1.0` is published**, because `v0.1.0` has no package list. The catalog pin of `v0.1.0` still calls `/usr/bin/wget`; move the pin and the health check together.
 - Publish smoke is `/usr/sbin/nginx -t`, run as the entrypoint. Tag `v0.1.0` on `1218d26` pushed `sha256:5976827aafa1d9958330d61adcee5e48fdc509f7fb311ca84a1698277a4351c5` unsigned. The tag is now `0ed6014`. Cosign signed `sha256:e1bd83e44d3524d6797fb0b3dcb56539fec20aaa33c0f4043dafc4ae458d7562`.
-- Statement coverage is just above the floor: 95.05 to 95.09 alone on this branch, and one run on a loaded host read 94.94 and failed. New tests are needed before new source.
+- The tests load TypeScript through `scripts/test-loader.mjs`, which keeps the lines of the source. `tsx` joins its output into one line, and Node then counted imports, constants and types as code that never ran: 94.96 instead of 99.29. Do not load the tests with `tsx`.
 - Gate runs from two worktrees share `moneta-web:local`, `moneta-web:smoke`, the Compose project, and port 18088. `check-ci-local.sh` now takes a lock, but a branch without this change does not.
 - The host may be Node 22. Node runs in `node:24-bookworm`. `Greeting.tsx` line 6 is two `BRDA` counts, so the tsx loader attributes TSX branches.
 - `src/main.tsx` and `src/generated/**` are outside the coverage include. Do not hide a TSX branch that way.
@@ -78,7 +78,7 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 - Secrets and SAST, and the release supply chain, run in a public job image, because this repository cannot pull the private `ci-lint` and `ci-supply-chain` packages.
 - There is no mutation gate (NODE-TEST-005). `src/domain` and `src/api` give about 7,300 mutants, and one run of their tests takes about 25 s, so the StrykerJS command runner does not finish in a hosted job.
 - There is no formatter (NODE-RUN-002); `node-quality` prints a warning.
-- The coverage floor reads every `DA` line of `coverage/lcov.info`, including imports Node records as uncovered. New source needs tests so that total stays at or above 95. Node's own line percent can clear 95 while that total is still under it.
+- The coverage floor reads every `DA` line of `coverage/lcov.info`, so a type comment that Node lists as uncovered counts too.
 - A one-digit fraction is tenths (`1,5` is `1,50`), so `parseMinor` pads with `padEnd`.
 - Node's lcov reporter does not create `coverage/`. `test:coverage` runs `mkdir -p coverage` first. A clean checkout fails with ENOENT otherwise.
 - `scripts/check-i18n.mjs` ignores the JSON catalogs when it looks for unused keys. Common keys are quoted paths (`"app.title"`). Other namespaces are quoted as `errors:code`. The vendored OpenAPI document has no error-code enum, so that gate matches an empty set until the engine publishes one.
