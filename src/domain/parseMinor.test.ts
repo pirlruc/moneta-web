@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { formatMinor, parseMinor } from "./format.ts";
 
@@ -38,8 +38,8 @@ void test("a field error stays a result", () => {
   assert.deepEqual(parseMinor("12345,678", "en"), { ok: false });
 });
 
-void test("parse reverses format for every amount in range", () => {
-  fc.assert(
+void test("parse reverses format for every amount in range", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: -1_000_000_000_000, max: 1_000_000_000_000 }),
       fc.constantFrom("pt-PT" as const, "en" as const),
