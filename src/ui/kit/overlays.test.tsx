@@ -3,6 +3,7 @@ import { mock, test } from "node:test";
 
 import { act, useState, type ReactNode } from "react";
 
+import { NAVIGATION } from "../../app/routes.tsx";
 import { createI18n } from "../../i18n/index.ts";
 import { renderWithLocale, textByTestId } from "../../test/render.tsx";
 import { allByRole, byRole, click, descriptionOf, nameOf, press, write } from "../../test/roles.ts";
@@ -135,7 +136,7 @@ void test("a dialog that the browser wants to close asks its owner", async () =>
 void test("the palette is worked with the keyboard alone", async () => {
   const instance = await createI18n("pt-PT");
   const paths: string[] = [];
-  const view = await opened((close) => <CommandPalette onNavigate={(path) => { paths.push(path); close(); }} onClose={close} />);
+  const view = await opened((close) => <CommandPalette pages={NAVIGATION} onNavigate={(path) => { paths.push(path); close(); }} onClose={close} />);
   const field = byRole(view.host, "combobox", instance.t("command.placeholder"));
   assert.equal(focused(), field);
   assert.equal(nameOf(byRole(view.host, "listbox")), instance.t("kit.palette.title"));
@@ -164,7 +165,7 @@ void test("the palette closes with Esc, its button, or a click beside it, and op
   const instance = await createI18n("en");
   const paths: string[] = [];
   let closed = 0;
-  const view = await renderWithLocale(<CommandPalette onNavigate={(path) => { paths.push(path); }} onClose={() => { closed += 1; }} />, "en");
+  const view = await renderWithLocale(<CommandPalette pages={NAVIGATION} onNavigate={(path) => { paths.push(path); }} onClose={() => { closed += 1; }} />, "en");
   const dialog = byRole(view.host, "dialog", instance.t("kit.palette.title"));
   await press(byRole(dialog, "combobox"), "Escape");
   await click(byRole(dialog, "button", instance.t("kit.close")));

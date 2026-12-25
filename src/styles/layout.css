@@ -193,6 +193,16 @@
       border-bottom: 1px solid var(--line);
     }
 
+    /* The links share lines here, where a heading reads as one more link. A screen reader keeps it. */
+    .sidebar h2 {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
     .workspace {
       padding: var(--space-4) var(--space-4) var(--space-8);
     }

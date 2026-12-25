@@ -1,9 +1,9 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { followLink } from "../app/actions.ts";
 import { bindPaletteKeys } from "../app/keys.ts";
-import { pageLabel, PAGES, titleKey } from "../domain/commands.ts";
+import { GROUPS, NAVIGATION, pageLabel, titleKey } from "../app/routes.tsx";
 import type { Locale } from "../domain/format.ts";
 import { nextTheme, type Theme } from "../domain/theme.ts";
 import type { Failure } from "../api/outcome.ts";
@@ -48,18 +48,7 @@ export function Shell({
   const heading = useHeadingFocus(path);
   return (
     <div className="shell">
-      <nav className="sidebar" data-testid="sidebar">
-        {PAGES.map((page) => (
-          <a
-            key={page.href}
-            href={page.href}
-            data-testid={page.testId}
-            onClick={followLink(onNavigate)}
-          >
-            {t(page.labelKey)}
-          </a>
-        ))}
-      </nav>
+      <Navigation onNavigate={onNavigate} />
       <div className="workspace">
         <header className="topbar">
           <button data-testid="command-open" type="button" onClick={onPalette}>
@@ -87,9 +76,28 @@ export function Shell({
           <Alert testId={SHELL_ERROR} failure={failure} />
           <ToastProvider>{children}</ToastProvider>
         </main>
-        {palette ? <CommandPalette onNavigate={onNavigate} onClose={onPalette} /> : null}
+        {palette ? <CommandPalette pages={NAVIGATION} onNavigate={onNavigate} onClose={onPalette} /> : null}
       </div>
     </div>
+  );
+}
+
+/** The pages under one heading for each group. */
+function Navigation({ onNavigate }: { readonly onNavigate: (path: string) => void }) {
+  const { t } = useTranslation();
+  return (
+    <nav className="sidebar" data-testid="sidebar">
+      {GROUPS.map((group) => (
+        <Fragment key={group.id}>
+          <h2 data-testid={`nav-group-${group.id}`}>{t(group.labelKey)}</h2>
+          {NAVIGATION.filter((page) => page.group === group.id).map((page) => (
+            <a key={page.href} href={page.href} data-testid={page.testId} onClick={followLink(onNavigate)}>
+              {t(page.labelKey)}
+            </a>
+          ))}
+        </Fragment>
+      ))}
+    </nav>
   );
 }
 

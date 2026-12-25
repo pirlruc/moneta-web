@@ -1,0 +1,15 @@
+{
+  "cash": {
+    "withdrawals": "Withdrawals",
+    "recorded": "Recorded",
+    "unexplained": "Unexplained",
+    "lines": "Lines",
+    "account": "Account",
+    "date": "Date",
+    "description": "Description",
+    "amount": "Amount",
+    "scope": "Scope",
+    "category": "Category",
+    "save": "Save"
+  }
+}

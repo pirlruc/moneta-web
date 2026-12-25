@@ -232,6 +232,9 @@ void test("a refused list can be retried and a drawer saves an equal split", asy
   const percent = view.host.querySelector("[data-testid='txn-percent-part-1']");
   assert.ok(percent instanceof HTMLInputElement);
   typeText(percent, "40");
+  const rest = view.host.querySelector("[data-testid='txn-percent-p2']");
+  assert.ok(rest instanceof HTMLInputElement);
+  typeText(rest, "60");
   const note = view.host.querySelector("[data-testid='txn-note-part-1']");
   assert.ok(note instanceof HTMLInputElement);
   typeText(note, "Nota teste");
@@ -400,5 +403,39 @@ void test("a refused explanation stays on the drawer", async () => {
   press(view.host, "txn-create-rule");
   await settle();
   assert.equal(textByTestId(view.host, "txn-explain-prefill"), instance.t("errors:not_found"));
+  view.unmount();
+});
+
+void test("percents on the screen that were not applied are not saved as the old amounts", async () => {
+  const saved: AllocationSave[] = [];
+  const view = await renderWithLocale(
+    createElement(TxnScreen, {
+      path: "/transactions/line-1",
+      actions: actions({
+        save: (_id, body) => {
+          saved.push(body);
+          return Promise.resolve(detail());
+        },
+      }),
+      onNavigate() { return undefined; },
+    }),
+    "en",
+  );
+  await settle();
+  await settle();
+  const instance = await createI18n("en");
+  press(view.host, "txn-add");
+  press(view.host, "txn-percent");
+  const save = view.host.querySelector("[data-testid='txn-save']");
+  assert.ok(save instanceof HTMLButtonElement);
+  assert.equal(save.disabled, true);
+  assert.equal(textByTestId(view.host, "txn-unapplied"), instance.t("txn.unapplied"));
+  submit(view.host);
+  await settle();
+  assert.equal(saved.length, 0);
+  press(view.host, "txn-apply-percent");
+  submit(view.host);
+  await settle();
+  assert.equal(saved.length, 1);
   view.unmount();
 });

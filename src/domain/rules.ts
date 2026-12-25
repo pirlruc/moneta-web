@@ -43,11 +43,6 @@ export type RuleOrigin = (typeof ORIGINS)[number];
 
 export type BulkOp = "enable" | "disable" | "archive" | "move";
 
-/** True for the list. Nested editor routes stay free for the next slice. */
-export function isRulesPath(path: string): boolean {
-  return bare(path) === "/rules";
-}
-
 /** `/rules/new` or `/rules/:id`. Null on the list. */
 export function ruleEditorId(path: string): string | null {
   const value = bare(path);

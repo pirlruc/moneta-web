@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { categoryIds, dashboardMonth, dashboardMonthFrom, isDashboardPath, readDashboard, shiftMonth } from "./dashboard.ts";
+import { categoryIds, dashboardMonth, dashboardMonthFrom, readDashboard, shiftMonth } from "./dashboard.ts";
 
 const document = {
   month: "2099-04",
@@ -30,8 +30,6 @@ const document = {
 };
 
 void test("a dashboard month is read and a bad body is refused", () => {
-  assert.equal(isDashboardPath("/dashboard?month=2099-04"), true);
-  assert.equal(isDashboardPath("/transactions"), false);
   assert.equal(dashboardMonthFrom("/dashboard?month=2099-04", new Date(2026, 0, 2)), "2099-04");
   assert.equal(dashboardMonthFrom("/dashboard?month=2099-13", new Date(2026, 11, 10)), "2026-12");
   assert.equal(dashboardMonth(new Date(2026, 0, 2)), "2026-01");

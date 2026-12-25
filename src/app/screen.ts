@@ -1,4 +1,5 @@
 import type { Failure } from "../api/outcome.ts";
+import { redirect } from "../domain/redirects.ts";
 import type { SessionUser } from "../domain/session.ts";
 
 export interface ShellState {
@@ -21,9 +22,9 @@ function shellFor(user: SessionUser, path: string): ShellState {
   return { kind: "shell", user, path: pageOf(path), palette: false, expired: false, restored: 0, failure: null };
 }
 
-/** `/login` and `/` have no page of their own once signed in. */
+/** `/login` and `/` have no page of their own once signed in, and old addresses move. */
 function pageOf(path: string): string {
-  return path === "/login" || path === "/" ? "/dashboard" : path;
+  return path === "/login" || path === "/" ? "/dashboard" : redirect(path);
 }
 
 export function initialScreen(user: SessionUser | null, path: string): Screen {

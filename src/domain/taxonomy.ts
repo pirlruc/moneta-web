@@ -63,33 +63,21 @@ export interface ExportQuery {
   readonly dialect: "rfc4180" | "excel-pt";
 }
 
-/** True for `/taxonomy` and its tabs. */
-export function isTaxonomyPath(path: string): boolean {
-  const value = bare(path);
-  return value === "/taxonomy" || value.startsWith("/taxonomy/");
-}
-
-/** True for `/settings` and its tabs. */
-export function isSettingsPath(path: string): boolean {
-  const value = bare(path);
-  return value === "/settings" || value.startsWith("/settings/");
-}
-
-/** Categories, tags, or the legacy map. `/taxonomy` is categories. */
+/** Categories, tags, or the legacy map. `/categories` is categories. */
 export function taxonomyTab(path: string): TaxonomyTab {
   const value = bare(path);
-  if (value === "/taxonomy/tags") {
+  if (value === "/categories/tags") {
     return "tags";
   }
-  if (value === "/taxonomy/legacy") {
+  if (value === "/categories/legacy") {
     return "legacy";
   }
   return "categories";
 }
 
-/** Language, or the CSV export. `/settings` is language. */
+/** Language on `/settings/profile`, or the CSV export on `/settings/inputs`. */
 export function settingsTab(path: string): SettingsTab {
-  return bare(path) === "/settings/export" ? "export" : "language";
+  return bare(path) === "/settings/inputs" ? "export" : "language";
 }
 
 /** A known kind, or expense when the value is not one. */
@@ -156,7 +144,7 @@ export function exportHref(window: ReportWindow, dialect: ExportQuery["dialect"]
   params.set("from", window.from);
   params.set("to", window.to);
   params.set("dialect", dialect);
-  return `/settings/export?${params.toString()}`;
+  return `/settings/inputs?${params.toString()}`;
 }
 
 /** Categories. A page without `items` is refused. */

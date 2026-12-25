@@ -159,6 +159,15 @@ export function reduceSplit(state: SplitState, event: SplitEvent): SplitState {
   return editRow(state, event);
 }
 
+/** True when the percents on screen are not what the amounts would save. */
+export function unappliedPercents(state: SplitState): boolean {
+  if (state.mode !== "percent") {
+    return false;
+  }
+  const shares = percentShares(state.total, state.rows.map((row) => row.percent));
+  return shares === null || state.rows.some((row, index) => row.amountMinor !== shares[index]);
+}
+
 /** A part keeps the line's sign, or it is zero. */
 export function signedLike(total: number, amount: number): boolean {
   if (amount === 0) {

@@ -116,7 +116,7 @@ void test("categories filter missing English and save after a rule hold", async 
   let hold = true;
   const view = await renderWithLocale(
     createElement(TaxonomyScreen, {
-      path: "/taxonomy",
+      path: "/categories",
       onNavigate: () => undefined,
       actions: actions({
         saveCategory: (body) => {
@@ -151,7 +151,7 @@ void test("a new category, a subcategory, and a refused create stay on the page"
   const visited: string[] = [];
   const view = await renderWithLocale(
     createElement(TaxonomyScreen, {
-      path: "/taxonomy",
+      path: "/categories",
       onNavigate: (path) => { visited.push(path); },
       actions: actions({
         createCategory: () => Promise.resolve(refused(409, "invalid_body")),
@@ -162,9 +162,9 @@ void test("a new category, a subcategory, and a refused create stay on the page"
   );
   await settle();
   press(view.host, "tax-tab-tags");
-  assert.equal(visited[0], "/taxonomy/tags");
+  assert.equal(visited[0], "/categories/tags");
   press(view.host, "tax-tab-legacy");
-  assert.equal(visited[1], "/taxonomy/legacy");
+  assert.equal(visited[1], "/categories/legacy");
   typeText(view.host, "tax-code", "casa");
   typeText(view.host, "tax-new-pt", "Casa");
   choose(view.host, "tax-kind", "income");
@@ -190,7 +190,7 @@ void test("a new category, a subcategory, and a refused create stay on the page"
 void test("an empty category page and a cancelled load stay quiet", async () => {
   const empty = await renderWithLocale(
     createElement(TaxonomyScreen, {
-      path: "/taxonomy",
+      path: "/categories",
       onNavigate: () => undefined,
       actions: actions({ loadCategories: () => Promise.resolve({ items: [] }) }),
     }),
@@ -204,7 +204,7 @@ void test("an empty category page and a cancelled load stay quiet", async () => 
   let finish: (value: { items: readonly TaxCategory[] } | Failure) => void = () => undefined;
   const pending = await renderWithLocale(
     createElement(TaxonomyScreen, {
-      path: "/taxonomy",
+      path: "/categories",
       onNavigate: () => undefined,
       actions: actions({ loadCategories: () => new Promise((resolve) => { finish = resolve; }) }),
     }),
@@ -221,7 +221,7 @@ void test("a category refusal can be retried", async () => {
   let calls = 0;
   const view = await renderWithLocale(
     createElement(TaxonomyScreen, {
-      path: "/taxonomy",
+      path: "/categories",
       onNavigate: () => undefined,
       actions: actions({
         loadCategories: () => {
@@ -246,7 +246,7 @@ void test("a category refusal can be retried", async () => {
 void test("tags rename and a blank create is ignored", async () => {
   const view = await renderWithLocale(
     createElement(TaxonomyScreen, {
-      path: "/taxonomy/tags",
+      path: "/categories/tags",
       onNavigate: () => undefined,
       actions: actions({
         saveTag: () => Promise.resolve(refused(409, "invalid_body")),
@@ -278,7 +278,7 @@ void test("tags rename and a blank create is ignored", async () => {
 void test("a tag refusal and an empty tag page render", async () => {
   const denied = await renderWithLocale(
     createElement(TaxonomyScreen, {
-      path: "/taxonomy/tags",
+      path: "/categories/tags",
       onNavigate: () => undefined,
       actions: actions({ loadTags: () => Promise.resolve(refused(409, "not_found")) }),
     }),
@@ -289,7 +289,7 @@ void test("a tag refusal and an empty tag page render", async () => {
   denied.unmount();
   const empty = await renderWithLocale(
     createElement(TaxonomyScreen, {
-      path: "/taxonomy/tags",
+      path: "/categories/tags",
       onNavigate: () => undefined,
       actions: actions({ loadTags: () => Promise.resolve({ items: [] }), createTag: () => Promise.resolve(refused(409, "conflict")) }),
     }),
@@ -308,7 +308,7 @@ void test("the legacy map saves tags and apply reports the count", async () => {
   const saved: unknown[] = [];
   const view = await renderWithLocale(
     createElement(TaxonomyScreen, {
-      path: "/taxonomy/legacy",
+      path: "/categories/legacy",
       onNavigate: () => undefined,
       actions: actions({
         saveLegacy: (body) => {
@@ -341,7 +341,7 @@ void test("the legacy map saves tags and apply reports the count", async () => {
 void test("legacy refusals stay on the page", async () => {
   const view = await renderWithLocale(
     createElement(TaxonomyScreen, {
-      path: "/taxonomy/legacy",
+      path: "/categories/legacy",
       onNavigate: () => undefined,
       actions: actions({
         loadLegacy: () => Promise.resolve({ items: [] }),
@@ -365,7 +365,7 @@ void test("legacy refusals stay on the page", async () => {
   view.unmount();
   const held = await renderWithLocale(
     createElement(TaxonomyScreen, {
-      path: "/taxonomy/legacy",
+      path: "/categories/legacy",
       onNavigate: () => undefined,
       actions: actions({ saveLegacy: () => Promise.resolve(refused(409, "invalid_body")) }),
     }),
@@ -385,7 +385,7 @@ void test("settings switches language and downloads a csv", async () => {
   const queries: unknown[] = [];
   const language = await renderWithLocale(
     createElement(SettingsScreen, {
-      path: "/settings",
+      path: "/settings/profile",
       now: new Date(2099, 0, 2),
       onNavigate: (path) => { visited.push(path); },
       onLocale: (locale) => { locales.push(locale); },
@@ -397,14 +397,14 @@ void test("settings switches language and downloads a csv", async () => {
   press(language.host, "set-locale-pt");
   assert.deepEqual(locales, ["en", "pt-PT"]);
   press(language.host, "set-tab-export");
-  assert.equal(visited[0], "/settings/export");
+  assert.equal(visited[0], "/settings/inputs");
   language.unmount();
   const previous = URL.createObjectURL.bind(URL);
   Object.defineProperty(URL, "createObjectURL", { configurable: true, value: () => "blob:test" });
   Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: () => undefined });
   const view = await renderWithLocale(
     createElement(SettingsScreen, {
-      path: "/settings/export?from=2099-01-01&to=2099-12-31",
+      path: "/settings/inputs?from=2099-01-01&to=2099-12-31",
       now: new Date(2099, 0, 2),
       onNavigate: (path) => { visited.push(path); },
       onLocale: () => undefined,
@@ -428,7 +428,7 @@ void test("settings switches language and downloads a csv", async () => {
   Object.defineProperty(URL, "createObjectURL", { configurable: true, value: undefined });
   const denied = await renderWithLocale(
     createElement(SettingsScreen, {
-      path: "/settings/export",
+      path: "/settings/inputs",
       now: new Date(2099, 0, 2),
       onNavigate: () => undefined,
       onLocale: () => undefined,
@@ -446,7 +446,7 @@ void test("settings switches language and downloads a csv", async () => {
 void test("a created subcategory is shown from the response", async () => {
   const view = await renderWithLocale(
     createElement(TaxonomyScreen, {
-      path: "/taxonomy",
+      path: "/categories",
       onNavigate: () => undefined,
       actions: actions(),
     }),
@@ -469,7 +469,7 @@ void test("a created subcategory is shown from the response", async () => {
 void test("a category sort that is not an integer does not save", async () => {
   const view = await renderWithLocale(
     createElement(TaxonomyScreen, {
-      path: "/taxonomy",
+      path: "/categories",
       onNavigate: () => undefined,
       actions: actions(),
     }),
@@ -484,4 +484,41 @@ void test("a category sort that is not an integer does not save", async () => {
   view.unmount();
   const instance = await createI18n("en");
   assert.equal(instance.t("tax.save"), "Save");
+});
+
+void test("apply stores the open mapping first, and applies nothing when that fails", async () => {
+  const calls: string[] = [];
+  let refuse = true;
+  const view = await renderWithLocale(
+    createElement(TaxonomyScreen, {
+      path: "/categories/legacy",
+      onNavigate: () => undefined,
+      actions: actions({
+        saveLegacy: (body) => {
+          calls.push(`save:${body.subcategoryId}`);
+          return Promise.resolve(refuse ? refused(409, "conflict") : null);
+        },
+        applyLegacy: () => {
+          calls.push("apply");
+          return Promise.resolve({ applied: 1 });
+        },
+      }),
+    }),
+    "en",
+  );
+  await settle();
+  press(view.host, "tax-legacy-Detalhe");
+  typeText(view.host, "tax-legacy-sub", "sub-9");
+  press(view.host, "tax-apply");
+  await settle();
+  await settle();
+  assert.deepEqual(calls, ["save:sub-9"]);
+  assert.equal(textByTestId(view.host, "tax-apply-error"), (await createI18n("en")).t("errors:conflict"));
+  refuse = false;
+  calls.length = 0;
+  press(view.host, "tax-apply");
+  await settle();
+  await settle();
+  assert.deepEqual(calls, ["save:sub-9", "apply"]);
+  view.unmount();
 });

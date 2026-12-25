@@ -75,7 +75,7 @@ void test("a failed fetch shows a message and a retry that works", async () => {
 });
 
 void test("back and forward change the page", async () => {
-  const { instance, view } = await shell("/settings", () => Promise.resolve(json(200, { items: [] })));
+  const { instance, view } = await shell("/settings/profile", () => Promise.resolve(json(200, { items: [] })));
   const link = view.host.querySelector("[data-testid='nav-categories']");
   assert.ok(link instanceof HTMLAnchorElement);
   act(() => { link.click(); });
@@ -104,7 +104,8 @@ void test("an expired session shows sign-in and returns to the same page", async
   act(() => { form.requestSubmit(); });
   await settle();
   assert.equal(view.host.querySelector("form.login-form"), null);
-  assert.equal(`${window.location.pathname}${window.location.search}`, "/transactions?q=loja");
+  assert.equal(`${window.location.pathname}${window.location.search}`, "/transactions");
+  assert.deepEqual(window.history.state, { q: "loja" });
   assert.notEqual(view.host.querySelector("[data-testid='txn-empty']"), null);
   view.unmount();
 });
