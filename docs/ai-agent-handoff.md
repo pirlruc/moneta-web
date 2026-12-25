@@ -35,6 +35,7 @@
 | P8 T9 | `ee116ae` (PR #30). The transaction drawer explains the line from `GET /transactions/{id}/explain`. A deciding rule links to the editor. A stale version offers the existing reapply preview. "Criar regra" prefills the editor and does not save the rule. The override hint appears when a part came from a rule that already has a `high_override` finding. The finding has no count. None of this registers an import. |
 | MW-007-T1, T2 | Every engine call ends in one `Outcome`. Screens load and write through `useLoad` and `useAction`. Popstate, route titles, heading focus, expired sessions, and error boundaries are in. MW-007-T3 (image and cache headers) is open. |
 | MW-009-T1, kit | Design tokens, base styles, and the first components are in `src/styles` and `src/ui/kit`. The pages keep their markup and get their look from `base.css` and `layout.css` until each one is rebuilt. |
+| MW-009-T1, layers | `Dialog`, `Toast`, and `Shortcuts` are in `src/ui/kit`. The palette and the summary before a bulk confirmation use them. No page sends a toast or lists its keys yet. |
 
 ## Commands
 
@@ -82,6 +83,8 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 - `scripts/check-i18n.mjs` ignores the JSON catalogs when it looks for unused keys. Common keys are quoted paths (`"app.title"`). Other namespaces are quoted as `errors:code`. The vendored OpenAPI document has no error-code enum, so that gate matches an empty set until the engine publishes one.
 - Before login, `localStorage` key `moneta.locale` stores `pt-PT` or `en`. Anything else falls through to `navigator.languages`. After login the server locale wins, via `PATCH /api/v1/auth/me`.
 - `moneta.theme` stores `light` or `dark`. Anything else follows `prefers-color-scheme`. Tokens live in `src/styles/tokens.css`.
+- `moneta.shortcuts` stores `off` when the person does not want keys of one character. `src/domain/shortcuts.ts` reads it. No page writes it yet.
+- `Modal` calls `showModal()`, so the browser traps the focus. jsdom has no `showModal`; `src/test/setup.ts` adds one that only sets `open`, so a test cannot prove the trap. Look at it in a browser.
 - Routes are `history.pushState` paths (`/login`, `/dashboard`, …). Do not add a second router beside `src/app/location.ts`. react-router arrives with the page set.
 - The client calls `onUnauthorized` for every 401 except the login request. The shell stays mounted, hidden, behind the sign-in form, so a half-filled form survives; another account gets a new shell.
 - A new `load` function identity means new inputs to `useLoad`, so wrap it in `useCallback`. `useAction` runs one request at a time per scope and ignores a second click while it is pending.
