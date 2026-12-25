@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { moveMark, slotOf, stackOf, type Series } from "./chartOptions.ts";
 
@@ -30,8 +30,8 @@ void test("a stack keeps the order of the series and puts the rest last", () => 
   assert.deepEqual(stackOf({ casa: -5, lazer: 0 }, SERIES, OTHER), []);
 });
 
-void test("the parts of a stack touch and add up", () => {
-  fc.assert(fc.property(fc.integer({ min: 0, max: 9999 }), fc.integer({ min: 0, max: 9999 }), fc.integer({ min: 0, max: 9999 }), (casa, lazer, novo) => {
+void test("the parts of a stack touch and add up", async () => {
+  await fc.assert(fc.property(fc.integer({ min: 0, max: 9999 }), fc.integer({ min: 0, max: 9999 }), fc.integer({ min: 0, max: 9999 }), (casa, lazer, novo) => {
     const last = stackOf({ casa, lazer, novo }, SERIES, OTHER).at(-1);
     return (last === undefined ? 0 : last.from + last.minor) === casa + lazer + novo;
   }));

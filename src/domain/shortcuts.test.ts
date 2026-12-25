@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { commandFor, keyCaps, shortcutsOn, writeShortcuts, type KeyPress, type Shortcut } from "./shortcuts.ts";
 
@@ -24,9 +24,9 @@ void test("a key finds its command, and Shift separates two commands on one plac
   assert.equal(commandFor(TABLE, pressed({ key: "z", code: "KeyZ" })), null);
 });
 
-void test("a held key, a browser shortcut, and a key inside a control do nothing", () => {
+void test("a held key, a browser shortcut, and a key inside a control do nothing", async () => {
   const guard = fc.constantFrom("repeat", "altKey", "ctrlKey", "metaKey");
-  fc.assert(fc.property(guard, fc.constantFrom("Enter", "d"), (name, key) => commandFor(TABLE, pressed({ key, [name]: true })) === null));
+  await fc.assert(fc.property(guard, fc.constantFrom("Enter", "d"), (name, key) => commandFor(TABLE, pressed({ key, [name]: true })) === null));
   for (const tag of ["button", "input", "select", "textarea", "summary", "a"]) {
     const control = document.createElement(tag);
     const inside = document.createElement("span");
