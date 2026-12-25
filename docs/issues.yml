@@ -117,7 +117,7 @@ milestones:
   - name: Phase 2 — Modernization
     epics:
       - id: MW-OPS-001
-        status: open
+        status: done
         title: Move to nodedevops 1.11.0 and delete the copied gate scripts
         overview:
           problem: >-
@@ -143,7 +143,7 @@ milestones:
           - CI-035
         tasks:
           - id: MW-OPS-001-T1
-            status: open
+            status: done
             title: Move the pin and remove the copies
             instructions:
               files:
@@ -155,7 +155,7 @@ milestones:
               - NODE-TEST-002
               - CI-034
       - id: MW-OPS-002
-        status: open
+        status: done
         title: Use the shared contract check
         overview:
           problem: >-
@@ -178,7 +178,7 @@ milestones:
           - CI-035
         tasks:
           - id: MW-OPS-002-T1
-            status: open
+            status: done
             title: Call the shared workflow for the contract
             instructions:
               files:
