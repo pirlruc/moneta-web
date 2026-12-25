@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { refused, type Failure } from "../api/outcome.ts";
 import type { Locale } from "../domain/format.ts";
 import type { LoginOutcome, SessionUser } from "../domain/session.ts";
-import { followLink, preventThen, reportValue, createActions, type ActionDeps } from "./actions.ts";
+import { preventThen, reportValue, createActions, type ActionDeps } from "./actions.ts";
 import { initialScreen, type Screen } from "./screen.ts";
 
 const user: SessionUser = { id: "1", username: "ada", displayName: "Ada", locale: "en" };
@@ -51,13 +51,11 @@ async function settle(): Promise<void> {
 
 void test("sign-in applies the server locale and a failure keeps the code", async () => {
   const ok = harness(false, { user });
-  ok.actions.login("ada", "phrase");
-  await settle();
+  await ok.actions.login("ada", "phrase");
   assert.equal(ok.screen.kind === "shell" ? ok.screen.path : "", "/dashboard");
   assert.deepEqual(ok.locales, ["en"]);
   const denied = harness(false, refused(401, "invalid_credentials"));
-  denied.actions.login("ada", "phrase");
-  await settle();
+  await denied.actions.login("ada", "phrase");
   assert.equal(denied.screen.kind === "login" ? denied.screen.error?.code : "", "invalid_credentials");
   assert.deepEqual(denied.locales, []);
 });
@@ -105,8 +103,7 @@ void test("a refused or lost shell request is shown, not dropped", async () => {
   assert.equal(saving.screen.kind === "shell" ? saving.screen.user.locale : "", "en");
   assert.equal(saving.failure()?.code, "invalid_body");
   const offline = shellActions({ submit: rejected, saveLocale: rejected, logout: rejected });
-  offline.actions.login("ada", "phrase");
-  await settle();
+  await offline.actions.login("ada", "phrase");
   assert.equal(offline.failure()?.kind, "offline");
   offline.actions.navigate("/rules");
   assert.equal(offline.failure(), null);
@@ -142,16 +139,4 @@ void test("theme, palette, navigation, and sign-out update the shell", async () 
     value = next;
   })({ currentTarget: { value: "ada" } });
   assert.equal(value, "ada");
-  let href = "";
-  followLink((path) => {
-    href = path;
-  })({
-    preventDefault() { return undefined; },
-    currentTarget: { getAttribute: () => "/rules" },
-  });
-  followLink(() => undefined)({
-    preventDefault() { return undefined; },
-    currentTarget: { getAttribute: () => null },
-  });
-  assert.equal(href, "/rules");
 });

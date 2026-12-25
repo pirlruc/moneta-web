@@ -34,6 +34,8 @@ function description(host: ParentNode): HTMLInputElement {
 }
 
 function submitSignIn(host: ParentNode): Promise<void> {
+  type(element(host, "[name='username']") as HTMLInputElement, "ada");
+  type(element(host, "[name='password']") as HTMLInputElement, "phrase");
   act(() => { (element(host, "form.login-form") as HTMLFormElement).requestSubmit(); });
   return settle();
 }
@@ -83,7 +85,7 @@ void test("parallel 401s show one form and keep what was typed", async () => {
   assert.equal(textByTestId(view.host, "login-expired"), instance.t("session.expired"));
   assert.equal(document.title, instance.t("title.document", { page: instance.t("login.submit"), app: instance.t("app.title") }));
   await submitSignIn(view.host);
-  assert.equal(view.host.querySelector("form.login-form"), null);
+  assert.ok(view.host.querySelector("form.login-form") === null);
   assert.equal(description(view.host).value, "coffee");
   account = "2";
   act(() => { expireSession(); });
@@ -107,12 +109,14 @@ void test("sign-out that fails stays signed in, and an ended session signs out",
   const { instance, view } = await shell("/settings/profile", (request) => request.url.endsWith("/auth/logout")
     ? answer(status, { code: status === 503 ? "database_unavailable" : "unauthenticated" })
     : answer(200, { items: [] }));
+  await press(view.host, "user-menu");
   await press(view.host, "sign-out");
   assert.equal(textByTestId(view.host, "shell-error"), instance.t("errors:database_unavailable"));
   status = 401;
+  await press(view.host, "user-menu");
   await press(view.host, "sign-out");
-  assert.equal(view.host.querySelector("[data-testid='sidebar']"), null);
-  assert.equal(view.host.querySelector("[data-testid='login-expired']"), null);
+  assert.ok(view.host.querySelector("[data-testid='sidebar']") === null);
+  assert.ok(view.host.querySelector("[data-testid='login-expired']") === null);
   assert.equal(window.location.pathname, "/login");
   view.unmount();
 });

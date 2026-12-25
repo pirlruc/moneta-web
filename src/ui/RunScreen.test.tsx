@@ -259,7 +259,7 @@ void test("a list path is not a preview and a late page is ignored", async () =>
     onNavigate: () => undefined,
     actions: actions(),
   }), "pt-PT");
-  assert.equal(list.host.querySelector("[data-testid='run-page']"), null);
+  assert.ok(list.host.querySelector("[data-testid='run-page']") === null);
   list.unmount();
   let release: (value: RunPage) => void = () => undefined;
   const pending = new Promise<RunPage>((resolve) => { release = resolve; });

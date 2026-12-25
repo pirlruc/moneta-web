@@ -20,7 +20,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The charts of the dashboard and the trends show amounts, an axis, and a tooltip, work with the arrow keys, and switch to a table with the same numbers.
 - Money in shows a plus sign, and each amount field explains an amount it cannot read.
 - The client accepts the `moneta_csrf` cookie of an engine that runs without TLS.
-- The navigation groups the pages under four headings, and lists Card statements.
+- The navigation groups the pages under four headings, marks the open page, and lists Card statements. On a phone and a narrow window it is a bar with the daily pages and a menu with every page.
+- Review shows in the navigation how many lines wait. The number follows each decision.
+- One menu holds the language, the theme, the settings, and the way out. The theme can follow the system again.
+- The first Tab stop of a page skips to its content.
+- The sign-in form works with a password manager, names an empty field, and says that it is signing in.
 - An address with no page says so and links to the dashboard.
 - The security policy asks for a private report through GitHub.
 - `busy`, `parser_unavailable`, and `internal_error` have their own messages, and a `Retry-After` says how long to wait. A busy upload offers Retry after that time and never sends the file again by itself.
@@ -29,6 +33,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Ctrl, Cmd, Shift, or the middle button on a link of the navigation opens a tab.
+- The fields of a split, the pickers of Review, and the last column of the transactions have a name.
+- A date in a table no longer breaks over two lines.
 - A page that is still loading shows grey shapes in the size of the content, and a fast answer shows none.
 - A second click on the confirm button of the summary no longer sends the same lines twice.
 - A closed window gives the focus back to the button that opened it.

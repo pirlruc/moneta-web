@@ -94,7 +94,7 @@ void test("a field reads its error, then its help, with the control", async () =
   assert.equal(wrong.getAttribute("aria-invalid"), "true");
   assert.equal(descriptionOf(wrong), `${WRONG} ${HELP}`);
   assert.equal(focusFirstInvalid(view.host), true);
-  assert.equal(document.activeElement, wrong);
+  assert.ok(document.activeElement === wrong);
   wrong.setAttribute("aria-invalid", "false");
   assert.equal(focusFirstInvalid(view.host), false);
   view.unmount();

@@ -33,6 +33,11 @@
     "override": "Esta regra foi corrigida muitas vezes — ajustar a regra?",
     "create_rule": "Criar regra a partir deste movimento",
     "version": "Versão {{version}}",
-    "archived": "{{name}} está arquivada"
+    "archived": "{{name}} está arquivada",
+    "detail": "Detalhe",
+    "scope": "Âmbito",
+    "category": "Categoria",
+    "share": "Parte, %",
+    "note": "Nota"
   }
 }

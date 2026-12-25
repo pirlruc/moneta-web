@@ -62,6 +62,11 @@
     outline-offset: 4px;
   }
 
+  /* 2026-11-28 breaks at its hyphens. */
+  time {
+    white-space: nowrap;
+  }
+
   p,
   ul,
   ol,

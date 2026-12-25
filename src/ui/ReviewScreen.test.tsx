@@ -8,6 +8,7 @@ import type { ReviewActions } from "../api/review.ts";
 import type { ReviewCard } from "../domain/review.ts";
 import { createI18n } from "../i18n/index.ts";
 import { renderWithLocale, textByTestId } from "../test/render.tsx";
+import { byRole } from "../test/roles.ts";
 import { ReviewScreen } from "./ReviewScreen.tsx";
 
 const hash = "a".repeat(64);
@@ -64,6 +65,20 @@ function press(host: ParentNode, testId: string): void {
     node.click();
   });
 }
+
+void test("every picker has a name, on a card and in the table", async () => {
+  const view = await renderWithLocale(createElement(ReviewScreen, { path: "/review", actions: actions({
+    load: () => Promise.resolve({ cards: [card()], pending: 1, scopes, categories }),
+  }) }), "en");
+  await settle();
+  byRole(view.host, "combobox", "Scope");
+  byRole(view.host, "combobox", "Category");
+  press(view.host, "review-mode-table");
+  assert.deepEqual([...view.host.querySelectorAll("td time")].map((date) => date.textContent), ["2024-01-02"]);
+  byRole(view.host, "combobox", "Scope, COMPRA LOJA CASA");
+  byRole(view.host, "combobox", "Category, COMPRA LOJA CASA");
+  view.unmount();
+});
 
 void test("the inbox waits, then shows an empty queue", async () => {
   let release: (value: Awaited<ReturnType<ReviewActions["load"]>>) => void = () => undefined;
@@ -295,7 +310,7 @@ void test("table mode confirms the selected page through the attestation dialog"
   await settle();
   assert.deepEqual(posted.map((item) => item.ids), [["line", "fee"], ["line", "fee"]]);
   assert.equal(posted[0]?.total, 2);
-  assert.equal(view.host.querySelector("[data-testid='review-check-line']"), null);
+  assert.ok(view.host.querySelector("[data-testid='review-check-line']") === null);
   assert.ok(view.host.querySelector("[data-testid='review-check-other']") instanceof HTMLInputElement);
   view.unmount();
   let reloads = 0;
@@ -363,7 +378,7 @@ void test("table mode confirms the selected page through the attestation dialog"
   press(missing.host, "review-select-high");
   press(missing.host, "review-confirm-selected");
   assert.equal(textByTestId(missing.host, "review-notice"), english.t("errors:scope_required"));
-  assert.equal(missing.host.querySelector("[data-testid='review-attest']"), null);
+  assert.ok(missing.host.querySelector("[data-testid='review-attest']") === null);
   missing.unmount();
 });
 
@@ -427,8 +442,8 @@ void test("a split line lists every part in the table", async () => {
   );
   await settle();
   press(view.host, "review-mode-table");
-  assert.equal(view.host.querySelector("[data-testid='review-table-scope-line']"), null);
-  assert.equal(view.host.querySelector("[data-testid='review-table-category-line']"), null);
+  assert.ok(view.host.querySelector("[data-testid='review-table-scope-line']") === null);
+  assert.ok(view.host.querySelector("[data-testid='review-table-category-line']") === null);
   assert.equal(view.host.textContent.includes(", "), true);
   view.unmount();
 });
@@ -560,7 +575,7 @@ void test("one failed save stops the bulk confirm and registers nothing", async 
   assert.deepEqual(calls, ["save:line", "save:other"]);
   assert.equal(textByTestId(view.host, "review-notice"), instance.t("errors:conflict"));
   assert.equal(textByTestId(view.host, "review-unsaved"), instance.t("review.unsaved"));
-  assert.equal(view.host.querySelector("[data-testid='review-attest']"), null);
+  assert.ok(view.host.querySelector("[data-testid='review-attest']") === null);
   const kept = view.host.querySelector("[data-testid='review-table-category-other']");
   assert.ok(kept instanceof HTMLSelectElement);
   assert.equal(kept.value, "lazer");
@@ -570,7 +585,7 @@ void test("one failed save stops the bulk confirm and registers nothing", async 
   press(view.host, "review-attest-confirm");
   await finish();
   assert.deepEqual(calls, ["save:other", "bulk:line:b,other:b"]);
-  assert.equal(view.host.querySelector("[data-testid='review-unsaved']"), null);
+  assert.ok(view.host.querySelector("[data-testid='review-unsaved']") === null);
   view.unmount();
 });
 

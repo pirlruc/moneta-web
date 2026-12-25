@@ -324,9 +324,9 @@ void test("a revert says which links it removed and which lines it reopened", as
   };
   await revert();
   assert.equal(textByTestId(view.host, "import-unlinked"), instance.t("import.unlinked", { count: 2 }));
-  assert.equal(view.host.querySelector("[data-testid='import-reopened']"), null);
+  assert.ok(view.host.querySelector("[data-testid='import-reopened']") === null);
   await revert();
   assert.equal(textByTestId(view.host, "import-reopened"), instance.t("import.reopened", { count: 3 }));
-  assert.equal(view.host.querySelector("[data-testid='import-unlinked']"), null);
+  assert.ok(view.host.querySelector("[data-testid='import-unlinked']") === null);
   view.unmount();
 });

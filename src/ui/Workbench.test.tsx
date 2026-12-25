@@ -203,7 +203,7 @@ void test("a refused page can be retried and a bad file stays unread", async () 
     actions: actions(),
     onNavigate: () => undefined,
   }), "pt-PT");
-  assert.equal(blank.host.querySelector("[data-testid='bench-history']"), null);
+  assert.ok(blank.host.querySelector("[data-testid='bench-history']") === null);
   blank.unmount();
   const exchange = await renderWithLocale(createElement(Workbench, {
     path: "/rules/exchange",

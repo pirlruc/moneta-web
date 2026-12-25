@@ -11,6 +11,7 @@ import { takeProposal } from "../domain/workbench.ts";
 import type { TxnCatalog, TxnDetail, TxnPage } from "../domain/txnRead.ts";
 import { createI18n } from "../i18n/index.ts";
 import { renderWithLocale, textByTestId } from "../test/render.tsx";
+import { allByRole, byRole } from "../test/roles.ts";
 import { TxnScreen } from "./TxnScreen.tsx";
 
 const catalog: TxnCatalog = {
@@ -438,4 +439,28 @@ void test("percents on the screen that were not applied are not saved as the old
   await settle();
   assert.equal(saved.length, 1);
   view.unmount();
+});
+
+void test("every field of a part has a name, and every column has a header", async () => {
+  const line = await renderWithLocale(
+    createElement(TxnScreen, { path: "/transactions/line-1", actions: actions(), onNavigate() { return undefined; } }),
+    "en",
+  );
+  await settle();
+  press(line.host, "txn-percent");
+  assert.equal(byRole(line.host, "textbox", "Amount").getAttribute("inputmode"), "decimal");
+  for (const [role, name] of [["combobox", "Scope"], ["combobox", "Category"], ["textbox", "Share, %"], ["textbox", "Note"]] as const) {
+    byRole(line.host, role, name);
+  }
+  line.unmount();
+  const list = await renderWithLocale(
+    createElement(TxnScreen, { path: "/transactions", actions: actions(), onNavigate() { return undefined; } }),
+    "en",
+  );
+  await settle();
+  const [head, row] = allByRole(list.host, "row");
+  assert.ok(head !== undefined && row !== undefined);
+  assert.deepEqual([...head.children].map((cell) => cell.textContent), ["Value date", "Account", "Merchant", "Amount", "Details"]);
+  assert.equal(row.children.length, head.children.length);
+  list.unmount();
 });

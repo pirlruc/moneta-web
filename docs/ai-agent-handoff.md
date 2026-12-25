@@ -38,6 +38,8 @@
 | MW-009-T1, kit | Design tokens, base styles, and the first components are in `src/styles` and `src/ui/kit`. The pages keep their markup and get their look from `base.css` and `layout.css` until each one is rebuilt. |
 | MW-009-T1, layers | `Dialog`, `Toast`, and `Shortcuts` are in `src/ui/kit`. The palette and the summary before a bulk confirmation use them. No page sends a toast or lists its keys yet. |
 | MW-009-T1, data | `DataTable`, `RowList`, `LoadMore`, `FilterBar`, `MonthPicker`, `Tabs`, and `ToggleGroup` are in `src/ui/kit`, `usePages` in `src/ui`, and `BarList`, `Columns`, and `Lines` in `src/ui/charts`. Only the charts are on a page (dashboard, trends). The colour of a category follows its place in the catalog; the dashboard report does not say which categories are expenses, so `dashSeries` skips the ones it does not hold. |
+| MW-007 | Done, all four tasks. |
+| MW-009-T1, shell | The sidebar, the bar and menu of a phone, the menu of the person, the skip link, the number of lines that wait, and the sign-in form are in. |
 
 ## Commands
 
@@ -90,7 +92,12 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 - Node's lcov reporter does not create `coverage/`. `test:coverage` runs `mkdir -p coverage` first. A clean checkout fails with ENOENT otherwise.
 - `scripts/check-i18n.mjs` ignores the JSON catalogs when it looks for unused keys. Page keys are quoted paths (`"app.title"`). Other namespaces are quoted as `errors:code`. The vendored OpenAPI document has no error-code enum, so that gate matches an empty set until the engine publishes one.
 - Before login, `localStorage` key `moneta.locale` stores `pt-PT` or `en`. Anything else falls through to `navigator.languages`. After login the server locale wins, via `PATCH /api/v1/auth/me`.
-- `moneta.theme` stores `light` or `dark`. Anything else follows `prefers-color-scheme`. Tokens live in `src/styles/tokens.css`.
+- `moneta.theme` stores `light` or `dark`. The choice `system` removes the key and `data-theme`, and the style sheet asks the device. Tokens live in `src/styles/tokens.css`.
+- `Shell` draws `Sidebar` from 1024 pixels and `BottomBar` below it (`src/ui/Navigation.tsx`). Both are always in the document and CSS hides one, so a test looks inside the navigation it means. The test ids of the bar start with `bar-`.
+- `usePending` (`src/app/pending.ts`) reads `/staging/summary` again after every POST to `/staging` or `/imports` that succeeds, so a page does not have to tell the shell. A read that fails keeps the last number.
+- Every link navigates through `openLink` (`src/ui/kit/links.ts`), which leaves Ctrl, Cmd, Shift, Alt, and middle clicks to the browser.
+- A pinned bar covers what is under it: `--bar-h` is in the bottom padding of the page, in `scroll-padding-bottom`, and under the toast.
+- Compare nodes in a test with `assert.ok(a === b)`. A failure of `assert.equal` prints both nodes with the whole page, and that took 9 GB of memory. The lint rule for the tests catches a query inside the call, not a node in a variable.
 - `moneta.shortcuts` stores `off` when the person does not want keys of one character. `src/domain/shortcuts.ts` reads it. No page writes it yet.
 - `sessionStorage` keeps `moneta.chart.<id>` as `chart` or `table`.
 - ESLint forbids the `style` attribute. A size that comes from data is an SVG attribute, and a tooltip stands in a `foreignObject`. A browser tool that hides the caret for a screenshot adds empty `style` attributes of its own.
@@ -122,7 +129,7 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 - A reclassify preview does not change a line. Apply sends `If-Match` with the preview hash and queues a job. Each scope change needs its own tick. Category changes share one toggle. A scope summary is required only when a chosen line changes scope. The preview item has parts, not a description or a date. Undo restores lines that still match the applied parts.
 - A suggestion list has the merchant, the sign, the support, and the share. The proposed action arrives only from accept, and the rule is not saved until the editor is saved. The draft is held in memory until that editor opens; a reload opens a blank rule. Lint queues a job and there is no job-status route. Saving an alias queues a merchant-key recompute and does not rewrite descriptions. Export warns that the file holds merchant names. Import apply writes the accepted rules or none of them. Restore appends a new version and does not rewrite history.
 - The drawer explanation is the pipeline trace: the deciding step, the rule link, matched conditions, failed pointers, tag rules, history count and share, model ranks, and inactive rules. It does not render a snapshot. `high_override` has no count, so the hint has no number and reads the first lint page. "Criar regra" holds the prefill in memory. Reapply is the same preview the list already opens. Nothing here registers an import.
-- Confirm compares the posted allocations with the stored proposal hash. An edited card is patched first, which stores a new hash, and that hash is what confirm sends. A 409 `proposal_changed` body includes `proposal` and no row id, so a bulk refusal reloads the page. The inbox list does not return an account name. The attestation counts a line once per scope it touches and sums the part amounts; `total_count` is the number of lines and `total_minor` is the sum of the line amounts. An edit after the dialog opens disables confirm. Top-3 suggestions, Alt+1..9, and the nav badge are not on this page.
+- Confirm compares the posted allocations with the stored proposal hash. An edited card is patched first, which stores a new hash, and that hash is what confirm sends. A 409 `proposal_changed` body includes `proposal` and no row id, so a bulk refusal reloads the page. The inbox list does not return an account name. The attestation counts a line once per scope it touches and sums the part amounts; `total_count` is the number of lines and `total_minor` is the sum of the line amounts. An edit after the dialog opens disables confirm. Top-3 suggestions and Alt+1..9 are not on this page.
 
 - Card keys act only while the focus is inside the card. A picker or a field keeps every key, a button or a link keeps Enter, and a repeated key does nothing. The card has `tabindex="-1"`, so a click on its text gives it the keys.
 - Every confirm on Review goes through `saveThenConfirm`, which patches each row that differs from the stored proposal first. A new way to confirm must use it. The same rule applies anywhere: a button that acts on stored data saves, or refuses, what is edited on screen.
@@ -134,4 +141,4 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 2. MW-008: browser tests of the built image. MW-006-T4 stays open until then.
 3. Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-25 (route table, page groups and redirects, merged with the MW-007-T3 image work).*
+*Last updated: 2026-12-25 (navigation, menus, and sign-in; before that the route table, page groups and redirects, merged with the MW-007-T3 image work).*

@@ -6,18 +6,27 @@
     "username": "Nome de utilizador",
     "password": "Palavra-passe",
     "submit": "Entrar",
-    "language": "Idioma"
+    "language": "Idioma",
+    "required": "Preencha este campo.",
+    "busy": "A entrar…"
   },
   "locale": {
     "pt": "Português",
     "en": "Inglês"
   },
   "theme": {
-    "light": "Tema claro",
-    "dark": "Tema escuro"
+    "title": "Tema",
+    "system": "Sistema",
+    "light": "Claro",
+    "dark": "Escuro"
   },
   "shell": {
-    "sign_out": "Terminar sessão"
+    "sign_out": "Terminar sessão",
+    "skip": "Saltar para o conteúdo",
+    "pages": "Páginas",
+    "main_pages": "Páginas principais",
+    "menu": "Menu",
+    "account": "Conta de"
   },
   "command": {
     "placeholder": "Procurar",

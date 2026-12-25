@@ -54,6 +54,12 @@ export const ICON = {
   ok: "m8 12.5 3 3 5.5-6M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z",
   back: "m14.5 6-6 6 6 6",
   forward: "m9.5 6 6 6-6 6",
+  down: "m6 9.5 6 6 6-6",
+  home: "M4 11 12 4l8 7v9h-5v-6H9v6H4v-9Z",
+  list: "M8.5 6H20M8.5 12H20M8.5 18H20M4 6h.01M4 12h.01M4 18h.01",
+  menu: "M4 6h16M4 12h16M4 18h16",
+  review: "M9 6H5.5v14.5h13V6H15M9 4h6v4H9V4Zm0 10 2.2 2.2 4-4.4",
+  search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm5 12 4.5 4.5",
   remove: "m7 7 10 10M17 7 7 17",
 } as const;
 

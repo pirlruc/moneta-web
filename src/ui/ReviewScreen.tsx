@@ -391,28 +391,34 @@ function ReviewCardView({
       </ul>
       {card.parts.map((part, index) => (
         <div key={`${card.id}-${String(index)}`}>
-          <select
-            data-testid={`review-scope-${String(index)}`}
-            disabled={busy}
-            value={part.scopeCode}
-            onChange={reportValue((scopeCode) => { onEvent({ type: "scope", index, scopeCode }); })}
-          >
-            <option value="">{t("review.none")}</option>
-            {scopes.map((scope) => (
-              <option key={scope.id} value={scope.code}>{codeLabel(scopes, scope.code, locale)}</option>
-            ))}
-          </select>
-          <select
-            data-testid={`review-category-${String(index)}`}
-            disabled={busy}
-            value={part.categoryCode}
-            onChange={reportValue((categoryCode) => { onEvent({ type: "category", index, categoryCode }); })}
-          >
-            <option value="">{t("review.none")}</option>
-            {categories.map((category) => (
-              <option key={category.id} value={category.code}>{codeLabel(categories, category.code, locale)}</option>
-            ))}
-          </select>
+          <label>
+            <span>{t("review.column_scope")}</span>
+            <select
+              data-testid={`review-scope-${String(index)}`}
+              disabled={busy}
+              value={part.scopeCode}
+              onChange={reportValue((scopeCode) => { onEvent({ type: "scope", index, scopeCode }); })}
+            >
+              <option value="">{t("review.none")}</option>
+              {scopes.map((scope) => (
+                <option key={scope.id} value={scope.code}>{codeLabel(scopes, scope.code, locale)}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span>{t("review.column_category")}</span>
+            <select
+              data-testid={`review-category-${String(index)}`}
+              disabled={busy}
+              value={part.categoryCode}
+              onChange={reportValue((categoryCode) => { onEvent({ type: "category", index, categoryCode }); })}
+            >
+              <option value="">{t("review.none")}</option>
+              {categories.map((category) => (
+                <option key={category.id} value={category.code}>{codeLabel(categories, category.code, locale)}</option>
+              ))}
+            </select>
+          </label>
         </div>
       ))}
       {ready ? null : <p data-testid="review-hold">{t("review.hold")}</p>}

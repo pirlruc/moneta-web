@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { THEME_KEY, applyTheme, nextTheme, readTheme, writeTheme } from "./theme.ts";
+import { applyTheme, readTheme, THEME_KEY, THEMES, writeTheme } from "./theme.ts";
 
 class MemoryStorage implements Storage {
   private readonly data = new Map<string, string>();
@@ -31,15 +31,22 @@ class MemoryStorage implements Storage {
   }
 }
 
-void test("theme follows a stored choice, otherwise the system", () => {
+void test("a stored choice wins, and the system leaves nothing behind", () => {
   const storage = new MemoryStorage();
-  assert.equal(readTheme(storage, true), "dark");
-  assert.equal(readTheme(storage, false), "light");
+  assert.equal(readTheme(storage), "system");
   storage.setItem(THEME_KEY, "nope");
-  assert.equal(readTheme(storage, true), "dark");
-  writeTheme(storage, "light");
-  assert.equal(readTheme(storage, true), "light");
-  assert.equal(nextTheme("light"), "dark");
+  assert.equal(readTheme(storage), "system");
+  for (const theme of THEMES) {
+    writeTheme(storage, theme);
+    assert.equal(readTheme(storage), theme);
+  }
+  writeTheme(storage, "system");
+  assert.equal(storage.length, 0);
+});
+
+void test("the document carries a choice, and drops it for the system", () => {
   applyTheme("dark");
   assert.equal(document.documentElement.dataset.theme, "dark");
+  applyTheme("system");
+  assert.equal(document.documentElement.hasAttribute("data-theme"), false);
 });

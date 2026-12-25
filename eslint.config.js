@@ -19,6 +19,14 @@ const rawResult = [
   },
 ];
 
+/** A failed comparison prints both sides, and a node reaches the whole page. That took gigabytes of memory. */
+const compares = "CallExpression[callee.object.name='assert'][callee.property.name=/^(?:deep)?(?:strict)?equal$/i]";
+const nodeInAssert = ["CallExpression.arguments[callee.property.name=/^querySelector$|^closest$/]", "MemberExpression.arguments[property.name='activeElement']"]
+  .map((argument) => ({
+    selector: `${compares} > ${argument}`,
+    message: "Compare nodes with assert.ok(a === b). A failure of assert.equal prints the whole page.",
+  }));
+
 export default tseslint.config(
   { ignores: ["dist/**", "dist-gallery/**", "coverage/**", "src/generated/**", "scripts/**", "eslint.config.js"] },
   ...tseslint.configs.strictTypeChecked,
@@ -58,5 +66,9 @@ export default tseslint.config(
     rules: {
       "no-restricted-syntax": ["error", noEnum, ...rawResult],
     },
+  },
+  {
+    files: ["src/**/*.test.{ts,tsx}"],
+    rules: { "no-restricted-syntax": ["error", noEnum, ...nodeInAssert] },
   },
 );

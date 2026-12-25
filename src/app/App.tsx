@@ -9,6 +9,7 @@ import { subscribeExpiry } from "./session.ts";
 import { shellDeps } from "./deps.ts";
 import { expire, initialScreen, move, type Screen, type ShellState } from "./screen.ts";
 import { pageActions } from "./pageActions.ts";
+import { usePending } from "./pending.ts";
 import { routeFor } from "./routes.tsx";
 import type { paths } from "../generated/schema.ts";
 import type { Locale } from "../domain/format.ts";
@@ -79,39 +80,46 @@ function SignIn({ screen, actions }: { readonly screen: Screen; readonly actions
   );
 }
 
-/** The shell stays mounted while expired, so a half-filled form survives. */
-function SignedIn({
-  api,
-  screen,
-  scheme,
-  actions,
-}: {
+interface SignedInProps {
   readonly api: Client<paths>;
   readonly screen: ShellState;
   readonly scheme: Theme;
   readonly actions: ShellView["actions"];
-}) {
+}
+
+/** The shell stays mounted while expired, so a half-filled form survives. */
+function SignedIn(props: SignedInProps) {
   return (
-    <Restored value={screen.restored}>
-      <div hidden={screen.expired}>
-        <Shell
-          path={screen.path}
-          theme={scheme}
-          palette={screen.palette}
-          hidden={screen.expired}
-          failure={screen.expired ? null : screen.failure}
-          onNavigate={actions.navigate}
-          onTheme={actions.chooseTheme}
-          onLocale={actions.chooseLocale}
-          onPalette={actions.togglePalette}
-          onSignOut={actions.signOut}
-        >
-          <ErrorBoundary resetKey={screen.path} onStart={() => { actions.navigate(START); }}>
-            <Pages api={api} path={screen.path} onNavigate={actions.navigate} onLocale={actions.chooseLocale} />
-          </ErrorBoundary>
-        </Shell>
+    <Restored value={props.screen.restored}>
+      <div hidden={props.screen.expired}>
+        <Frame {...props} />
       </div>
     </Restored>
+  );
+}
+
+/** Inside `Restored`, so the number that waits is read again after a sign-in. */
+function Frame({ api, screen, scheme, actions }: SignedInProps) {
+  const waiting = usePending(api);
+  return (
+    <Shell
+      path={screen.path}
+      name={screen.user.displayName}
+      theme={scheme}
+      palette={screen.palette}
+      waiting={waiting}
+      hidden={screen.expired}
+      failure={screen.expired ? null : screen.failure}
+      onNavigate={actions.navigate}
+      onTheme={actions.chooseTheme}
+      onLocale={actions.chooseLocale}
+      onPalette={actions.togglePalette}
+      onSignOut={actions.signOut}
+    >
+      <ErrorBoundary resetKey={screen.path} onStart={() => { actions.navigate(START); }}>
+        <Pages api={api} path={screen.path} onNavigate={actions.navigate} onLocale={actions.chooseLocale} />
+      </ErrorBoundary>
+    </Shell>
   );
 }
 
