@@ -1,6 +1,6 @@
 import { useId, type ComponentProps, type MouseEvent, type ReactNode } from "react";
 
-import { followLink } from "../../app/actions.ts";
+import { openLink } from "./links.ts";
 import { BUTTON, type ButtonVariant } from "./look.ts";
 
 /** An action. A link to another page is a `ButtonLink`. */
@@ -57,5 +57,5 @@ export function ButtonLink({
   readonly onNavigate: (path: string) => void;
   readonly children: ReactNode;
 }) {
-  return <a href={href} className={BUTTON[variant ?? "secondary"]} data-testid={testId} onClick={followLink(onNavigate)}>{children}</a>;
+  return <a href={href} className={BUTTON[variant ?? "secondary"]} data-testid={testId} onClick={openLink(onNavigate)}>{children}</a>;
 }

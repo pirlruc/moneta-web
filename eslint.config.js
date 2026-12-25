@@ -36,6 +36,7 @@ export default tseslint.config(
     },
     rules: {
       "react/no-danger": "error",
+      "react/forbid-dom-props": ["error", { forbid: [{ propName: "style", message: "Use a class. A size that depends on data is an SVG attribute." }] }],
       "react-hooks/rules-of-hooks": "error",
       "react-hooks/exhaustive-deps": "error",
       complexity: ["error", 8],

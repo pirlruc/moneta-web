@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A failed load shows a localized message and a Retry button. A render failure shows a recovery view.
 - Each route sets the document title, and a navigation moves the focus to the page heading.
 - One visual language for every page: colours, sizes, and distances in one file, and styled headings, forms, tables, and buttons in light and dark.
+- The search for a page opens as a window over the page. The arrows choose, Enter opens, and Esc closes.
+- The summary before several lines are registered is a window that names each line, marks the ones with the default scope, and shows a refusal in place.
+- The charts of the dashboard and the trends show amounts, an axis, and a tooltip, work with the arrow keys, and switch to a table with the same numbers.
 - Money in shows a plus sign, and each amount field explains an amount it cannot read.
 - The client accepts the `moneta_csrf` cookie of an engine that runs without TLS.
 - The navigation groups the pages under four headings, and lists Card statements.
@@ -24,7 +27,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - A page that is still loading shows grey shapes in the size of the content, and a fast answer shows none.
+- A second click on the confirm button of the summary no longer sends the same lines twice.
+- A closed window gives the focus back to the button that opened it.
 - A dark system no longer flashes a light page at the start.
+- The average of a category is a line over its bar, so it also shows when it is lower than the month.
 - No page scrolls sideways at 320 pixels.
 - Enter on a button or a picker of the review card no longer confirms the line, and a held key does nothing.
 - A scope or category changed on Review is saved before the confirm, also in table mode. When a save fails, nothing is registered.

@@ -1,75 +1,280 @@
-/* The bars of the dashboard and the reports, until the SVG charts replace them. */
+/* Charts are SVG. A size comes from the data as an attribute, a colour from here. */
 @layer charts {
-  .dash-track,
-  .dash-stack {
-    display: flex;
-    background: var(--sunken);
-  }
-
-  button:has(> .dash-track) {
-    display: flex;
+  /* A container has no width of its own, so a chart takes the whole line. */
+  .chart {
+    container-type: inline-size;
     flex: 1 1 100%;
-    align-items: center;
-    gap: var(--space-3);
-    text-align: start;
+    width: 100%;
+    margin: 0;
   }
 
-  button > :not(.dash-track):has(+ .dash-track) {
-    flex: 0 0 min(9rem, 40%);
-  }
-
-  .dash-track {
+  /* The tooltip can reach over the next card. */
+  .chart:is(:hover, :focus-within) {
     position: relative;
-    flex: 1;
-    min-width: 6rem;
-    height: 14px;
-  }
-
-  .dash-ghost,
-  .dash-fill,
-  .dash-segment,
-  .dash-income {
-    display: block;
-    background: var(--chart-1);
-  }
-
-  .dash-ghost,
-  .dash-fill {
-    position: absolute;
-    inset-block: 0;
-    inset-inline-start: 0;
-  }
-
-  .dash-ghost {
     z-index: 1;
-    background: none;
-    border-inline-end: 2px solid var(--text);
   }
 
-  .dash-stack {
-    align-items: flex-end;
-    flex-wrap: nowrap;
-    height: 8rem;
-    gap: var(--space-2);
+  .chart-text {
+    color: var(--muted);
+    font-size: var(--text-sm);
   }
 
-  .dash-column {
-    position: relative;
-    flex: 1;
+  .plot {
+    min-width: 0;
+  }
+
+  .plot > svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .axis-text {
+    fill: var(--muted);
+  }
+
+  .plot-label,
+  .plot-amount {
+    fill: var(--text);
+  }
+
+  .axis-end {
+    text-anchor: end;
+  }
+
+  .axis-middle {
+    text-anchor: middle;
+  }
+
+  .axis-line {
+    stroke: var(--line);
+  }
+
+  .axis-zero {
+    stroke: var(--control);
+  }
+
+  /* Marks */
+  .mark {
+    outline: none;
+  }
+
+  a.mark {
+    cursor: pointer;
+  }
+
+  .mark-area {
+    fill: transparent;
+  }
+
+  .mark:hover > .mark-area {
+    fill: color-mix(in srgb, var(--text) 6%, transparent);
+  }
+
+  .mark:focus-visible > .mark-area {
+    stroke: var(--focus);
+    stroke-width: 2;
+  }
+
+  .track {
+    fill: var(--sunken);
+  }
+
+  .fill {
+    fill: var(--slot);
+  }
+
+  .fill-text {
+    fill: var(--slot-ink);
+    font-size: 11px;
+    font-weight: var(--weight-bold);
+    text-anchor: middle;
+  }
+
+  .mark:is(:hover, :focus-visible) .fill {
+    fill: color-mix(in srgb, var(--slot) 85%, var(--text));
+  }
+
+  .tick {
+    fill: var(--text);
+    stroke: var(--surface);
+    stroke-width: 1;
+    paint-order: stroke;
+  }
+
+  .plot-front {
+    pointer-events: none;
+  }
+
+  .line {
+    fill: none;
+    stroke: var(--slot);
+    stroke-width: 2;
+    stroke-linejoin: round;
+  }
+
+  .dash-2 {
+    stroke-dasharray: 7 4;
+  }
+
+  .dash-3 {
+    stroke-dasharray: 2 3;
+  }
+
+  .dash-4 {
+    stroke-dasharray: 10 3 2 3;
+  }
+
+  .dot {
+    fill: var(--slot);
+    stroke: var(--surface);
+    stroke-width: 2;
+  }
+
+  .moment {
+    opacity: 0;
+  }
+
+  .moment > line {
+    stroke: var(--control);
+  }
+
+  .mark:is(:hover, :focus-visible) > .moment {
+    opacity: 1;
+  }
+
+  /* Tooltip */
+  .plot foreignObject {
+    overflow: visible;
+  }
+
+  .tip {
     display: flex;
-    flex-direction: column-reverse;
+    align-items: flex-start;
+    justify-content: center;
     height: 100%;
   }
 
-  .dash-segment {
-    border-top: 2px solid var(--sunken);
+  .tip-above {
+    align-items: flex-end;
   }
 
-  .dash-income {
-    position: absolute;
-    left: 0;
-    right: 0;
-    height: 2px;
-    background: var(--text);
+  .tip-after {
+    justify-content: flex-start;
+  }
+
+  .tip-before {
+    justify-content: flex-end;
+  }
+
+  .tip-box {
+    display: flex;
+    flex-direction: column;
+    max-width: 100%;
+    padding: var(--space-2) var(--space-3);
+    background: var(--surface);
+    border: 1px solid var(--control);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-2);
+    color: var(--text);
+    line-height: 20px;
+  }
+
+  .tip-box > span {
+    overflow-wrap: anywhere;
+  }
+
+  .tip-box > :first-child {
+    font-weight: var(--weight-bold);
+  }
+
+  /* Legend */
+  .legend {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+    gap: var(--space-1) var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-sm);
+  }
+
+  .legend > li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 2px var(--space-1);
+    border-radius: var(--radius-sm);
+  }
+
+  .legend > .legend-on {
+    background: var(--accent-soft);
+    font-weight: var(--weight-bold);
+  }
+
+  .swatch {
+    flex: none;
+    width: 28px;
+    height: 20px;
+  }
+
+  /* Under 480 pixels a stack is one colour, so its legend would name nothing. `NARROW` is the same width. */
+  @container (max-width: 479.98px) {
+    .legend:has(.fill) {
+      display: none;
+    }
+  }
+
+  .slot-other { --slot: var(--chart-other); --slot-ink: var(--text); }
+  .slot-1 { --slot: var(--chart-1); --slot-ink: var(--chart-ink-1); }
+  .slot-2 { --slot: var(--chart-2); --slot-ink: var(--chart-ink-2); }
+  .slot-3 { --slot: var(--chart-3); --slot-ink: var(--chart-ink-3); }
+  .slot-4 { --slot: var(--chart-4); --slot-ink: var(--chart-ink-4); }
+  .slot-5 { --slot: var(--chart-5); --slot-ink: var(--chart-ink-5); }
+  .slot-6 { --slot: var(--chart-6); --slot-ink: var(--chart-ink-6); }
+  .slot-7 { --slot: var(--chart-7); --slot-ink: var(--chart-ink-7); }
+  .slot-8 { --slot: var(--chart-8); --slot-ink: var(--chart-ink-8); }
+  .slot-9 { --slot: var(--chart-9); --slot-ink: var(--chart-ink-9); }
+  .slot-10 { --slot: var(--chart-10); --slot-ink: var(--chart-ink-10); }
+  .slot-11 { --slot: var(--chart-11); --slot-ink: var(--chart-ink-11); }
+  .slot-12 { --slot: var(--chart-12); --slot-ink: var(--chart-ink-12); }
+
+  /* Without the colours of the page, the outline and the number tell the parts apart. */
+  @media (forced-colors: active) {
+    .fill,
+    .mark:is(:hover, :focus-visible) .fill,
+    .track {
+      fill: Canvas;
+      stroke: CanvasText;
+    }
+
+    .mark:is(a, g) > .track + .fill,
+    .mark:is(:hover, :focus-visible) > .track + .fill,
+    .fill-text,
+    .axis-text,
+    .tick {
+      fill: CanvasText;
+    }
+
+    .tick {
+      stroke: Canvas;
+    }
+
+    .line {
+      stroke: CanvasText;
+    }
+
+    .mark:focus-visible > .mark-area {
+      stroke: Highlight;
+    }
+  }
+
+  @media print {
+    .fill {
+      stroke: var(--text);
+    }
   }
 }

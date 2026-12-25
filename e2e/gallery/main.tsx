@@ -8,7 +8,10 @@ import "../../src/styles/base.css";
 import "../../src/styles/layout.css";
 import "../../src/styles/components.css";
 import "../../src/styles/charts.css";
+import { ToastProvider } from "../../src/ui/kit/Toast.tsx";
 import { Basics } from "./Basics.tsx";
+import { Data } from "./Data.tsx";
+import { Overlays } from "./Overlays.tsx";
 
 /**
  * Every component of the kit in every state, for a person and for the browser
@@ -24,9 +27,13 @@ const instance = await createI18n(english ? "en" : "pt-PT");
 applyDocumentLocale(instance);
 createRoot(root).render(
   <I18nextProvider i18n={instance}>
-    <main className="workspace">
-      <h1>{document.title}</h1>
-      <Basics />
-    </main>
+    <ToastProvider>
+      <main className="workspace">
+        <h1>{document.title}</h1>
+        <Overlays />
+        <Data />
+        <Basics />
+      </main>
+    </ToastProvider>
   </I18nextProvider>,
 );

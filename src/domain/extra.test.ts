@@ -19,7 +19,6 @@ import {
   rememberScope,
   reportTab,
   reportsHref,
-  seriesBars,
   shiftCashbackYear,
   trendQuery,
   CASH_SCOPE_KEY,
@@ -105,14 +104,6 @@ void test("the last cash scope is remembered", () => {
   rememberScope(storage, "conjunta");
   assert.equal(stored.get(CASH_SCOPE_KEY), "conjunta");
   assert.equal(rememberedScope(storage), "conjunta");
-});
-
-void test("a trend series scales against its largest month", () => {
-  assert.deepEqual(seriesBars([{ period: "2099-04", amountMinor: -200 }, { period: "2099-05", amountMinor: 0 }]), [
-    { period: "2099-04", pct: 100 },
-    { period: "2099-05", pct: 0 },
-  ]);
-  assert.deepEqual(seriesBars([{ period: "2099-04", amountMinor: 0 }]), [{ period: "2099-04", pct: 0 }]);
 });
 
 void test("annual history drops a broken year", () => {

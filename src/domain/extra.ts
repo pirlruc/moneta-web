@@ -33,7 +33,7 @@ export interface AnnualReport {
   readonly years: readonly AnnualYear[];
 }
 
-export interface TrendPoint {
+interface TrendPoint {
   readonly period: string;
   readonly amountMinor: number;
 }
@@ -325,12 +325,6 @@ export function rememberScope(storage: { setItem(key: string, value: string): vo
   storage.setItem(CASH_SCOPE_KEY, code);
 }
 
-/** Bar widths for one trend series. There is no second year. */
-export function seriesBars(points: readonly TrendPoint[]): readonly { readonly period: string; readonly pct: number }[] {
-  const max = points.reduce((peak, point) => Math.max(peak, Math.abs(point.amountMinor)), 0);
-  return points.map((point) => ({ period: point.period, pct: share(point.amountMinor, max) }));
-}
-
 /** Annual history. Years without an expense are absent. */
 export function readAnnual(value: unknown): AnnualReport | null {
   const body = record(value);
@@ -472,13 +466,6 @@ function clampYear(year: number): number {
     return LAST_YEAR;
   }
   return year;
-}
-
-function share(amount: number, max: number): number {
-  if (max === 0) {
-    return 0;
-  }
-  return Math.round((Math.abs(amount) * 100) / max);
 }
 
 function readYear(value: unknown): AnnualYear[] {
