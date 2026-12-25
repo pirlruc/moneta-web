@@ -255,6 +255,17 @@ milestones:
               - WEB-PERF-001
               - WEB-SEC-001
               - WEB-SEC-002
+          - id: MW-007-T4
+            status: done
+            title: Confirm only what the person sees on the screen
+            instructions:
+              files:
+                - src/ui
+                - src/domain
+            verification:
+              - sh scripts/check-ci-local.sh
+            guardrail_refs:
+              - WEB-STATE-002
       - id: MW-008
         status: open
         title: Test the shipped page in a browser

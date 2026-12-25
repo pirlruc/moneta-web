@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Enter on a button or a picker of the review card no longer confirms the line, and a held key does nothing.
+- A scope or category changed on Review is saved before the confirm, also in table mode. When a save fails, nothing is registered.
+- A split is not saved while the percents on the screen differ from its amounts.
+- Applying the legacy map first saves the mapping still being edited.
 - A refused request shows its own message instead of "unknown", and a changed proposal reloads.
 - A lost network no longer leaves a page on "loading", and a failed action keeps what was typed.
 - Back and Forward change the page.
