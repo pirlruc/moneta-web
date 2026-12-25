@@ -485,3 +485,40 @@ void test("a category sort that is not an integer does not save", async () => {
   const instance = await createI18n("en");
   assert.equal(instance.t("tax.save"), "Save");
 });
+
+void test("apply stores the open mapping first, and applies nothing when that fails", async () => {
+  const calls: string[] = [];
+  let refuse = true;
+  const view = await renderWithLocale(
+    createElement(TaxonomyScreen, {
+      path: "/taxonomy/legacy",
+      onNavigate: () => undefined,
+      actions: actions({
+        saveLegacy: (body) => {
+          calls.push(`save:${body.subcategoryId}`);
+          return Promise.resolve(refuse ? refused(409, "conflict") : null);
+        },
+        applyLegacy: () => {
+          calls.push("apply");
+          return Promise.resolve({ applied: 1 });
+        },
+      }),
+    }),
+    "en",
+  );
+  await settle();
+  press(view.host, "tax-legacy-Detalhe");
+  typeText(view.host, "tax-legacy-sub", "sub-9");
+  press(view.host, "tax-apply");
+  await settle();
+  await settle();
+  assert.deepEqual(calls, ["save:sub-9"]);
+  assert.equal(textByTestId(view.host, "tax-apply-error"), (await createI18n("en")).t("errors:conflict"));
+  refuse = false;
+  calls.length = 0;
+  press(view.host, "tax-apply");
+  await settle();
+  await settle();
+  assert.deepEqual(calls, ["save:sub-9", "apply"]);
+  view.unmount();
+});

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { TaxonomyActions } from "../api/taxonomy.ts";
+import type { LegacySave, TaxonomyActions } from "../api/taxonomy.ts";
 import type { Failure } from "../api/outcome.ts";
 import type { Locale } from "../domain/format.ts";
 import {
@@ -21,7 +21,6 @@ import {
   TAXONOMY_TABS,
   type BudgetClass,
   type CategoryKind,
-  type LegacyMap,
   type SettingsTab,
   type TagKind,
   type TaxCategory,
@@ -391,8 +390,7 @@ function CreateTag({ actions, onSaved }: { readonly actions: TaxonomyActions; re
 function LegacyPane({ actions }: { readonly actions: TaxonomyActions }) {
   const { t } = useTranslation();
   const [picked, setPicked] = useState("");
-  const [applied, setApplied] = useState<number | null>(null);
-  const applying = useAction();
+  const [edit, setEdit] = useState<LegacySave | null>(null);
   const loaded = useLoad(actions.loadLegacy);
   const tags = useLoad(actions.loadTags);
   if (loaded.value === null) {
@@ -408,7 +406,7 @@ function LegacyPane({ actions }: { readonly actions: TaxonomyActions }) {
       <ul>
         {items.map((item) => (
           <li key={item.id}>
-            <button data-testid={`${TAX}-legacy-${item.legacyLabel}`} type="button" onClick={() => { setPicked(item.id); }}>
+            <button data-testid={`${TAX}-legacy-${item.legacyLabel}`} type="button" onClick={() => { setPicked(item.id); setEdit((held) => held?.id === item.id ? held : null); }}>
               {item.legacyLabel}
             </button>
           </li>
@@ -418,54 +416,82 @@ function LegacyPane({ actions }: { readonly actions: TaxonomyActions }) {
         <LegacyForm
           key={selected.id}
           row={selected}
+          edit={edit}
+          onChange={setEdit}
           tags={tags.value?.items ?? []}
           actions={actions}
           onSaved={loaded.reload}
         />
       )}
       <CreateLegacy actions={actions} onSaved={loaded.reload} />
+      <LegacyApply actions={actions} edit={edit} />
+    </div>
+  );
+}
+
+function LegacyApply({ actions, edit }: { readonly actions: TaxonomyActions; readonly edit: LegacySave | null }) {
+  const { t } = useTranslation();
+  const [applied, setApplied] = useState<number | null>(null);
+  const applying = useAction();
+  return (
+    <>
       <button
         data-testid={`${TAX}-apply`}
         type="button"
         onClick={() => {
           setApplied(null);
-          applying.run(actions.applyLegacy, (result) => { setApplied(result.applied); });
+          applying.run(() => applyShown(actions, edit), (result) => { setApplied(result.applied); });
         }}
       >
         {t("tax.apply")}
       </button>
       {applied === null ? null : <p data-testid={`${TAX}-applied`}>{t("tax.applied_count", { count: applied })}</p>}
       <Alert testId={`${TAX}-apply-error`} failure={applying.failure} />
-    </div>
+    </>
   );
+}
+
+/** Apply reads stored mappings, so an edit still on screen is saved first. */
+async function applyShown(actions: TaxonomyActions, edit: LegacySave | null) {
+  const failed = edit === null ? null : await actions.saveLegacy(legacyBody(edit));
+  return failed ?? actions.applyLegacy();
+}
+
+function legacyBody({ id, subcategoryId, tagIds }: LegacySave): LegacySave {
+  return { id, subcategoryId: subcategoryId.trim(), tagIds };
 }
 
 function LegacyForm({
   row,
+  edit,
+  onChange,
   tags,
   actions,
   onSaved,
 }: {
-  readonly row: LegacyMap;
+  readonly row: LegacySave;
+  /** What the person typed, which wins over the stored row it belongs to. */
+  readonly edit: LegacySave | null;
+  readonly onChange: (value: LegacySave) => void;
   readonly tags: readonly TaxTag[];
   readonly actions: TaxonomyActions;
   readonly onSaved: () => void;
 }) {
   const { t } = useTranslation();
-  const [subcategoryId, setSubcategoryId] = useState(row.subcategoryId);
-  const [tagIds, setTagIds] = useState<readonly string[]>(row.tagIds);
-  const saving = useAction(row.id);
+  const value = edit?.id === row.id ? edit : row;
+  const { id, subcategoryId, tagIds } = value;
+  const saving = useAction(id);
   return (
     <form
       data-testid={`${TAX}-legacy-edit`}
       onSubmit={(event) => {
         event.preventDefault();
-        saving.run(() => actions.saveLegacy({ id: row.id, subcategoryId: subcategoryId.trim(), tagIds }), onSaved);
+        saving.run(() => actions.saveLegacy(legacyBody(value)), onSaved);
       }}
     >
       <label>
         {t("tax.subcategory")}
-        <input data-testid={`${TAX}-legacy-sub`} value={subcategoryId} onChange={(event) => { setSubcategoryId(event.currentTarget.value); }} />
+        <input data-testid={`${TAX}-legacy-sub`} value={subcategoryId} onChange={(event) => { onChange({ id, tagIds, subcategoryId: event.currentTarget.value }); }} />
       </label>
       <fieldset>
         {tags.map((tag) => (
@@ -475,7 +501,7 @@ function LegacyForm({
               data-testid={`${TAX}-legacy-tag-${tag.name}`}
               type="checkbox"
               checked={tagIds.includes(tag.id)}
-              onChange={(event) => { setTagIds(toggleId(tagIds, tag.id, event.currentTarget.checked)); }}
+              onChange={(event) => { onChange({ id, subcategoryId, tagIds: toggleId(tagIds, tag.id, event.currentTarget.checked) }); }}
             />
           </label>
         ))}
