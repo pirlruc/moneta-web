@@ -42,7 +42,8 @@ RUN mkdir -p /rootfs/etc/apk /rootfs/tmp \
 # The nginx package asks for /bin/sh, which only its install scripts use. BusyBox is a shell
 # under each of its names, so its files and its package records all go.
 RUN apk --root=/rootfs info -q -L busybox busybox-binsh ssl_client > /tmp/shell-files \
-    && (cd /rootfs && xargs rm -- < /tmp/shell-files) \
+    && sed -n 's|^..*|/rootfs/&|p' /tmp/shell-files > /tmp/shell-paths \
+    && xargs rm -- < /tmp/shell-paths \
     && awk 'BEGIN { RS = ""; ORS = "\n\n" } !/(^|\n)P:(busybox|busybox-binsh|ssl_client)(\n|$)/' \
         /rootfs/lib/apk/db/installed > /tmp/installed \
     && cat /tmp/installed > /rootfs/lib/apk/db/installed \
