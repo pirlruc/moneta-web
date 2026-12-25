@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import {
   attestChosen,
@@ -81,8 +81,8 @@ void test("a broken preview document is ignored", () => {
   assert.equal(readScopes({ items: [null] }).length, 0);
 });
 
-void test("every row is either a scope change or a category change", () => {
-  fc.assert(fc.property(fc.array(fc.boolean(), { maxLength: 12 }), (flags) => {
+void test("every row is either a scope change or a category change", async () => {
+  await fc.assert(fc.property(fc.array(fc.boolean(), { maxLength: 12 }), (flags) => {
     const rows = flags.map((moved, index) => ({ ...label, txnId: `t${String(index)}`, scopeChange: moved }));
     assert.equal(scopeRows(rows).length + labelRows(rows).length, rows.length);
     assert.ok(scopeRows(rows).every((row) => row.scopeChange));

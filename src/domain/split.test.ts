@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import {
   equalShares,
@@ -32,7 +32,7 @@ function state(): SplitState {
   return { total: -1000, rows: [row], nextKey: 1, mode: "amount" };
 }
 
-void test("equal shares sum to the total and keep its sign", () => {
+void test("equal shares sum to the total and keep its sign", async () => {
   assert.deepEqual(equalShares(-1000, 0), []);
   assert.deepEqual(equalShares(-1003, 3), [-335, -334, -334]);
   assert.deepEqual(equalShares(1003, 3), [335, 334, 334]);
@@ -47,7 +47,7 @@ void test("equal shares sum to the total and keep its sign", () => {
   assert.equal(signedLike(0, 1), false);
   assert.equal(signedLike(-10, -1), true);
   assert.equal(signedLike(-10, 1), false);
-  fc.assert(fc.property(
+  await fc.assert(fc.property(
     fc.integer({ min: -20000, max: 20000 }),
     fc.integer({ min: 1, max: 8 }),
     (total, count) => {
