@@ -19,8 +19,8 @@ export interface ActionDeps {
 }
 
 /** Run a shell request. A rejected promise counts as offline. */
-function settle<T>(request: Promise<T>, done: (value: T | Failure) => void): void {
-  void request.catch(() => OFFLINE).then(done);
+function settle<T>(request: Promise<T>, done: (value: T | Failure) => void): Promise<void> {
+  return request.catch(() => OFFLINE).then(done);
 }
 
 /** Handlers the shell view calls. State changes go through `setScreen`. */
@@ -32,9 +32,9 @@ export function createActions(
   const report = (failure: Failure | null): void => {
     setScreen((current) => fail(current, failure));
   };
-  const login = (username: string, password: string): void => {
+  const login = (username: string, password: string): Promise<void> => {
     report(null);
-    settle(deps.submit(username, password), (result) => {
+    return settle(deps.submit(username, password), (result) => {
       if (!("user" in result)) {
         report(result);
         return;
@@ -50,7 +50,7 @@ export function createActions(
       deps.applyLocale(locale);
       return;
     }
-    settle(deps.saveLocale(locale), (user) => {
+    void settle(deps.saveLocale(locale), (user) => {
       if (isFailure(user)) {
         report(user);
         return;
@@ -71,7 +71,7 @@ export function createActions(
     setScreen((current) => togglePalette(current));
   };
   const signOut = (): void => {
-    settle(deps.logout(), (failure) => {
+    void settle(deps.logout(), (failure) => {
       if (failure !== null) {
         report(failure);
         return;
