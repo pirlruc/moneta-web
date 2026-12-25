@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A failed load shows a localized message and a Retry button. A render failure shows a recovery view.
 - Each route sets the document title, and a navigation moves the focus to the page heading.
 - The client accepts the `moneta_csrf` cookie of an engine that runs without TLS.
+- The navigation groups the pages under four headings, and lists Card statements.
+- An address with no page says so and links to the dashboard.
+- The security policy asks for a private report through GitHub.
 
 ### Fixed
 
@@ -24,10 +27,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Back and Forward change the page.
 - An expired session shows the sign-in form and returns to the same page.
 - The CSV export downloads the file instead of failing to read it as JSON.
+- The translation check reads each source file once, without checking the path first.
 - The statement upload goes through the client, so an expired session applies to it too.
 
 ### Changed
 
+- `/taxonomy` is `/categories`, `/settings` is `/settings/profile`, the CSV export is `/settings/inputs`, `/reports` is `/reports/annual`, and `/reports/cards` is `/statements`. The old addresses redirect.
+- `/members` opens the first adult, with the other adults listed above the report.
+- The search text and the trend series key stay out of the address. A reload and Back keep them, and a copied link opens without them.
 - The image uses the current `node:24-alpine` base, and its health probe is busybox `1.38.0-r13`.
 - ESLint 10. The `legacy-peer-deps` setting is gone.
 - CI uses guardrails and github-scaffold `1.23.0`, nodedevops `1.11.0`, containerdevops `6.27.0`, and commondevops `v6.33.0`.
