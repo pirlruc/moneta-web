@@ -273,7 +273,7 @@ void test("table mode confirms the selected page through the attestation dialog"
   assert.equal(textByTestId(view.host, "review-attest-stale"), instance.t("review.attest_stale"));
   const held = view.host.querySelector("[data-testid='review-attest-confirm']");
   assert.ok(held instanceof HTMLButtonElement);
-  assert.equal(held.disabled, true);
+  assert.equal(held.getAttribute("aria-disabled"), "true");
   press(view.host, "review-attest-cancel");
   const category = view.host.querySelector("[data-testid='review-table-category-line']");
   assert.ok(category instanceof HTMLSelectElement);
