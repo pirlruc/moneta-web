@@ -10,6 +10,7 @@ import "../../src/styles/components.css";
 import "../../src/styles/charts.css";
 import { ToastProvider } from "../../src/ui/kit/Toast.tsx";
 import { Basics } from "./Basics.tsx";
+import { Data } from "./Data.tsx";
 import { Overlays } from "./Overlays.tsx";
 
 /**
@@ -30,6 +31,7 @@ createRoot(root).render(
       <main className="workspace">
         <h1>{document.title}</h1>
         <Overlays />
+        <Data />
         <Basics />
       </main>
     </ToastProvider>
