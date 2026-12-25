@@ -6,8 +6,8 @@
 | --- | --- |
 | System | moneta-web: browser client for the moneta ledger |
 | Checkout | this repository |
-| Engine | https://github.com/pirlruc/moneta-engine |
-| Pins | guardrails 1.19.1 `3d404035`, scaffold 1.18.0 `a9a98af`, nodedevops 1.3.0 `0840bcd1`, containerdevops 6.14.0 `58b3c3ce` |
+| Engine | <https://github.com/pirlruc/moneta-engine> |
+| Pins | guardrails 1.23.0 `dbf920f7`, scaffold 1.23.0 `6147210a`, methodologies 1.19.0, nodedevops 1.11.0 `1a9ec968`, containerdevops 6.27.0 `ddad4e92`, commondevops v6.33.0 `f7932e71` |
 
 ## Delivery status
 
@@ -37,32 +37,47 @@
 ## Commands
 
 ```bash
-bash scripts/check-ci-local.sh
+sh scripts/check-ci-local.sh
 ```
 
-Host Node older than 24 runs that script in `node:24-bookworm`. CI calls nodedevops `node-quality.yml` at `0840bcd1`.
+It runs what the workflows run, from the pinned commits, in parallel parts. Tool checkouts and logs are under `~/.cache/moneta-web-ci`. It needs Docker, `gh`, `uv`, and `actionlint`, and `HEAD` has to hold the submodule pins. Commit a submodule move before running it.
+
+| Workflow | Jobs |
+| --- | --- |
+| `ci.yml` | nodedevops `node-quality`: ESLint, complexity, typecheck, strict tsconfig, knip, i18n, tests with LCOV floors, build, audit |
+| `ops.yml` | docs, policy, pins, scaffold, threshold drift, suppressions, secrets and SAST, client contract |
+| `container.yml` | image guard, lint, build, scan, Compose header checks, handoff cleanup. Publishes only when `release.yml` calls it |
+| `release.yml` | `v*` tag: version preflight, supply chain, signed image, GitHub release, digests |
+| `security.yml` | dependency review, CodeQL, Scorecard (also weekly) |
+| `weekly.yml` | rescan of the published image, deviation reminder, Node end of life |
+
+A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script fails. `scripts/check-pins.sh` holds the scaffold tag, and `scripts/check-submodule-pins.sh` the guardrails tag, which `sync-templates.sh` rewrites.
 
 ## Layout
 
-`src/domain` is pure TypeScript. `src/api` is the typed client. `src/ui` and `src/app` are React. `vendor/moneta/openapi.json` is the engine document. `vendor/moneta/SHA256` is its digest. `npm run generate:api` refuses a mismatch and writes `src/generated/schema.ts`.
+`src/domain` is pure TypeScript. `src/api` is the typed client. `src/ui` and `src/app` are React. `vendor/moneta/openapi.json` is the engine document. `vendor/moneta/contract.lock.json` names its release and digest, and `common-client-contract` checks both and the generated `src/generated/schema.ts`.
 
 ## Known pitfalls
 
 - The scratch image copies `/lib/ld-musl-*.so.1`. An amd64-only loader path fails the arm64 publish. The build job is amd64, so only the tag publish sees that.
 - Publish smoke is `/usr/sbin/nginx -t`. Busybox wget rejects `file://`, and the verifier runs the command as the entrypoint. Tag `v0.1.0` on `1218d26` pushed `sha256:5976827aafa1d9958330d61adcee5e48fdc509f7fb311ca84a1698277a4351c5` unsigned. The tag is now `0ed6014`. Cosign signed `sha256:e1bd83e44d3524d6797fb0b3dcb56539fec20aaa33c0f4043dafc4ae458d7562`.
-- The host may be Node 22. The coverage gate is Node 24. `Greeting.tsx` line 6 is two `BRDA` counts, so the tsx loader attributes TSX branches.
+- The host may be Node 22. Node runs in `node:24-bookworm`. `Greeting.tsx` line 6 is two `BRDA` counts, so the tsx loader attributes TSX branches.
 - `src/main.tsx` and `src/generated/**` are outside the coverage include. Do not hide a TSX branch that way.
-- `openapi-typescript` 7.13 declares a TypeScript 5 peer. `.npmrc` sets `legacy-peer-deps` so `npm ci` can install TypeScript 6. The generated schema typechecks.
-- `coverage/coverage-summary.json` counts every lcov `DA` line, including imports Node records as uncovered. New source needs tests so that total stays at or above 95. Node's own line percent can clear 95 while that statement total is still under it.
+- `package.json` has two `overrides`: `openapi-typescript` 7.13 declares a TypeScript 5 peer, and `eslint-plugin-react` 7.37.5 stops at ESLint 9. Remove each one when the package catches up. Only `react/no-danger` is on from that plugin; check that it still reports after an update.
+- TypeScript 7 is not usable yet: `typescript-eslint` requires a version below 6.1. Node 25 is not an LTS line, so the image stays on 24.
+- Secrets and SAST, and the release supply chain, run in a public job image, because this repository cannot pull the private `ci-lint` and `ci-supply-chain` packages.
+- The final image is `scratch` with no package database, so Trivy and Grype see no packages in it. To check the copied binaries, build `--target runtime` and run Trivy with `--pkg-types os`.
+- There is no mutation gate (NODE-TEST-005). `src/domain` and `src/api` give about 7,300 mutants, and one run of their tests takes about 25 s, so the StrykerJS command runner does not finish in a hosted job.
+- There is no formatter (NODE-RUN-002); `node-quality` prints a warning.
+- The coverage floor reads every `DA` line of `coverage/lcov.info`, including imports Node records as uncovered. New source needs tests so that total stays at or above 95. Node's own line percent can clear 95 while that total is still under it.
 - A one-digit fraction is tenths (`1,5` is `1,50`), so `parseMinor` pads with `padEnd`.
-- `.gitignore` ignores `/coverage/` only. `src/coverage/` is the adapter under test. A bare `coverage/` pattern hides it from git, and CI then misses those tests.
 - Node's lcov reporter does not create `coverage/`. `test:coverage` runs `mkdir -p coverage` first. A clean checkout fails with ENOENT otherwise.
 - `scripts/check-i18n.mjs` ignores the JSON catalogs when it looks for unused keys. Common keys are quoted paths (`"app.title"`). Other namespaces are quoted as `errors:code`. The vendored OpenAPI document has no error-code enum, so that gate matches an empty set until the engine publishes one.
 - Before login, `localStorage` key `moneta.locale` stores `pt-PT` or `en`. Anything else falls through to `navigator.languages`. After login the server locale wins, via `PATCH /api/v1/auth/me`.
 - `moneta.theme` stores `light` or `dark`. Anything else follows `prefers-color-scheme`. Tokens live in `src/styles/tokens.css`.
 - Routes are `history.pushState` paths (`/login`, `/dashboard`, …). Do not add a second router beside `src/app/location.ts`. react-router arrives with the page set.
 - A failed login is HTTP 401, and the client reports every 401 through `onUnauthorized`. The form still shows `errors.invalid_credentials` because that callback only changes the path.
-- Tests install `localStorage` from the jsdom window. Node 22 does not provide that global, and assigning it with `Object.assign` fails where the property is getter-only. Node 22 also counts import lines as uncovered and can report under 95 while Node 24 passes. Use the Node 24 script as the gate.
+- Tests install `localStorage` from the jsdom window. Node 22 does not provide that global, and assigning it with `Object.assign` fails where the property is getter-only. Node 22 also counts import lines as uncovered and can report under 95 while Node 24 passes. Use `scripts/check-ci-local.sh` as the gate.
 - Import list and detail JSON is an empty object in the engine document, so the generated client types those bodies as unknown. The upload body is `never` because the engine reads raw multipart. The wizard posts with `fetch` and the CSRF header. A saved profile is options only.
 - The history and staged summary show pending, skipped, and possible duplicates. The engine does not return a balance check or confidence bands, so the wizard does not invent them. Revert asks twice. A refusal stays on the page as an errors-catalog notice.
 - Allocation replace wants a subcategory code, and there is no list of subcategories. A part that has a subcategory id is left unchanged. Saving `subcategory_code: null` would clear it. The detail also omits `beneficiary_id`, so a save sends null. Tag ids on the detail are resolved through `GET /api/v1/tags` by name. An unknown tag blocks the save.
@@ -80,6 +95,8 @@ Host Node older than 24 runs that script in `node:24-bookworm`. CI calls nodedev
 
 ## Suggested next work
 
-1. No further phase-table slice. MW-006-T4 stays open: an English session smoke would need browser end-to-end tests, and this repo does not have them. Do not register an imported line without confirmation.
+1. MW-007: read every API outcome in one place, then history, expired sessions, and the image cache headers.
+2. MW-008: browser tests of the built image. MW-006-T4 stays open until then.
+3. Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-13 (P9 T5 authored backlog and reviewer prompt).*
+*Last updated: 2026-12-25 (wave 2 foundation: pins and shared workflows).*
