@@ -1,7 +1,7 @@
 import type { Bilingual } from "./txnRead.ts";
 
 /** One category in the selected month, beside its trailing average. */
-export interface DashCategory {
+interface DashCategory {
   readonly code: string;
   readonly label: Bilingual;
   readonly amountMinor: number;
@@ -9,7 +9,7 @@ export interface DashCategory {
 }
 
 /** One month of the twelve-month stack. */
-export interface DashMonth {
+interface DashMonth {
   readonly period: string;
   readonly incomeMinor: number;
   readonly categories: readonly { readonly code: string; readonly amountMinor: number }[];

@@ -2,19 +2,24 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { DashboardActions } from "../api/dashboard.ts";
-import { categoryBars, monthColumns } from "../domain/chartOptions.ts";
+import type { Series } from "../domain/chartOptions.ts";
 import {
   dashboardMonthFrom,
   shiftMonth,
   type Dashboard,
 } from "../domain/dashboard.ts";
+import { dashSeries } from "../domain/dashSeries.ts";
 import { formatMinor, formatMonth, formatRate, type Locale } from "../domain/format.ts";
+import { monthName } from "../domain/period.ts";
 import { categoryHref } from "../domain/txnPath.ts";
-import { labelText } from "../domain/txnRead.ts";
+import { BarList } from "./charts/BarList.tsx";
+import { Columns } from "./charts/Columns.tsx";
 import { useLoad } from "./remote.ts";
 import { Reloaded, Waiting } from "./Remote.tsx";
 
 const DASH = "dash";
+const CATEGORIES = { id: "dash-categories", testId: "dash-categories" } as const;
+const MONTHS = { id: "dash-months", testId: "dash-months" } as const;
 
 /** One month of the ledger. Nothing here registers an imported line. */
 export function DashboardScreen({
@@ -62,8 +67,7 @@ function DashboardView({
 }) {
   const { t } = useTranslation();
   const { locale } = useLocale();
-  const bars = categoryBars(dashboard.categories);
-  const columns = monthColumns(dashboard.months);
+  const series = dashSeries(dashboard, Object.keys(categoryIds), locale);
   return (
     <section data-testid="dash-board">
       <header>
@@ -73,8 +77,8 @@ function DashboardView({
       </header>
       {dashboard.pendingCount > 0 ? <Pending dashboard={dashboard} locale={locale} onNavigate={onNavigate} /> : null}
       <Kpis dashboard={dashboard} locale={locale} />
-      <CategoryChart dashboard={dashboard} bars={bars} locale={locale} onOpen={(code) => { openCategory(code, categoryIds, onNavigate); }} />
-      <MonthChart columns={columns} />
+      <CategoryChart dashboard={dashboard} series={series} categoryIds={categoryIds} onNavigate={onNavigate} />
+      <MonthChart dashboard={dashboard} series={series} locale={locale} onNavigate={onNavigate} />
       <Transfer dashboard={dashboard} locale={locale} />
       <p data-testid="dash-unexplained">{t("dash.unexplained", { amount: formatMinor(dashboard.unexplainedMinor, locale) })}</p>
       <Lists dashboard={dashboard} locale={locale} onNavigate={onNavigate} />
@@ -86,9 +90,8 @@ function monthHref(month: string): string {
   return `/dashboard?month=${month}`;
 }
 
-function openCategory(code: string, ids: Readonly<Record<string, string>>, onNavigate: (path: string) => void): void {
-  const id = ids[code];
-  onNavigate(id === undefined ? "/transactions" : categoryHref(id));
+function linesHref(id: string | undefined): string {
+  return id === undefined ? "/transactions" : categoryHref(id);
 }
 
 function Pending({
@@ -125,47 +128,59 @@ function Kpis({ dashboard, locale }: { readonly dashboard: Dashboard; readonly l
 
 function CategoryChart({
   dashboard,
-  bars,
-  locale,
-  onOpen,
+  series,
+  categoryIds,
+  onNavigate,
 }: {
   readonly dashboard: Dashboard;
-  readonly bars: ReturnType<typeof categoryBars>;
-  readonly locale: Locale;
-  readonly onOpen: (code: string) => void;
+  readonly series: readonly Series[];
+  readonly categoryIds: Readonly<Record<string, string>>;
+  readonly onNavigate: (path: string) => void;
 }) {
   const { t } = useTranslation();
   return (
-    <section data-testid="dash-categories">
-      <h2>{t("dash.categories")}</h2>
-      {dashboard.categories.length === 0 ? <p data-testid="dash-categories-empty">{t("dash.none")}</p> : null}
-      {dashboard.categories.map((row, index) => (
-        <button key={row.code} data-testid={`dash-bar-${row.code}`} type="button" onClick={() => { onOpen(row.code); }}>
-          <span>{labelText(row.label, locale)}</span>
-          <span className="dash-track"><span className="dash-ghost" style={{ width: `${String(bars[index]?.averagePct ?? 0)}%` }} /><span className="dash-fill" style={{ width: `${String(bars[index]?.amountPct ?? 0)}%` }} /></span>
-        </button>
-      ))}
-    </section>
+    <BarList
+      text={{ ...CATEGORIES, title: t("dash.categories"), empty: t("dash.none") }}
+      bars={dashboard.categories.flatMap((row) => series.filter((item) => item.code === row.code).map((item) => ({
+        ...item,
+        minor: row.amountMinor,
+        averageMinor: row.averageMinor,
+        href: linesHref(categoryIds[row.code]),
+        testId: `dash-bar-${row.code}`,
+      })))}
+      onNavigate={onNavigate}
+    />
   );
 }
 
-function MonthChart({ columns }: { readonly columns: ReturnType<typeof monthColumns> }) {
+function MonthChart({
+  dashboard,
+  series,
+  locale,
+  onNavigate,
+}: {
+  readonly dashboard: Dashboard;
+  readonly series: readonly Series[];
+  readonly locale: Locale;
+  readonly onNavigate: (path: string) => void;
+}) {
   const { t } = useTranslation();
   return (
-    <section data-testid="dash-months">
-      <h2>{t("dash.months")}</h2>
-      {columns.length === 0 ? <p data-testid="dash-months-empty">{t("dash.none")}</p> : null}
-      <div className="dash-stack">
-        {columns.map((column) => (
-          <div key={column.period} data-testid={`dash-month-${column.period}`} className="dash-column">
-            {column.segments.map((segment) => (
-              <span key={segment.code} className="dash-segment" style={{ height: `${String(segment.pct)}%` }} />
-            ))}
-            <span className="dash-income" style={{ bottom: `${String(column.incomePct)}%` }} />
-          </div>
-        ))}
-      </div>
-    </section>
+    <Columns
+      text={{ ...MONTHS, title: t("dash.months"), empty: t("dash.none") }}
+      stacks={dashboard.months.map((row) => ({
+        period: row.period,
+        short: monthName(row.period, locale, "short"),
+        label: formatMonth(row.period, locale),
+        amounts: Object.fromEntries(row.categories.map((item) => [item.code, item.amountMinor])),
+        lineMinor: row.incomeMinor,
+        href: monthHref(row.period),
+        testId: `dash-month-${row.period}`,
+      }))}
+      series={series}
+      lineLabel={t("dash.income")}
+      onNavigate={onNavigate}
+    />
   );
 }
 

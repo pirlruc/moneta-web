@@ -16,6 +16,7 @@ const NATIVE: Readonly<Record<string, string>> = {
   navigation: "nav",
   region: "section[aria-labelledby], section[aria-label]",
   row: "tr",
+  rowheader: "th[scope='row']",
   table: "table",
   textbox: "input:not([type='checkbox'], [type='radio'], [role])",
 };
@@ -83,12 +84,31 @@ export async function click(element: HTMLElement, options: MouseEventInit = {}):
   });
 }
 
+/** Press a key on an element. False when the page took the key for itself. */
+export async function press(element: Element, key: string, options: KeyboardEventInit = {}): Promise<boolean> {
+  let left = true;
+  await act(async () => {
+    left = element.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...options }));
+    await Promise.resolve();
+  });
+  return left;
+}
+
 /** Write a text in a field, or choose an option, as a person does. */
 export async function write(element: HTMLElement, value: string): Promise<void> {
   const owner = element instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
   await act(async () => {
     Object.getOwnPropertyDescriptor(owner, "value")?.set?.call(element, value);
     element.dispatchEvent(new Event(element instanceof HTMLSelectElement ? "change" : "input", { bubbles: true }));
+    await Promise.resolve();
+  });
+}
+
+/** Change the width of the window, for `useMedia` and for the charts. */
+export async function resize(width: number): Promise<void> {
+  await act(async () => {
+    window.innerWidth = width;
+    window.dispatchEvent(new window.Event("resize"));
     await Promise.resolve();
   });
 }

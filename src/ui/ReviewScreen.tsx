@@ -188,6 +188,8 @@ function Loaded(props: LoadedProps) {
           scopes={bundle.scopes}
           locale={locale}
           stale={isStale(opened, current)}
+          busy={writing.busy}
+          failure={writing.failure}
           onCancel={() => { setOpened(null); }}
           onConfirm={() => {
             if (current !== null && !isStale(opened, current)) {
