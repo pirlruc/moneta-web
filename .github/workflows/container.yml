@@ -1,49 +1,66 @@
-# containerdevops 6.14.0. uses: and scripts_ref are that tag's commit (CI-034).
+# containerdevops 6.27.0 and commondevops v6.33.0. uses: and scripts_ref are those tags' commits (CI-034).
+# Lint, build, scan, and Compose smoke run on pull requests. The image is published only when
+# release.yml calls this workflow for a v* tag.
 
-name: Container
+name: container
 
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   pull_request:
+  workflow_call:
   workflow_dispatch:
 
 concurrency:
-  group: container-${{ github.ref }}
+  group: container-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions: {}
 
 jobs:
+  # Dependabot gets no secrets, so the image jobs skip its pull request (CMN-IMGGUARD-001).
+  image-guard:
+    permissions:
+      pull-requests: read
+    uses: pirlruc/commondevops/.github/workflows/common-image-guard.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    with:
+      image_paths: |
+        Dockerfile
+        .dockerignore
+        nginx/
+        container-structure-test.yml
+        docker-compose.smoke.yml
+
   lint:
-    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: read
       packages: read
       security-events: write
-    uses: pirlruc/containerdevops/.github/workflows/container-lint.yml@58b3c3ce7ba9c21222ee482530bc4329eb222084 # 6.14.0
+    uses: pirlruc/containerdevops/.github/workflows/container-lint.yml@ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
     with:
       dockerfile: Dockerfile
-      scripts_ref: 58b3c3ce7ba9c21222ee482530bc4329eb222084
+      scripts_ref: ddad4e921bbc52089d9b18ca6f1886cf6a3065ef
       blocking: true
       run_infra_lint: false
+      # common-secrets-sast in ops.yml scans the secrets.
       run_secrets_scan: false
 
   build:
     needs: lint
-    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    # A fork pull request skips lint, and then this job (CI-071).
+    if: ${{ !cancelled() && needs.lint.result == 'success' }}
     permissions:
       contents: read
       packages: write
-    uses: pirlruc/containerdevops/.github/workflows/container-build.yml@58b3c3ce7ba9c21222ee482530bc4329eb222084 # 6.14.0
+    uses: pirlruc/containerdevops/.github/workflows/container-build.yml@ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
     with:
       context: .
       dockerfile: Dockerfile
       image_name: moneta-web:ci
       handoff_package: moneta-web
       structure_test_config: container-structure-test.yml
-      scripts_ref: 58b3c3ce7ba9c21222ee482530bc4329eb222084
+      scripts_ref: ddad4e921bbc52089d9b18ca6f1886cf6a3065ef
       blocking: true
       size_class: application
       image_title: moneta-web
@@ -51,37 +68,74 @@ jobs:
 
   scan:
     needs: build
-    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     permissions:
       actions: read
       contents: read
       packages: read
       security-events: write
-    uses: pirlruc/containerdevops/.github/workflows/container-scan.yml@58b3c3ce7ba9c21222ee482530bc4329eb222084 # 6.14.0
+    uses: pirlruc/containerdevops/.github/workflows/container-scan.yml@ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
     with:
       image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build.outputs.handoff_package, needs.build.outputs.digest) }}
-      scripts_ref: 58b3c3ce7ba9c21222ee482530bc4329eb222084
+      scripts_ref: ddad4e921bbc52089d9b18ca6f1886cf6a3065ef
       blocking: true
 
-  publish:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+  smoke:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: read
-      packages: write
-      id-token: write
+    uses: pirlruc/containerdevops/.github/workflows/container-compose-smoke.yml@ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
+    with:
+      compose_files: docker-compose.smoke.yml
+      project_name: moneta-web-smoke
+      scripts_ref: ddad4e921bbc52089d9b18ca6f1886cf6a3065ef
+      blocking: true
+      http_checks: |
+        http://127.0.0.1:8080/ | 200 | Content-Security-Policy: default-src 'self' | Content-Security-Policy: frame-ancestors 'none' | X-Content-Type-Options: nosniff | Referrer-Policy: no-referrer
+        http://127.0.0.1:8080/dashboard | 200 | Content-Security-Policy: default-src 'self' | X-Content-Type-Options: nosniff | Referrer-Policy: no-referrer
+
+  publish:
+    needs: [scan, smoke]
+    if: ${{ !cancelled() && needs.scan.result == 'success' && needs.smoke.result == 'success' && github.ref_type == 'tag' }}
+    permissions:
       attestations: write
-    uses: pirlruc/containerdevops/.github/workflows/container-publish.yml@58b3c3ce7ba9c21222ee482530bc4329eb222084 # 6.14.0
+      contents: read
+      id-token: write
+      packages: write
+    uses: pirlruc/containerdevops/.github/workflows/container-publish.yml@ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
     with:
       image_name: moneta-web
-      # The build job runs container-structure-test. Publishing skips it:
-      # the pinned verifier tags the arm64 image and then requests amd64.
-      scripts_ref: 58b3c3ce7ba9c21222ee482530bc4329eb222084
+      scripts_ref: ddad4e921bbc52089d9b18ca6f1886cf6a3065ef
       sign: true
       tag_latest: true
       blocking: true
+      structure_test_config: container-structure-test.yml
       # Busybox wget rejects file://. The verifier runs this as the entrypoint.
       verify_command: /usr/sbin/nginx -t
       image_title: moneta-web
       image_description: Web client for a personal expense ledger. It calls the engine on the same origin.
       image_documentation: https://github.com/pirlruc/moneta-web/blob/main/README.md
       image_url: https://github.com/pirlruc/moneta-web
+
+  # Removes the ci-run-* tag that the build pushed for the scan job.
+  cleanup:
+    needs: [build, scan]
+    if: >-
+      always() &&
+      needs.build.result != 'skipped' &&
+      needs.build.outputs.handoff_tag != '' &&
+      needs.scan.result != ''
+    permissions:
+      packages: write
+    uses: pirlruc/containerdevops/.github/workflows/container-handoff-cleanup.yml@ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
+    with:
+      package: ${{ needs.build.outputs.handoff_package }}
+      tag: ${{ needs.build.outputs.handoff_tag }}
+
+  required:
+    if: always()
+    needs: [image-guard, lint, build, scan, smoke, publish, cleanup]
+    permissions: {}
+    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    with:
+      results: ${{ toJSON(needs) }}
