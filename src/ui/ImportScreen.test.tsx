@@ -297,9 +297,11 @@ void test("a busy upload waits for Retry-After, offers Retry, and does not repea
   await settle();
   const retry = () => view.host.querySelector<HTMLButtonElement>("[data-testid='import-retry']");
   assert.equal(textByTestId(view.host, "import-failure").includes("10 s"), true);
-  assert.equal(retry()?.disabled, true);
+  assert.equal(retry()?.getAttribute("aria-disabled"), "true");
+  press(view.host, "import-retry");
+  assert.equal(uploads, 1);
   act(() => { t.mock.timers.tick(10_000); });
-  assert.equal(retry()?.disabled, false);
+  assert.equal(retry()?.getAttribute("aria-disabled"), null);
   assert.equal(uploads, 1);
   press(view.host, "import-retry");
   await settle();

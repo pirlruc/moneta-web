@@ -26,34 +26,18 @@ import { ruleSummary } from "../domain/ruleSummary.ts";
 import { isFailure, unreadable, type Failure } from "../api/outcome.ts";
 import { useAction, useDebounced, useLoad, type Action as Writing } from "./remote.ts";
 import { Alert, Reloaded, Waiting } from "./Remote.tsx";
+import { FIELD_LIST, OP_KEYS, PERIODS } from "./ruleEditorKeys.ts";
 
 const NONE = "";
 const ALL = "all";
 const ANY = "any";
 const EDITOR = "editor";
-const FIELD_LIST = ["description", "merchant", "amount", "sign"] as const;
 const NEW = "new";
-const PERIODS = ["3m", "12m", "24m", "all"] as const;
 const DEBIT = "debit";
 const CREDIT = "credit";
 const CLASSIFY = "classify";
 const TAG = "tag";
 const SPLIT = "split";
-
-const OP_KEYS = {
-  contains: "rule.op_contains",
-  equals: "rule.op_equals",
-  starts_with: "rule.op_starts_with",
-  ends_with: "rule.op_ends_with",
-  regex: "rule.op_regex",
-  eq: "rule.op_eq",
-  lt: "rule.op_lt",
-  lte: "rule.op_lte",
-  gt: "rule.op_gt",
-  gte: "rule.op_gte",
-  between: "rule.op_between",
-  is: "rule.op_is",
-} as const;
 
 /** Edit one rule. Saving it does not register a line. */
 export function RuleEditor({

@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite",
     "build": "npm run typecheck && vite build",
+    "build:gallery": "vite build e2e/gallery --outDir ../../dist-gallery --emptyOutDir",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . && knip && node --import tsx scripts/check-i18n.mjs",
     "test": "node --import ./scripts/test-loader.mjs --import ./src/test/setup.ts --test --test-reporter=spec \"src/**/*.test.ts\" \"src/**/*.test.tsx\"",

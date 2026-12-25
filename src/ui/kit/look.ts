@@ -1,0 +1,62 @@
+/** What the components of the kit choose from: class names, drawings, and texts. */
+export const BUTTON = {
+  secondary: "btn",
+  primary: "btn btn-primary",
+  quiet: "btn btn-quiet",
+  danger: "btn btn-danger",
+} as const;
+
+/** One `primary` in each view. */
+export type ButtonVariant = keyof typeof BUTTON;
+
+export const BADGE = {
+  neutral: "badge",
+  ok: "badge badge-ok",
+  warn: "badge badge-warn",
+  danger: "badge badge-danger",
+  info: "badge badge-info",
+} as const;
+
+export type BadgeTone = keyof typeof BADGE;
+
+export const NOTICE = {
+  error: "alert alert-danger",
+  warn: "alert alert-warn",
+  info: "alert alert-info",
+  ok: "alert alert-ok",
+} as const;
+
+export type NoticeTone = keyof typeof NOTICE;
+
+export const CONFIDENCE = {
+  high: { key: "kit.confidence.high", bars: 3, look: "conf conf-high" },
+  medium: { key: "kit.confidence.medium", bars: 2, look: "conf conf-medium" },
+  low: { key: "kit.confidence.low", bars: 1, look: "conf conf-low" },
+} as const;
+
+export type ConfidenceBand = keyof typeof CONFIDENCE;
+
+export const SCOPE = {
+  joint: "scope scope-joint",
+  personal1: "scope scope-personal-1",
+  personal2: "scope scope-personal-2",
+} as const;
+
+export type ScopeKind = keyof typeof SCOPE;
+
+/** Paths of the icons, on a square of 24. */
+export const ICON = {
+  error: "M12 7v6m0 4h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z",
+  warn: "M12 9v5m0 3.5h.01M12 3.5 2.5 20h19L12 3.5Z",
+  info: "M12 11v6m0-10h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z",
+  ok: "m8 12.5 3 3 5.5-6M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z",
+} as const;
+
+export type IconName = keyof typeof ICON;
+
+/** What the control inside a `Field` has to carry. */
+export interface FieldControl {
+  readonly id: string;
+  readonly "aria-describedby": string | undefined;
+  readonly "aria-invalid": boolean;
+}

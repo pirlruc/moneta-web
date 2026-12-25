@@ -3,6 +3,9 @@ import { useTranslation } from "react-i18next";
 
 import type { Failure } from "../api/outcome.ts";
 import { errorText } from "../i18n/messages.ts";
+import { Button } from "./kit/Button.tsx";
+import { Notice } from "./kit/Notice.tsx";
+import { Skeleton } from "./kit/Skeleton.tsx";
 
 /**
  * A live region that is on the page before its text is (WEB-A11Y-003). With
@@ -14,18 +17,26 @@ export function Alert({
   retryTestId,
   onRetry,
 }: {
-  readonly testId: string;
+  readonly testId?: string | undefined;
   readonly failure: Failure | null;
-  readonly retryTestId?: string;
-  readonly onRetry?: () => void;
+  readonly retryTestId?: string | undefined;
+  readonly onRetry?: (() => void) | undefined;
 }) {
   const { i18n } = useTranslation();
   return (
-    <div role="alert">
-      {failure === null ? null : <p data-testid={testId}>{errorText(i18n, failure)}</p>}
-      {failure === null || onRetry === undefined ? null : <Retry testId={retryTestId} wait={failure.kind === "refused" ? failure.retryAfter ?? 0 : 0} onRetry={onRetry} />}
-    </div>
+    <Notice
+      tone="error"
+      testId={testId}
+      action={onRetry === undefined ? null : <Retry testId={retryTestId} wait={waitOf(failure)} onRetry={onRetry} />}
+    >
+      {failure === null ? null : errorText(i18n, failure)}
+    </Notice>
   );
+}
+
+/** The seconds the server asked for before the next request. */
+function waitOf(failure: Failure | null): number {
+  return failure?.kind === "refused" ? failure.retryAfter ?? 0 : 0;
 }
 
 function Retry({ testId, wait, onRetry }: { readonly testId: string | undefined; readonly wait: number; readonly onRetry: () => void }) {
@@ -38,7 +49,7 @@ function Retry({ testId, wait, onRetry }: { readonly testId: string | undefined;
     const handle = setTimeout(() => { setWaiting(false); }, wait * 1000);
     return () => { clearTimeout(handle); };
   }, [wait]);
-  return <button data-testid={testId} type="button" disabled={waiting} onClick={onRetry}>{t("remote.retry")}</button>;
+  return <Button testId={testId} blocked={waiting ? t("remote.wait") : null} onClick={onRetry}>{t("remote.retry")}</Button>;
 }
 
 /** A first read that is still loading, or that failed. */
@@ -55,7 +66,12 @@ export function Waiting({
   return (
     <section data-testid={failure === null ? undefined : `${prefix}-error-panel`}>
       <Alert testId={`${prefix}-error`} retryTestId={`${prefix}-retry`} failure={failure} onRetry={onRetry} />
-      {failure === null ? <p data-testid={`${prefix}-loading`}>{t("remote.loading")}</p> : null}
+      {failure === null ? (
+        <>
+          <p className="loading" role="status" data-testid={`${prefix}-loading`}>{t("remote.loading")}</p>
+          <Skeleton shape="row" count={6} />
+        </>
+      ) : null}
     </section>
   );
 }

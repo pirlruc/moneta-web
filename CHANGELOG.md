@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Every answer carries `Permissions-Policy` and `Cross-Origin-Opener-Policy`.
 - A failed load shows a localized message and a Retry button. A render failure shows a recovery view.
 - Each route sets the document title, and a navigation moves the focus to the page heading.
+- One visual language for every page: colours, sizes, and distances in one file, and styled headings, forms, tables, and buttons in light and dark.
+- Money in shows a plus sign, and each amount field explains an amount it cannot read.
 - The client accepts the `moneta_csrf` cookie of an engine that runs without TLS.
 - The navigation groups the pages under four headings, and lists Card statements.
 - An address with no page says so and links to the dashboard.
@@ -24,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A page that is still loading shows grey shapes in the size of the content, and a fast answer shows none.
+- A dark system no longer flashes a light page at the start.
+- No page scrolls sideways at 320 pixels.
 - Enter on a button or a picker of the review card no longer confirms the line, and a held key does nothing.
 - A scope or category changed on Review is saved before the confirm, also in table mode. When a save fails, nothing is registered.
 - A split is not saved while the percents on the screen differ from its amounts.
