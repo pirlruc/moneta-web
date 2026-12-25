@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { i18n } from "i18next";
 import type { Client } from "openapi-fetch";
 import { I18nextProvider } from "react-i18next";
@@ -15,8 +15,10 @@ import { editorActions } from "../api/ruleEditor.ts";
 import { rulesActions } from "../api/rules.ts";
 import { taxonomyActions } from "../api/taxonomy.ts";
 import { createActions } from "./actions.ts";
+import { currentPath, subscribePath } from "./location.ts";
+import { subscribeExpiry } from "./session.ts";
 import { shellDeps } from "./deps.ts";
-import { initialScreen, type Screen } from "./screen.ts";
+import { expire, initialScreen, move, type Screen, type ShellState } from "./screen.ts";
 import type { paths } from "../generated/schema.ts";
 import { isDashboardPath } from "../domain/dashboard.ts";
 import { isCashbackPath, isCashPath, isReportsPath } from "../domain/extra.ts";
@@ -47,6 +49,8 @@ import { SettingsScreen, TaxonomyScreen } from "../ui/TaxonomyScreen.tsx";
 import { TxnScreen } from "../ui/TxnScreen.tsx";
 import { LoginForm } from "../ui/LoginForm.tsx";
 import { Shell } from "../ui/Shell.tsx";
+import { ErrorBoundary } from "../ui/ErrorBoundary.tsx";
+import { Restored } from "../ui/remote.ts";
 import type { DashboardActions } from "../api/dashboard.ts";
 import type { ExtraActions } from "../api/extra.ts";
 import type { HouseholdActions } from "../api/household.ts";
@@ -59,18 +63,25 @@ import type { RulesActions } from "../api/rules.ts";
 import type { BenchActions } from "../api/workbench.ts";
 import type { TaxonomyActions } from "../api/taxonomy.ts";
 
+/** Where the recovery view leads. */
+const START = "/dashboard";
+
 function useShell(instance: i18n, api: Client<paths>, screen: Screen, theme: Theme) {
   const [current, setScreen] = useState(screen);
   const [scheme, setScheme] = useState(theme);
   const actions = createActions(
     setScreen,
     setScheme,
-    shellDeps(instance, api, current.kind === "shell"),
+    shellDeps(instance, api, current.kind === "shell" && !current.expired),
   );
+  useEffect(() => subscribePath(() => { setScreen((value) => move(value, currentPath())); }), []);
+  useEffect(() => subscribeExpiry(() => { setScreen(expire); }), []);
   return { current, scheme, actions };
 }
 
-/** Login, or the signed-in shell. Import is the first page under the title. */
+type ShellView = ReturnType<typeof useShell>;
+
+/** Login, the signed-in shell, or both while an expired session signs in again. */
 export function App({
   instance,
   api,
@@ -85,6 +96,79 @@ export function App({
   readonly theme: Theme;
 }) {
   const shell = useShell(instance, api, initialScreen(user, path), theme);
+  return (
+    <I18nextProvider i18n={instance}>
+      <ErrorBoundary onStart={() => { shell.actions.navigate(START); }}>
+        <SignIn screen={shell.current} actions={shell.actions} />
+        {shell.current.kind === "shell" ? (
+          <SignedIn key={shell.current.user.id} api={api} screen={shell.current} scheme={shell.scheme} actions={shell.actions} />
+        ) : null}
+      </ErrorBoundary>
+    </I18nextProvider>
+  );
+}
+
+function SignIn({ screen, actions }: { readonly screen: Screen; readonly actions: ShellView["actions"] }) {
+  if (screen.kind === "shell" && !screen.expired) {
+    return null;
+  }
+  return (
+    <LoginForm
+      failure={screen.kind === "login" ? screen.error : screen.failure}
+      expired={screen.kind === "shell"}
+      onSubmit={actions.login}
+      onLocale={actions.chooseLocale}
+    />
+  );
+}
+
+/** The shell stays mounted while expired, so a half-filled form survives. */
+function SignedIn({
+  api,
+  screen,
+  scheme,
+  actions,
+}: {
+  readonly api: Client<paths>;
+  readonly screen: ShellState;
+  readonly scheme: Theme;
+  readonly actions: ShellView["actions"];
+}) {
+  return (
+    <Restored value={screen.restored}>
+      <div hidden={screen.expired}>
+        <Shell
+          path={screen.path}
+          theme={scheme}
+          palette={screen.palette}
+          hidden={screen.expired}
+          failure={screen.expired ? null : screen.failure}
+          onNavigate={actions.navigate}
+          onTheme={actions.chooseTheme}
+          onLocale={actions.chooseLocale}
+          onPalette={actions.togglePalette}
+          onSignOut={actions.signOut}
+        >
+          <ErrorBoundary resetKey={screen.path} onStart={() => { actions.navigate(START); }}>
+            <Pages api={api} path={screen.path} onNavigate={actions.navigate} onLocale={actions.chooseLocale} />
+          </ErrorBoundary>
+        </Shell>
+      </div>
+    </Restored>
+  );
+}
+
+function Pages({
+  api,
+  path,
+  onNavigate,
+  onLocale,
+}: {
+  readonly api: Client<paths>;
+  readonly path: string;
+  readonly onNavigate: (path: string) => void;
+  readonly onLocale: (locale: "pt-PT" | "en") => void;
+}) {
   const dashboard = useMemo(() => dashboardActions(api), [api]);
   const extra = useMemo(() => extraActions(api), [api]);
   const household = useMemo(() => householdActions(api), [api]);
@@ -97,52 +181,28 @@ export function App({
   const bench = useMemo(() => benchActions(api), [api]);
   const taxonomy = useMemo(() => taxonomyActions(api), [api]);
   return (
-    <I18nextProvider i18n={instance}>
-      {shell.current.kind === "login" ? (
-        <LoginForm
-          errorCode={shell.current.error}
-          onSubmit={shell.actions.login}
-          onLocale={shell.actions.chooseLocale}
-        />
-      ) : (
-        <Shell
-          path={shell.current.path}
-          theme={shell.scheme}
-          palette={shell.current.palette}
-          onNavigate={shell.actions.navigate}
-          onTheme={shell.actions.chooseTheme}
-          onLocale={shell.actions.chooseLocale}
-          onPalette={shell.actions.togglePalette}
-          onSignOut={shell.actions.signOut}
-        >
-          <LedgerPages
-            path={shell.current.path}
-            dashboard={dashboard}
-            importing={importing}
-            ledger={ledger}
-            reviewing={reviewing}
-            runs={runs}
-            onNavigate={shell.actions.navigate}
-          />
-          <ReportPages
-            path={shell.current.path}
-            household={household}
-            extra={extra}
-            onNavigate={shell.actions.navigate}
-          />
-          <CatalogPages
-            path={shell.current.path}
-            taxonomy={taxonomy}
-            onNavigate={shell.actions.navigate}
-            onLocale={shell.actions.chooseLocale}
-            rules={rules}
-            editor={editor}
-            runs={runs}
-            bench={bench}
-          />
-        </Shell>
-      )}
-    </I18nextProvider>
+    <>
+      <LedgerPages
+        path={path}
+        dashboard={dashboard}
+        importing={importing}
+        ledger={ledger}
+        reviewing={reviewing}
+        runs={runs}
+        onNavigate={onNavigate}
+      />
+      <ReportPages path={path} household={household} extra={extra} onNavigate={onNavigate} />
+      <CatalogPages
+        path={path}
+        taxonomy={taxonomy}
+        onNavigate={onNavigate}
+        onLocale={onLocale}
+        rules={rules}
+        editor={editor}
+        runs={runs}
+        bench={bench}
+      />
+    </>
   );
 }
 

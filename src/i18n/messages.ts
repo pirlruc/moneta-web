@@ -37,16 +37,36 @@ const ERROR_KEYS = {
   rule_version_conflict: "errors:rule_version_conflict",
   preview_stale: "errors:preview_stale",
   precondition_required: "errors:precondition_required",
+  offline: "errors:offline",
+  unknown_status: "errors:unknown_status",
+  already_imported: "errors:already_imported",
+  edited_after_confirm: "errors:edited_after_confirm",
+  bad_amount: "errors:bad_amount",
+  bad_date: "errors:bad_date",
+  encrypted_pdf: "errors:encrypted_pdf",
+  header_missing: "errors:header_missing",
+  layout_unrecognized: "errors:layout_unrecognized",
+  no_text_layer: "errors:no_text_layer",
+  timeout: "errors:timeout",
+  too_large: "errors:too_large",
+  unsupported_type: "errors:unsupported_type",
 } as const;
-
-type ErrorKey = (typeof ERROR_KEYS)[keyof typeof ERROR_KEYS];
 
 function isErrorCode(code: string): code is keyof typeof ERROR_KEYS {
   return Object.hasOwn(ERROR_KEYS, code);
 }
 
-/** Map a problem `code` onto the `errors` namespace. */
-export function errorText(instance: i18n, code: string): string {
-  const key: ErrorKey = isErrorCode(code) ? ERROR_KEYS[code] : ERROR_KEYS.unknown;
-  return instance.t(key);
+/**
+ * Map a failure, or a bare problem `code`, onto the `errors` namespace. A code
+ * this client does not know still names the HTTP status.
+ */
+export function errorText(instance: i18n, failure: string | { readonly code: string; readonly status?: number }): string {
+  const { code, status = 0 } = typeof failure === "string" ? { code: failure } : failure;
+  if (isErrorCode(code) && code !== "unknown") {
+    return instance.t(ERROR_KEYS[code]);
+  }
+  if (status > 0) {
+    return instance.t("errors:unknown_status", { status });
+  }
+  return instance.t(ERROR_KEYS.unknown);
 }

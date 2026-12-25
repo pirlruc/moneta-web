@@ -30,6 +30,28 @@ export function pageLabel(path: string): PageKey | "page.unknown" {
   return "page.unknown";
 }
 
+const NESTED_TITLES = [
+  { pattern: /^\/import\/history$/u, key: "import.history" },
+  { pattern: /^\/transactions\/[^/]+$/u, key: "title.transaction" },
+  { pattern: /^\/members\/[^/]+$/u, key: "title.member" },
+  { pattern: /^\/rules\/new$/u, key: "rule.new" },
+  { pattern: /^\/rules\/suggestions$/u, key: "bench.suggestions" },
+  { pattern: /^\/rules\/diagnostics$/u, key: "bench.diagnostics" },
+  { pattern: /^\/rules\/merchants$/u, key: "bench.merchants" },
+  { pattern: /^\/rules\/exchange$/u, key: "bench.exchange" },
+  { pattern: /^\/rules\/runs\/[^/]+$/u, key: "title.run" },
+  { pattern: /^\/rules\/[^/]+\/history$/u, key: "bench.history" },
+  { pattern: /^\/rules\/[^/]+$/u, key: "title.rule" },
+] as const;
+
+export type TitleKey = (typeof NESTED_TITLES)[number]["key"] | PageKey | "page.unknown";
+
+/** The document title of a route. A nested route has its own. */
+export function titleKey(path: string): TitleKey {
+  const bare = path.split("?")[0] ?? path;
+  return NESTED_TITLES.find((item) => item.pattern.test(bare))?.key ?? pageLabel(path);
+}
+
 export interface PaletteItem {
   readonly id: string;
   readonly href: string;

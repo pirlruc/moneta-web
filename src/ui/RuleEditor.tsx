@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { Choice, EditorActions, EditorCatalog, TestReport } from "../api/ruleEditor.ts";
@@ -23,7 +23,9 @@ import {
 import { ruleEditorId } from "../domain/rules.ts";
 import { takeProposal } from "../domain/workbench.ts";
 import { ruleSummary } from "../domain/ruleSummary.ts";
-import { errorText } from "../i18n/messages.ts";
+import { isFailure, unreadable, type Failure } from "../api/outcome.ts";
+import { useAction, useDebounced, useLoad, type Action as Writing } from "./remote.ts";
+import { Alert, Reloaded, Waiting } from "./Remote.tsx";
 
 const NONE = "";
 const ALL = "all";
@@ -64,20 +66,23 @@ export function RuleEditor({
   readonly onNavigate: (path: string) => void;
 }) {
   const id = ruleEditorId(path) ?? NEW;
-  const [nonce, setNonce] = useState(0);
-  const loaded = useEditor(actions, id, nonce);
-  if (loaded.draft === null || loaded.catalog === null) {
-    return <Wait failure={loaded.failure} onRetry={() => { setNonce((value) => value + 1); }} />;
+  const read = useCallback(() => openEditor(actions, id), [actions, id]);
+  const loaded = useLoad(read);
+  if (loaded.value === null) {
+    return <Waiting prefix={EDITOR} failure={loaded.failure} onRetry={loaded.reload} />;
   }
   return (
-    <EditorForm
-      key={`${id}-${String(nonce)}`}
-      initial={loaded.draft}
-      catalog={loaded.catalog}
-      actions={actions}
-      onNavigate={onNavigate}
-      onReload={() => { setNonce((value) => value + 1); }}
-    />
+    <>
+      <Reloaded prefix={EDITOR} load={loaded} />
+      <EditorForm
+        key={`${id}-${String(loaded.revision)}`}
+        initial={loaded.value.draft}
+        catalog={loaded.value.catalog}
+        actions={actions}
+        onNavigate={onNavigate}
+        onReload={loaded.reload}
+      />
+    </>
   );
 }
 
@@ -94,9 +99,10 @@ function EditorForm({
   readonly onNavigate: (path: string) => void;
   readonly onReload: () => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [draft, setDraft] = useState(initial);
-  const [failure, setFailure] = useState<string | null>(null);
+  const saving = useAction();
+  const checking = useAction(JSON.stringify(draft.root));
   const [conflict, setConflict] = useState<unknown>(null);
   const [issues, setIssues] = useState<readonly string[]>([]);
   const words = {
@@ -116,7 +122,7 @@ function EditorForm({
         if (match === null || action === null) {
           return;
         }
-        void save(actions, draft, match, action, onNavigate, setFailure, setConflict, setDraft);
+        save(saving, actions, draft, match, action, onNavigate, setConflict, setDraft);
       }}
     >
       <p data-testid={`${EDITOR}-summary`}>{ruleSummary(draft.root, words)}</p>
@@ -139,12 +145,13 @@ function EditorForm({
         <input data-testid={`${EDITOR}-enabled`} type="checkbox" checked={draft.enabled} onChange={(event) => { setDraft(reduceDraft(draft, { type: "enabled", value: event.currentTarget.checked })); }} />
       </label>
       {draft.locked ? <p data-testid={`${EDITOR}-locked`}>{t("rule.locked_tree")}</p> : (
-        <ConditionTree node={draft.root} root={draft.root} onChange={setDraft} draft={draft} onValidate={(next) => { void validate(actions, next, setIssues); }} />
+        <ConditionTree node={draft.root} root={draft.root} onChange={setDraft} draft={draft} onValidate={(next) => { validate(checking, actions, next, setIssues); }} />
       )}
       <ActionFields draft={draft} catalog={catalog} onChange={setDraft} />
       {issues.length === 0 ? null : <ul data-testid={`${EDITOR}-issues`}>{issues.map((issue) => <li key={issue}>{issue}</li>)}</ul>}
-      {failure === null ? null : <p data-testid={`${EDITOR}-error`}>{errorText(i18n, failure)}</p>}
-      <Conflict rule={conflict} onReplace={() => { void replace(actions, draft, conflict, onNavigate, setFailure, setConflict, setDraft); }} onDiscard={onReload} />
+      <Alert testId={`${EDITOR}-check-error`} failure={checking.failure} />
+      <Alert testId={`${EDITOR}-error`} failure={saving.failure} />
+      <Conflict rule={conflict} onReplace={() => { replace(saving, actions, draft, conflict, onNavigate, setConflict, setDraft); }} onDiscard={onReload} />
       <TestPane catalog={catalog} actions={actions} draft={draft} />
       <button data-testid={`${EDITOR}-save`} type="submit" disabled={!ready}>{t("rule.save")}</button>
       <button data-testid={`${EDITOR}-cancel`} type="button" onClick={() => { onNavigate("/rules"); }}>{t("rule.cancel")}</button>
@@ -329,20 +336,24 @@ function TestPane({
   readonly actions: EditorActions;
   readonly draft: Draft;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const live = useTest(actions, draft);
-  const report = live.report;
+  const report = live.value;
   const [text, setText] = useState("");
   const [amount, setAmount] = useState("0");
   const [sign, setSign] = useState(DEBIT);
   const [account, setAccount] = useState(catalog.accounts[0]?.id ?? "");
-  const [adhoc, setAdhoc] = useState<boolean | null>(null);
+  const scope = JSON.stringify([text, amount, sign, account, matchOf(draft.root), actionOf(draft.action)]);
+  const trying = useAction(scope);
+  const [adhoc, setAdhoc] = useState<{ readonly scope: string; readonly matched: boolean | null } | null>(null);
+  const matched = adhoc?.scope === scope ? adhoc.matched : null;
   return (
     <section>
       <select data-testid={`${EDITOR}-period`} value={live.period} onChange={(event) => { live.setPeriod(periodOf(event.currentTarget.value)); }}>
         {PERIODS.map((period) => <option key={period} value={period}>{t(periodKey(period))}</option>)}
       </select>
-      {report === null ? null : "code" in report ? <p data-testid={`${EDITOR}-test-error`}>{errorText(i18n, report.code)}</p> : <ReportView report={report} />}
+      <Alert testId={`${EDITOR}-test-error`} retryTestId={`${EDITOR}-test-retry`} failure={live.failure} onRetry={live.reload} />
+      {report === null ? null : <ReportView report={report} />}
       <label>
         {t("rule.adhoc")}
         <input data-testid={`${EDITOR}-adhoc-text`} value={text} onChange={(event) => { setText(event.currentTarget.value); }} />
@@ -361,11 +372,12 @@ function TestPane({
       <button
         data-testid={`${EDITOR}-adhoc`}
         type="button"
-        onClick={() => { void runAdhoc(actions, draft, text, amount, sign, account, setAdhoc); }}
+        onClick={() => { runAdhoc(trying, actions, draft, text, amount, sign, account, (value) => { setAdhoc({ scope, matched: value }); }); }}
       >
         {t("rule.test")}
       </button>
-      {adhoc === null ? null : <p data-testid={`${EDITOR}-adhoc-matched`}>{adhoc ? t("rule.yes") : t("rule.no")}</p>}
+      <Alert testId={`${EDITOR}-adhoc-error`} failure={trying.failure} />
+      {matched === null ? null : <p data-testid={`${EDITOR}-adhoc-matched`}>{matched ? t("rule.yes") : t("rule.no")}</p>}
     </section>
   );
 }
@@ -427,80 +439,23 @@ function GroupSelect({
   );
 }
 
-function Wait({ failure, onRetry }: { readonly failure: string | null; readonly onRetry: () => void }) {
-  const { t, i18n } = useTranslation();
-  if (failure !== null) {
-    return (
-      <section data-testid={`${EDITOR}-error-panel`}>
-        <p data-testid={`${EDITOR}-error`}>{errorText(i18n, failure)}</p>
-        <button data-testid={`${EDITOR}-retry`} type="button" onClick={onRetry}>{t("dash.retry")}</button>
-      </section>
-    );
-  }
-  return <p data-testid={`${EDITOR}-loading`}>{t("dash.loading")}</p>;
-}
-
-function useEditor(actions: EditorActions, id: string, nonce: number): { readonly catalog: EditorCatalog | null; readonly draft: Draft | null; readonly failure: string | null } {
-  const [catalog, setCatalog] = useState<EditorCatalog | null>(null);
-  const [draft, setDraft] = useState<Draft | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    void openEditor(actions, id).then((page) => {
-      if (!live) {
-        return;
-      }
-      if ("code" in page) {
-        setFailure(page.code);
-        setCatalog(null);
-        setDraft(null);
-        return;
-      }
-      setFailure(null);
-      setCatalog(page.catalog);
-      setDraft(page.draft);
-    });
-    return () => {
-      live = false;
-    };
-  }, [actions, id, nonce]);
-  return { catalog, draft, failure };
-}
-
-function useTest(actions: EditorActions, draft: Draft): {
-  readonly report: TestReport | { readonly code: string } | null;
-  readonly period: (typeof PERIODS)[number];
-  readonly setPeriod: (period: (typeof PERIODS)[number]) => void;
-} {
+function useTest(actions: EditorActions, draft: Draft) {
   const [period, setPeriod] = useState<(typeof PERIODS)[number]>("12m");
-  const [report, setReport] = useState<TestReport | { readonly code: string } | null>(null);
   const match = matchOf(draft.root);
   const action = actionOf(draft.action);
   const signature = match === null || action === null ? "" : JSON.stringify({ match, action });
-  useEffect(() => {
-    if (signature === "") {
-      return undefined;
-    }
-    let live = true;
-    const handle = setTimeout(() => {
-      const parsed = record(JSON.parse(signature) as unknown);
-      const nextMatch = parsed === null ? null : record(parsed.match);
-      const nextAction = parsed === null ? null : record(parsed.action);
-      if (nextMatch === null || nextAction === null) {
-        return;
-      }
-      void actions.testRule({ match: nextMatch, action: nextAction, period, limit: 20 }).then((result) => {
-        if (live) {
-          setReport(result);
-        }
-      });
-    }, 400);
-    return () => {
-      live = false;
-      clearTimeout(handle);
-    };
-  }, [actions, period, signature]);
-  return { report, period, setPeriod };
+  const settled = useDebounced(signature, 400);
+  const read = useCallback(() => {
+    const body = record(JSON.parse(settled || "null") as unknown);
+    return actions.testRule({
+      match: record(body?.match) ?? {},
+      action: record(body?.action) ?? {},
+      period,
+      limit: 20,
+    });
+  }, [actions, period, settled]);
+  const tested = useLoad(signature === "" || signature !== settled ? null : read);
+  return { value: tested.value, failure: tested.failure, reload: tested.reload, period, setPeriod };
 }
 
 function proposalDraft(value: unknown): Draft {
@@ -510,77 +465,84 @@ function proposalDraft(value: unknown): Draft {
   return draftFromProposal(value) ?? blankDraft();
 }
 
-async function openEditor(actions: EditorActions, id: string): Promise<{ readonly catalog: EditorCatalog; readonly draft: Draft } | { readonly code: string }> {
+async function openEditor(actions: EditorActions, id: string): Promise<{ readonly catalog: EditorCatalog; readonly draft: Draft } | Failure> {
   const catalog = await actions.loadCatalog();
-  if ("code" in catalog) {
+  if (isFailure(catalog)) {
     return catalog;
   }
   if (id === NEW) {
     return { catalog, draft: proposalDraft(takeProposal()) };
   }
   const loaded = await actions.loadRule(id);
-  if ("code" in loaded) {
+  if (isFailure(loaded)) {
     return loaded;
   }
   const draft = draftFromRule(loaded.rule);
   if (draft === null) {
-    return { code: "invalid_body" };
+    return unreadable();
   }
   return { catalog, draft };
 }
 
-async function save(
+function save(
+  saving: Writing,
   actions: EditorActions,
   draft: Draft,
   match: Record<string, unknown>,
   action: Record<string, unknown>,
   onNavigate: (path: string) => void,
-  setFailure: (code: string | null) => void,
   setConflict: (rule: unknown) => void,
   setDraft: (draft: Draft) => void,
-): Promise<void> {
+): void {
   const body = saveBody(draft, match, action);
-  const result = draft.ruleId === null ? await actions.createRule(body) : await actions.saveRule(body);
-  if ("code" in result) {
-    setFailure(result.code);
-    setConflict(result.code === "rule_version_conflict" ? result.rule : null);
-    return;
-  }
-  setFailure(null);
   setConflict(null);
-  setDraft({ ...draft, ruleId: result.id, version: result.version });
-  onNavigate(`/rules/${result.id}`);
+  saving.run(
+    () => draft.ruleId === null ? actions.createRule(body) : actions.saveRule(body),
+    (result) => {
+      setDraft({ ...draft, ruleId: result.id, version: result.version });
+      onNavigate(`/rules/${result.id}`);
+    },
+    (failure) => { setConflict(currentRule(failure)); },
+  );
 }
 
-async function replace(
+/** The rule a version conflict carries, or null for any other refusal. */
+function currentRule(failure: Failure): unknown {
+  return failure.code === "rule_version_conflict" ? record(failure.body)?.rule ?? null : null;
+}
+
+function replace(
+  saving: Writing,
   actions: EditorActions,
   draft: Draft,
   rule: unknown,
   onNavigate: (path: string) => void,
-  setFailure: (code: string | null) => void,
   setConflict: (rule: unknown) => void,
   setDraft: (draft: Draft) => void,
-): Promise<void> {
+): void {
   const current = draftFromRule(rule);
   const match = matchOf(draft.root);
   const action = actionOf(draft.action);
   if (current === null || match === null || action === null) {
     return;
   }
-  await save(actions, { ...draft, version: current.version, ruleId: current.ruleId }, match, action, onNavigate, setFailure, setConflict, setDraft);
+  save(saving, actions, { ...draft, version: current.version, ruleId: current.ruleId }, match, action, onNavigate, setConflict, setDraft);
 }
 
-async function validate(actions: EditorActions, draft: Draft, setIssues: (issues: readonly string[]) => void): Promise<void> {
+function validate(checking: Writing, actions: EditorActions, draft: Draft, setIssues: (issues: readonly string[]) => void): void {
   const match = matchOf(draft.root);
   const action = actionOf(draft.action);
   if (match === null || action === null) {
     return;
   }
-  const result = await actions.validateRule(match, action);
-  setIssues(result === null ? [] : result.issues);
+  checking.run(
+    async () => (await actions.validateRule(match, action)) ?? { issues: [] },
+    (result) => { setIssues(result.issues); },
+  );
 }
 
-async function runAdhoc(
+function runAdhoc(
+  trying: Writing,
   actions: EditorActions,
   draft: Draft,
   text: string,
@@ -588,7 +550,7 @@ async function runAdhoc(
   sign: string,
   account: string,
   setAdhoc: (matched: boolean | null) => void,
-): Promise<void> {
+): void {
   const match = matchOf(draft.root);
   const action = actionOf(draft.action);
   const minor = Number(amount);
@@ -596,13 +558,15 @@ async function runAdhoc(
     return;
   }
   const side = sign === CREDIT ? CREDIT : DEBIT;
-  const result = await actions.testRule({
-    match,
-    action,
-    limit: 1,
-    ad_hoc: { description: text.trim(), amount_minor: minor, sign: side, account_id: account },
-  });
-  setAdhoc("code" in result ? null : result.adHocMatched);
+  trying.run(
+    () => actions.testRule({
+      match,
+      action,
+      limit: 1,
+      ad_hoc: { description: text.trim(), amount_minor: minor, sign: side, account_id: account },
+    }),
+    (result) => { setAdhoc(result.adHocMatched); },
+  );
 }
 
 function saveBody(draft: Draft, match: Record<string, unknown>, action: Record<string, unknown>) {

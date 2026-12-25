@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 
 import { REPORT_GROUPS, shiftYear, type ReportWindow } from "../domain/household.ts";
 import { formatMinor, type Locale } from "../domain/format.ts";
-import { errorText } from "../i18n/messages.ts";
 
 const GROUP_KEY = {
   month: "report.month",
@@ -82,30 +81,6 @@ function GroupTabs({
       ))}
     </div>
   );
-}
-
-/** A report that is still loading, or a refusal with a retry. */
-export function ReportWait({
-  prefix,
-  failure,
-  pending,
-  onRetry,
-}: {
-  readonly prefix: string;
-  readonly failure: string | null;
-  readonly pending: boolean;
-  readonly onRetry: () => void;
-}) {
-  const { t, i18n } = useTranslation();
-  if (!pending && failure !== null) {
-    return (
-      <section data-testid={`${prefix}-error-panel`}>
-        <p data-testid={`${prefix}-error`}>{errorText(i18n, failure)}</p>
-        <button data-testid={`${prefix}-retry`} type="button" onClick={onRetry}>{t("dash.retry")}</button>
-      </section>
-    );
-  }
-  return <p data-testid={`${prefix}-loading`}>{t("dash.loading")}</p>;
 }
 
 /** Year controls and the pending banner. Grouping stays on the joint page. */

@@ -34,5 +34,18 @@
   "invalid_regex": "The pattern is not valid.",
   "rule_version_conflict": "Someone else changed the rule.",
   "preview_stale": "The preview is out of date.",
-  "precondition_required": "The preview version is missing."
+  "precondition_required": "The preview version is missing.",
+  "offline": "The server could not be reached. Check the connection and try again.",
+  "unknown_status": "Something went wrong (status {{status}}).",
+  "already_imported": "This file was already imported.",
+  "edited_after_confirm": "A confirmed line was edited, so this import cannot be reverted.",
+  "bad_amount": "The file has an amount that cannot be read.",
+  "bad_date": "The file has a date that cannot be read.",
+  "encrypted_pdf": "The PDF is protected by a password.",
+  "header_missing": "The file has no recognised header.",
+  "layout_unrecognized": "The file layout is not recognised.",
+  "no_text_layer": "The PDF has no text to read.",
+  "timeout": "Reading the file took too long.",
+  "too_large": "The file is too large.",
+  "unsupported_type": "This file type is not accepted."
 }

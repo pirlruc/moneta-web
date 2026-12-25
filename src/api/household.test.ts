@@ -1,11 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { Client } from "openapi-fetch";
-
 import type { ReportWindow } from "../domain/household.ts";
-import type { paths } from "../generated/schema.ts";
 import { householdActions, loadAdults, loadJoint, loadMember } from "./household.ts";
+import { apiReturning, record, type Seen } from "../test/api.ts";
 
 const span: ReportWindow = { from: "2099-01-01", to: "2099-12-31", group: "month" };
 
@@ -16,18 +14,12 @@ const joint = {
   periods: [],
 };
 
-function client(status: number, data: unknown, seen: { path: string; query: unknown }[]): Client<paths> {
-  const response = new Response(null, { status });
-  return {
-    GET: (path: string, init: { params?: { query?: unknown } }) => {
-      seen.push({ path, query: init.params?.query });
-      return Promise.resolve({ data, response });
-    },
-  } as unknown as Client<paths>;
+function client(status: number, data: unknown, seen: Seen[]) {
+  return record(apiReturning(status, data), seen);
 }
 
 void test("joint and member reads stay in corrected mode", async () => {
-  const seen: { path: string; query: unknown }[] = [];
+  const seen: Seen[] = [];
   const api = client(200, joint, seen);
   const loaded = await loadJoint(api, span);
   assert.equal("periods" in loaded ? loaded.periods.length : -1, 0);
@@ -47,7 +39,7 @@ void test("a refused adult list keeps the problem code", async () => {
 });
 
 void test("a member report and the adult list follow the response", async () => {
-  const seen: { path: string; query: unknown }[] = [];
+  const seen: Seen[] = [];
   const member = await loadMember(client(200, { ...joint, periods: [{ period: "2099-04", received_minor: 5000 }] }, seen), "a1", span);
   assert.equal("periods" in member ? member.periods[0]?.receivedMinor : 0, 5000);
   assert.equal(seen.at(-1)?.path, "/api/v1/reports/members/{member_id}");

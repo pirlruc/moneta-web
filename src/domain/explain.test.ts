@@ -45,3 +45,10 @@ void test("a missing trace and a quiet rule stay empty", () => {
   assert.equal(ruleWasOverridden(null, []), false);
   assert.equal(ruleWasOverridden("r1", [{ id: "f1", ruleId: "r9", code: "broad_match" }]), false);
 });
+
+void test("a share that is not a decimal has no percent", () => {
+  for (const share of [null, 0.5, "", "half", "-1", "1.", ".5"]) {
+    assert.equal(percentOf(share), null);
+  }
+  assert.equal(percentOf("1"), 100);
+});

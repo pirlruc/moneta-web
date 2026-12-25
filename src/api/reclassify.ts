@@ -1,6 +1,6 @@
 import type { Client } from "openapi-fetch";
 
-import { problemCode } from "./errors.ts";
+import { dataOf, firstFailure, isFailure, outcome, parsed, type Failure } from "./outcome.ts";
 import {
   readCursor,
   readRows,
@@ -36,10 +36,10 @@ export interface ApplyOutcome {
 
 /** Preview, read, apply, and undo. Applying queues a job. It does not register an import. */
 export interface RunActions {
-  readonly preview: (value: RunWindow) => Promise<{ readonly id: string } | { readonly code: string }>;
-  readonly load: (id: string) => Promise<RunPage | { readonly code: string }>;
-  readonly apply: (id: string, hash: string, body: ApplyBody) => Promise<ApplyOutcome | { readonly code: string }>;
-  readonly revert: (id: string) => Promise<{ readonly reverted: number; readonly skipped: number } | { readonly code: string }>;
+  readonly preview: (value: RunWindow) => Promise<{ readonly id: string } | Failure>;
+  readonly load: (id: string) => Promise<RunPage | Failure>;
+  readonly apply: (id: string, hash: string, body: ApplyBody) => Promise<ApplyOutcome | Failure>;
+  readonly revert: (id: string) => Promise<{ readonly reverted: number; readonly skipped: number } | Failure>;
 }
 
 const CAP = 5;
@@ -55,32 +55,38 @@ export function runActions(api: Client<paths>): RunActions {
 }
 
 /** Store a preview of the current rules. Registered lines stay as they are. */
-export async function previewRun(api: Client<paths>, value: RunWindow): Promise<{ readonly id: string } | { readonly code: string }> {
-  const sent = await api.POST("/api/v1/reclassify-runs", { body: { kind: "ruleset", filter: filterOf(value) } });
-  if (!sent.response.ok) {
-    return { code: problemCode(payload(sent)) };
-  }
-  const run = readRun(payload(sent));
-  return run === null ? { code: "invalid_body" } : { id: run.id };
+export async function previewRun(api: Client<paths>, value: RunWindow): Promise<{ readonly id: string } | Failure> {
+  const sent = await outcome(api.POST("/api/v1/reclassify-runs", { body: { kind: "ruleset", filter: filterOf(value) } }));
+  return parsed(sent, (data) => {
+    const run = readRun(data);
+    return run === null ? null : { id: run.id };
+  });
 }
 
 /** One preview, its lines, and the scope codes those lines name. */
-export async function loadRun(api: Client<paths>, id: string): Promise<RunPage | { readonly code: string }> {
-  const sent = await api.GET("/api/v1/reclassify-runs/{run_id}", { params: { path: { run_id: id } } });
-  const scopes = await api.GET("/api/v1/scopes", { params: { query: { limit: 200 } } });
-  const accounts = await api.GET("/api/v1/accounts", { params: { query: { limit: 200 } } });
-  if (!sent.response.ok) {
-    return { code: problemCode(payload(sent)) };
+export async function loadRun(api: Client<paths>, id: string): Promise<RunPage | Failure> {
+  const sent = await outcome(api.GET("/api/v1/reclassify-runs/{run_id}", { params: { path: { run_id: id } } }));
+  const scopes = await outcome(api.GET("/api/v1/scopes", { params: { query: { limit: 200 } } }));
+  const accounts = await outcome(api.GET("/api/v1/accounts", { params: { query: { limit: 200 } } }));
+  const failed = firstFailure(sent, scopes, accounts);
+  if (failed !== null) {
+    return failed;
   }
-  const run = readRun(payload(sent));
-  if (run === null || !scopes.response.ok) {
-    return { code: run === null ? "invalid_body" : problemCode(payload(scopes)) };
+  const run = parsed(sent, readRun);
+  if (isFailure(run)) {
+    return run;
   }
   const page = await loadRows(api, id);
-  if ("code" in page) {
+  if (isFailure(page)) {
     return page;
   }
-  return { run, rows: page.rows, scopes: readScopes(scopes.data), accounts: readAccounts(accounts.data), complete: page.complete };
+  return {
+    run,
+    rows: page.rows,
+    scopes: readScopes(dataOf(scopes)),
+    accounts: readAccounts(dataOf(accounts)),
+    complete: page.complete,
+  };
 }
 
 /** Queue the accepted lines when the preview hash still matches. */
@@ -89,43 +95,37 @@ export async function applyRun(
   id: string,
   hash: string,
   body: ApplyBody,
-): Promise<ApplyOutcome | { readonly code: string }> {
-  const sent = await api.POST("/api/v1/reclassify-runs/{run_id}:apply", {
+): Promise<ApplyOutcome | Failure> {
+  const sent = await outcome(api.POST("/api/v1/reclassify-runs/{run_id}:apply", {
     params: { path: { run_id: id }, header: { "if-match": hash } },
     body,
-  });
-  if (!sent.response.ok) {
-    return { code: problemCode(payload(sent)) };
-  }
-  return readApply(payload(sent));
+  }));
+  return parsed(sent, readApply);
 }
 
 /** Restore lines that still match the applied preview. */
 export async function revertRun(
   api: Client<paths>,
   id: string,
-): Promise<{ readonly reverted: number; readonly skipped: number } | { readonly code: string }> {
-  const sent = await api.POST("/api/v1/reclassify-runs/{run_id}:revert", { params: { path: { run_id: id } } });
-  if (!sent.response.ok) {
-    return { code: problemCode(payload(sent)) };
-  }
-  return readRevert(payload(sent));
+): Promise<{ readonly reverted: number; readonly skipped: number } | Failure> {
+  const sent = await outcome(api.POST("/api/v1/reclassify-runs/{run_id}:revert", { params: { path: { run_id: id } } }));
+  return parsed(sent, readRevert);
 }
 
-async function loadRows(api: Client<paths>, id: string): Promise<{ readonly rows: readonly DiffRow[]; readonly complete: boolean } | { readonly code: string }> {
+async function loadRows(api: Client<paths>, id: string): Promise<{ readonly rows: readonly DiffRow[]; readonly complete: boolean } | Failure> {
   const rows: DiffRow[] = [];
   let cursor = "";
   let page = 0;
   let complete = false;
   while (page < CAP) {
-    const sent = await api.GET("/api/v1/reclassify-runs/{run_id}/items", {
+    const sent = await outcome(api.GET("/api/v1/reclassify-runs/{run_id}/items", {
       params: { path: { run_id: id }, query: itemQuery(cursor) },
-    });
-    if (!sent.response.ok) {
-      return { code: problemCode(payload(sent)) };
+    }));
+    if (sent.kind !== "ok") {
+      return sent;
     }
-    rows.push(...readRows(payload(sent)));
-    const next = readCursor(payload(sent));
+    rows.push(...readRows(sent.data));
+    const next = readCursor(sent.data);
     page += 1;
     if (next === null) {
       complete = true;
@@ -152,21 +152,21 @@ function filterOf(value: RunWindow): { from: string; to: string; include_manual:
   return { ...filter, account_ids: [value.accountId] };
 }
 
-function readApply(value: unknown): ApplyOutcome | { readonly code: string } {
+function readApply(value: unknown): ApplyOutcome | null {
   const body = record(value);
   const written = whole(body?.written);
   if (body === null || typeof body.status !== "string" || written === null) {
-    return { code: "invalid_body" };
+    return null;
   }
   return { status: body.status, written, jobId: typeof body.job_id === "string" ? body.job_id : "" };
 }
 
-function readRevert(value: unknown): { readonly reverted: number; readonly skipped: number } | { readonly code: string } {
+function readRevert(value: unknown): { readonly reverted: number; readonly skipped: number } | null {
   const body = record(value);
   const reverted = whole(body?.reverted);
   const skipped = whole(body?.skipped_modified);
   if (reverted === null || skipped === null) {
-    return { code: "invalid_body" };
+    return null;
   }
   return { reverted, skipped };
 }
@@ -186,10 +186,6 @@ function readAccount(value: unknown): AccountChoice[] {
   }
   const name = typeof body.name === "string" && body.name !== "" ? body.name : body.id;
   return [{ id: body.id, name }];
-}
-
-function payload(sent: { readonly data?: unknown; readonly error?: unknown }): unknown {
-  return sent.error ?? sent.data;
 }
 
 function record(value: unknown): Record<string, unknown> | null {

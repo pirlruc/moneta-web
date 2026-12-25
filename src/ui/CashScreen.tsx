@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { ExtraActions } from "../api/extra.ts";
@@ -17,8 +17,10 @@ import {
 import { formatMinor, parseMinor, type Locale } from "../domain/format.ts";
 import { reportWindow, type ReportWindow } from "../domain/household.ts";
 import { labelText } from "../domain/txnRead.ts";
-import { errorText } from "../i18n/messages.ts";
-import { ReportWait, YearSpan } from "./ReportChrome.tsx";
+import type { Failure } from "../api/outcome.ts";
+import { YearSpan } from "./ReportChrome.tsx";
+import { useAction, useLoad } from "./remote.ts";
+import { Alert, Reloaded, Waiting } from "./Remote.tsx";
 import { MoneyInput } from "./MoneyInput.tsx";
 
 const CASH = "cash";
@@ -37,42 +39,23 @@ export function CashScreen({
   readonly now?: Date;
 }) {
   const { from, to, group } = reportWindow(path, now);
-  const [page, setPage] = useState<CashPage | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    let live = true;
-    setPage(null);
-    void actions.loadCashPage({ from, to, group }).then((value) => {
-      if (!live) {
-        return;
-      }
-      setPage("code" in value ? null : value);
-      setFailure("code" in value ? value.code : null);
-    });
-    return () => {
-      live = false;
-    };
-  }, [actions, from, to, group, attempt]);
-  if (page === null) {
-    return (
-      <ReportWait
-        prefix={CASH}
-        failure={failure}
-        pending={failure === null}
-        onRetry={() => { setAttempt(attempt + 1); setFailure(null); setPage(null); }}
-      />
-    );
+  const read = useCallback(() => actions.loadCashPage({ from, to, group }), [actions, from, to, group]);
+  const loaded = useLoad(read);
+  if (loaded.value === null) {
+    return <Waiting prefix={CASH} failure={loaded.failure} onRetry={loaded.reload} />;
   }
   return (
-    <CashView
-      page={page}
-      span={{ from, to, group }}
-      now={now}
-      onNavigate={onNavigate}
-      onSave={(body) => actions.saveCash(body)}
-      onSaved={() => { setAttempt(attempt + 1); }}
-    />
+    <>
+      <Reloaded prefix={CASH} load={loaded} />
+      <CashView
+        page={loaded.value}
+        span={{ from, to, group }}
+        now={now}
+        onNavigate={onNavigate}
+        onSave={(body) => actions.saveCash(body)}
+        onSaved={loaded.reload}
+      />
+    </>
   );
 }
 
@@ -88,7 +71,7 @@ function CashView({
   readonly span: ReportWindow;
   readonly now: Date;
   readonly onNavigate: (path: string) => void;
-  readonly onSave: (body: CashBody) => Promise<{ readonly code: string } | null>;
+  readonly onSave: (body: CashBody) => Promise<Failure | null>;
   readonly onSaved: () => void;
 }) {
   return (
@@ -147,7 +130,7 @@ function CashForm({
 }: {
   readonly page: CashPage;
   readonly now: Date;
-  readonly onSave: (body: CashBody) => Promise<{ readonly code: string } | null>;
+  readonly onSave: (body: CashBody) => Promise<Failure | null>;
   readonly onSaved: () => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -158,8 +141,7 @@ function CashForm({
   const [amount, setAmount] = useState(BLANK);
   const [scopeCode, setScopeCode] = useState(rememberedScope(localStorage));
   const [categoryCode, setCategoryCode] = useState(BLANK);
-  const [failure, setFailure] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const saving = useAction();
   const account = page.catalog.accounts.find((item) => item.id === accountId);
   const parsed = parseMinor(amount, locale);
   const body = cashEntry({
@@ -176,7 +158,15 @@ function CashForm({
       data-testid={`${CASH}-form`}
       onSubmit={(event) => {
         event.preventDefault();
-        void submitCash(body, busy, onSave, onSaved, scopeCode, setFailure, setBusy, setDescription, setAmount);
+        if (body === null) {
+          return;
+        }
+        saving.run(() => onSave(body), () => {
+          rememberScope(localStorage, scopeCode);
+          setDescription(BLANK);
+          setAmount(BLANK);
+          onSaved();
+        });
       }}
     >
       <AccountSelect accounts={page.catalog.accounts} accountId={accountId} onChange={setAccountId} />
@@ -208,8 +198,8 @@ function CashForm({
         locale={locale}
         onChange={setCategoryCode}
       />
-      {failure === null ? null : <p data-testid={`${CASH}-save-error`}>{errorText(i18n, failure)}</p>}
-      <button data-testid={`${CASH}-save`} type="submit" disabled={body === null || busy}>{t("extra.save")}</button>
+      <Alert testId={`${CASH}-save-error`} failure={saving.failure} />
+      <button data-testid={`${CASH}-save`} type="submit" disabled={body === null || saving.busy}>{t("extra.save")}</button>
     </form>
   );
 }
@@ -263,32 +253,4 @@ function ChoiceSelect({
       </select>
     </label>
   );
-}
-
-async function submitCash(
-  body: CashBody | null,
-  busy: boolean,
-  onSave: (body: CashBody) => Promise<{ readonly code: string } | null>,
-  onSaved: () => void,
-  scopeCode: string,
-  setFailure: (value: string | null) => void,
-  setBusy: (value: boolean) => void,
-  setDescription: (value: string) => void,
-  setAmount: (value: string) => void,
-): Promise<void> {
-  if (body === null || busy) {
-    return;
-  }
-  setBusy(true);
-  const saved = await onSave(body);
-  setBusy(false);
-  if (saved !== null) {
-    setFailure(saved.code);
-    return;
-  }
-  rememberScope(localStorage, scopeCode);
-  setFailure(null);
-  setDescription(BLANK);
-  setAmount(BLANK);
-  onSaved();
 }

@@ -1,10 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { Client } from "openapi-fetch";
-
-import type { paths } from "../generated/schema.ts";
 import { dashboardActions, loadDashboard } from "./dashboard.ts";
+import { answer, fakeApi } from "../test/api.ts";
 
 const document = {
   month: "2099-04",
@@ -21,14 +19,10 @@ const document = {
   merchants: [],
 };
 
-function client(status: number, data: unknown): Client<paths> {
-  const response = new Response(null, { status });
-  return {
-    GET: (path: string) => Promise.resolve({
-      data: path.includes("categories") ? { items: [{ id: "c1", code: "varias" }] } : data,
-      response,
-    }),
-  } as unknown as Client<paths>;
+function client(status: number, data: unknown) {
+  return fakeApi((request) => answer(status, request.url.includes("categories") && status === 200
+    ? { items: [{ id: "c1", code: "varias" }] }
+    : data));
 }
 
 void test("a dashboard follows the first problem", async () => {

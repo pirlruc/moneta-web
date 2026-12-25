@@ -1,29 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { Client } from "openapi-fetch";
-
 import type { CashBody } from "../domain/extra.ts";
-import type { paths } from "../generated/schema.ts";
 import { extraActions, loadCashback, loadCashPage, loadReport, saveCash } from "./extra.ts";
+import { answer, apiReturning, codeOf, fakeApi, record, type Seen } from "../test/api.ts";
 
 const span = { from: "2099-01-01", to: "2099-12-31", group: "month" as const };
 const pending = { count: 0, total_minor: 0 };
 
-interface Seen {
-  readonly method: string;
-  readonly path: string;
-  readonly query: unknown;
-  readonly body: unknown;
-}
-
-function client(status: number, data: unknown, seen: Seen[]): Client<paths> {
-  const response = new Response(null, { status });
-  const call = (method: string) => (path: string, init?: { params?: { query?: unknown }; body?: unknown }) => {
-    seen.push({ method, path, query: init?.params?.query, body: init?.body });
-    return Promise.resolve({ data, response });
-  };
-  return { GET: call("GET"), POST: call("POST") } as unknown as Client<paths>;
+function client(status: number, data: unknown, seen: Seen[]) {
+  return record(apiReturning(status, data), seen);
 }
 
 const annual = { pending, years: [] };
@@ -113,7 +99,7 @@ void test("saving a cash line posts the manual entry", async () => {
   assert.equal(saved, null);
   const posted = rowAt(seen, 0);
   assert.equal(posted.path, "/api/v1/transactions");
-  assert.equal(posted.body, body);
+  assert.deepEqual(posted.body, body);
   const refused = await saveCash(client(422, { code: "cash_account_required" }, []), body);
   assert.ok(refused !== null);
   assert.equal(refused.code, "cash_account_required");
@@ -125,13 +111,6 @@ void test("saving a cash line posts the manual entry", async () => {
 function tabOf(value: object): string {
   if ("tab" in value && typeof value.tab === "string") {
     return value.tab;
-  }
-  return "";
-}
-
-function codeOf(value: object): string {
-  if ("code" in value && typeof value.code === "string") {
-    return value.code;
   }
   return "";
 }
@@ -149,14 +128,11 @@ function rowAt(seen: readonly Seen[], index: number): Seen {
   return row;
 }
 
-function sequence(seen: Seen[], pages: readonly unknown[]): Client<paths> {
+function sequence(seen: Seen[], pages: readonly unknown[]) {
   let index = 0;
-  return {
-    GET: (path: string, init?: { params?: { query?: unknown } }) => {
-      const data = pages[index] ?? {};
-      index += 1;
-      seen.push({ method: "GET", path, query: init?.params?.query, body: undefined });
-      return Promise.resolve({ data, response: new Response(null, { status: 200 }) });
-    },
-  } as unknown as Client<paths>;
+  return record(fakeApi(() => {
+    const data = pages[index] ?? {};
+    index += 1;
+    return answer(200, data);
+  }), seen);
 }

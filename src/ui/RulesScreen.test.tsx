@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { act, createElement } from "react";
 
+import { refused, type Failure } from "../api/outcome.ts";
 import type { RulesActions } from "../api/rules.ts";
 import type { RuleGroup, RuleRow } from "../domain/rules.ts";
 import { renderWithLocale, textByTestId } from "../test/render.tsx";
@@ -205,8 +206,11 @@ void test("bulk enable and move report the count", async () => {
   await settle();
   check(view.host, "rule-pick-r1");
   press(view.host, "rule-bulk-enable");
+  await settle();
   press(view.host, "rule-bulk-disable");
+  await settle();
   press(view.host, "rule-bulk-archive");
+  await settle();
   choose(view.host, "rule-bulk-group", "g1");
   press(view.host, "rule-bulk-move");
   await settle();
@@ -223,10 +227,10 @@ void test("a bulk refusal and a reorder refusal stay on the page", async () => {
       path: "/rules",
       onNavigate: () => undefined,
       actions: actions({
-        bulk: () => Promise.resolve({ code: "rule_reference_invalid" }),
-        reorder: () => Promise.resolve({ code: "ruleset_changed" }),
-        duplicate: () => Promise.resolve({ code: "conflict" }),
-        archive: () => Promise.resolve({ code: "conflict" }),
+        bulk: () => Promise.resolve(refused(409, "rule_reference_invalid")),
+        reorder: () => Promise.resolve(refused(409, "ruleset_changed")),
+        duplicate: () => Promise.resolve(refused(409, "conflict")),
+        archive: () => Promise.resolve(refused(409, "conflict")),
       }),
     }),
     "pt-PT",
@@ -254,7 +258,7 @@ void test("groups can be created and a refusal stays visible", async () => {
       onNavigate: () => undefined,
       actions: actions({
         createGroup: () => Promise.resolve(null),
-        setGroupEnabled: () => Promise.resolve({ code: "not_found" }),
+        setGroupEnabled: () => Promise.resolve(refused(409, "not_found")),
       }),
     }),
     "pt-PT",
@@ -285,7 +289,7 @@ void test("an empty list and a load refusal can be retried", async () => {
   assert.equal(textByTestId(empty.host, "rule-empty").length > 0, true);
   empty.unmount();
   let calls = 0;
-  const refused = await renderWithLocale(
+  const denied = await renderWithLocale(
     createElement(RulesScreen, {
       path: "/rules",
       onNavigate: () => undefined,
@@ -293,7 +297,7 @@ void test("an empty list and a load refusal can be retried", async () => {
         load: () => {
           calls += 1;
           if (calls === 1) {
-            return Promise.resolve({ code: "unauthenticated" });
+            return Promise.resolve(refused(409, "unauthenticated"));
           }
           return Promise.resolve({ rules: { items: [], version: 0, complete: false }, groups: [] });
         },
@@ -302,15 +306,15 @@ void test("an empty list and a load refusal can be retried", async () => {
     "en",
   );
   await settle();
-  assert.equal(textByTestId(refused.host, "rule-error").length > 0, true);
-  press(refused.host, "rule-retry");
+  assert.equal(textByTestId(denied.host, "rule-error").length > 0, true);
+  press(denied.host, "rule-retry");
   await settle();
-  assert.equal(textByTestId(refused.host, "rule-locked").length > 0, true);
-  refused.unmount();
+  assert.equal(textByTestId(denied.host, "rule-locked").length > 0, true);
+  denied.unmount();
 });
 
 void test("a cancelled load does not render", async () => {
-  let finish: (value: { readonly code: string }) => void = () => undefined;
+  let finish: (value: Failure) => void = () => undefined;
   const view = await renderWithLocale(
     createElement(RulesScreen, {
       path: "/rules",
@@ -321,5 +325,5 @@ void test("a cancelled load does not render", async () => {
   );
   assert.equal(textByTestId(view.host, "rule-loading").length > 0, true);
   view.unmount();
-  act(() => { finish({ code: "unauthenticated" }); });
+  act(() => { finish(refused(409, "unauthenticated")); });
 });

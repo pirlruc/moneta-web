@@ -1,25 +1,57 @@
-import type { LoginOutcome, SessionUser } from "../domain/session.ts";
+import type { Failure } from "../api/outcome.ts";
+import type { SessionUser } from "../domain/session.ts";
 
-/** What the root renders. */
-export type Screen =
-  | { readonly kind: "login"; readonly error: string | null }
-  | { readonly kind: "shell"; readonly user: SessionUser; readonly path: string; readonly palette: boolean };
-
-/** Login when signed out. The dashboard replaces `/login` once signed in. */
-export function initialScreen(user: SessionUser | null, path: string): Screen {
-  if (user === null) {
-    return { kind: "login", error: null };
-  }
-  const next = path === "/login" || path === "/" ? "/dashboard" : path;
-  return { kind: "shell", user, path: next, palette: false };
+export interface ShellState {
+  readonly kind: "shell";
+  readonly user: SessionUser;
+  readonly path: string;
+  readonly palette: boolean;
+  /** The session ended. The shell stays mounted behind the sign-in form. */
+  readonly expired: boolean;
+  /** Times the session was signed in again, so failed loads can repeat. */
+  readonly restored: number;
+  /** A refused sign-in while expired, or a failed shell action otherwise. */
+  readonly failure: Failure | null;
 }
 
-/** A successful sign-in opens the dashboard. A failure stays on the form. */
-export function screenFromLogin(result: LoginOutcome): Screen {
-  if ("user" in result) {
-    return { kind: "shell", user: result.user, path: "/dashboard", palette: false };
+/** What the root renders. */
+export type Screen = { readonly kind: "login"; readonly error: Failure | null } | ShellState;
+
+function shellFor(user: SessionUser, path: string): ShellState {
+  return { kind: "shell", user, path: pageOf(path), palette: false, expired: false, restored: 0, failure: null };
+}
+
+/** `/login` and `/` have no page of their own once signed in. */
+function pageOf(path: string): string {
+  return path === "/login" || path === "/" ? "/dashboard" : path;
+}
+
+export function initialScreen(user: SessionUser | null, path: string): Screen {
+  return user === null ? { kind: "login", error: null } : shellFor(user, path);
+}
+
+/**
+ * A successful sign-in opens `path`. The same person signing in again keeps
+ * the page as it was; anyone else gets a new one.
+ */
+export function signIn(screen: Screen, user: SessionUser, path: string): Screen {
+  if (screen.kind === "shell" && screen.user.id === user.id) {
+    return { ...screen, user, expired: false, restored: screen.restored + 1, failure: null };
   }
-  return { kind: "login", error: result.code };
+  return shellFor(user, path);
+}
+
+/** Show the sign-in form. A second 401 changes nothing. */
+export function expire(screen: Screen): Screen {
+  if (screen.kind !== "shell" || screen.expired) {
+    return screen;
+  }
+  return { ...screen, expired: true, palette: false, failure: null };
+}
+
+/** Keep a failure where the person can see it. */
+export function fail(screen: Screen, failure: Failure | null): Screen {
+  return screen.kind === "shell" ? { ...screen, failure } : { kind: "login", error: failure };
 }
 
 /** Move the shell. The login form ignores navigation. */
@@ -27,21 +59,15 @@ export function move(screen: Screen, path: string): Screen {
   if (screen.kind !== "shell") {
     return screen;
   }
-  return { kind: "shell", user: screen.user, path, palette: false };
+  return { ...screen, path: pageOf(path), palette: false, failure: null };
 }
 
 /** Replace the signed-in user after a locale save. */
 export function replaceUser(screen: Screen, user: SessionUser): Screen {
-  if (screen.kind !== "shell") {
-    return screen;
-  }
-  return { kind: "shell", user, path: screen.path, palette: screen.palette };
+  return screen.kind === "shell" ? { ...screen, user, failure: null } : screen;
 }
 
 /** Open or close the palette. */
 export function togglePalette(screen: Screen): Screen {
-  if (screen.kind !== "shell") {
-    return screen;
-  }
-  return { kind: "shell", user: screen.user, path: screen.path, palette: !screen.palette };
+  return screen.kind === "shell" ? { ...screen, palette: !screen.palette } : screen;
 }

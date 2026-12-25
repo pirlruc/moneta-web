@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { act, createElement } from "react";
 
+import { refused } from "../api/outcome.ts";
 import type { RunActions, RunPage } from "../api/reclassify.ts";
 import type { DiffRow } from "../domain/reclassify.ts";
 import { renderWithLocale, textByTestId } from "../test/render.tsx";
@@ -114,7 +115,7 @@ void test("a stale preview can be opened again and an applied one can be undone"
   const stale = await renderWithLocale(createElement(RunScreen, {
     path: "/rules/runs/r1?from=2099-01-01&to=2099-03-31&manual=1",
     onNavigate: (path) => { visited.push(path); },
-    actions: actions({ apply: () => Promise.resolve({ code: "preview_stale" }) }),
+    actions: actions({ apply: () => Promise.resolve(refused(409, "preview_stale")) }),
   }), "pt-PT");
   await settle();
   typeText(stale.host, "run-typed", "2");
@@ -162,7 +163,7 @@ void test("applying reloads and a missing preview can be retried", async (t) => 
     path: "/rules/runs/r1",
     onNavigate: () => undefined,
     actions: actions({
-      load: () => Promise.resolve(fail ? { code: "not_found" } : page()),
+      load: () => Promise.resolve(fail ? refused(409, "not_found") : page()),
     }),
   }), "pt-PT");
   await settle();
@@ -186,10 +187,10 @@ const ledger: TxnPage = { items: [], nextCursor: null };
 function ledgerActions(): LedgerActions {
   return {
     load: () => Promise.resolve({ catalog, page: ledger }),
-    detail: () => Promise.resolve({ code: "not_found" }),
-    save: () => Promise.resolve({ code: "not_found" }),
-    explain: () => Promise.resolve({ code: "not_found" }),
-    prefill: () => Promise.resolve({ code: "not_found" }),
+    detail: () => Promise.resolve(refused(409, "not_found")),
+    save: () => Promise.resolve(refused(409, "not_found")),
+    explain: () => Promise.resolve(refused(409, "not_found")),
+    prefill: () => Promise.resolve(refused(409, "not_found")),
   };
 }
 
@@ -208,7 +209,7 @@ void test("an unknown scope blocks apply and a refused undo stays on the page", 
   const undone = await renderWithLocale(createElement(RunScreen, {
     path: "/rules/runs/r1",
     onNavigate: () => undefined,
-    actions: actions({ load: () => Promise.resolve(page("applied")), revert: () => Promise.resolve({ code: "preview_stale" }) }),
+    actions: actions({ load: () => Promise.resolve(page("applied")), revert: () => Promise.resolve(refused(409, "preview_stale")) }),
   }), "pt-PT");
   await settle();
   press(undone.host, "run-revert");
@@ -230,8 +231,8 @@ void test("a stale status and a refused new preview stay visible", async () => {
     path: "/rules/runs/r1?from=2099-01-01&to=2099-03-31&manual=0",
     onNavigate: () => undefined,
     actions: actions({
-      apply: () => Promise.resolve({ code: "preview_stale" }),
-      preview: () => Promise.resolve({ code: "rule_invalid" }),
+      apply: () => Promise.resolve(refused(409, "preview_stale")),
+      preview: () => Promise.resolve(refused(409, "rule_invalid")),
     }),
   }), "pt-PT");
   await settle();

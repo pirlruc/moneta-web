@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A failed load shows a localized message and a Retry button. A render failure shows a recovery view.
+- Each route sets the document title, and a navigation moves the focus to the page heading.
+- The client accepts the `moneta_csrf` cookie of an engine that runs without TLS.
+
+### Fixed
+
+- A refused request shows its own message instead of "unknown", and a changed proposal reloads.
+- A lost network no longer leaves a page on "loading", and a failed action keeps what was typed.
+- Back and Forward change the page.
+- An expired session shows the sign-in form and returns to the same page.
+- The CSV export downloads the file instead of failing to read it as JSON.
+- The statement upload goes through the client, so an expired session applies to it too.
+
 ### Changed
 
 - The image uses the current `node:24-alpine` base, and its health probe is busybox `1.38.0-r13`.

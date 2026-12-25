@@ -3,7 +3,8 @@ import { test } from "node:test";
 
 import { act, createElement } from "react";
 
-import type { TaxonomyActions, TaxRefusal } from "../api/taxonomy.ts";
+import { refused, type Failure } from "../api/outcome.ts";
+import type { TaxonomyActions } from "../api/taxonomy.ts";
 import type { LegacyMap, TaxCategory, TaxTag } from "../domain/taxonomy.ts";
 import { createI18n } from "../i18n/index.ts";
 import { renderWithLocale, textByTestId } from "../test/render.tsx";
@@ -122,7 +123,7 @@ void test("categories filter missing English and save after a rule hold", async 
           saved.push(body);
           if (hold) {
             hold = false;
-            return Promise.resolve({ code: "referenced_by_rules", rules: ["Regra teste"] });
+            return Promise.resolve(refused(409, "referenced_by_rules", { rules: [{ name: "Regra teste" }] }));
           }
           return Promise.resolve(null);
         },
@@ -153,8 +154,8 @@ void test("a new category, a subcategory, and a refused create stay on the page"
       path: "/taxonomy",
       onNavigate: (path) => { visited.push(path); },
       actions: actions({
-        createCategory: () => Promise.resolve({ code: "invalid_body", rules: [] }),
-        createSubcategory: () => Promise.resolve({ code: "not_found", rules: [] }),
+        createCategory: () => Promise.resolve(refused(409, "invalid_body")),
+        createSubcategory: () => Promise.resolve(refused(409, "not_found")),
       }),
     }),
     "pt-PT",
@@ -200,7 +201,7 @@ void test("an empty category page and a cancelled load stay quiet", async () => 
   submit(empty.host, "tax-create");
   assert.equal(empty.host.querySelector("[data-testid='tax-sub']"), null);
   empty.unmount();
-  let finish: (value: { items: readonly TaxCategory[] } | TaxRefusal) => void = () => undefined;
+  let finish: (value: { items: readonly TaxCategory[] } | Failure) => void = () => undefined;
   const pending = await renderWithLocale(
     createElement(TaxonomyScreen, {
       path: "/taxonomy",
@@ -226,7 +227,7 @@ void test("a category refusal can be retried", async () => {
         loadCategories: () => {
           calls += 1;
           if (calls === 1) {
-            return Promise.resolve({ code: "unauthenticated", rules: [] });
+            return Promise.resolve(refused(409, "unauthenticated"));
           }
           return Promise.resolve({ items: [] });
         },
@@ -248,7 +249,7 @@ void test("tags rename and a blank create is ignored", async () => {
       path: "/taxonomy/tags",
       onNavigate: () => undefined,
       actions: actions({
-        saveTag: () => Promise.resolve({ code: "invalid_body", rules: [] }),
+        saveTag: () => Promise.resolve(refused(409, "invalid_body")),
         createTag: () => Promise.resolve(null),
       }),
     }),
@@ -275,22 +276,22 @@ void test("tags rename and a blank create is ignored", async () => {
 });
 
 void test("a tag refusal and an empty tag page render", async () => {
-  const refused = await renderWithLocale(
+  const denied = await renderWithLocale(
     createElement(TaxonomyScreen, {
       path: "/taxonomy/tags",
       onNavigate: () => undefined,
-      actions: actions({ loadTags: () => Promise.resolve({ code: "not_found", rules: [] }) }),
+      actions: actions({ loadTags: () => Promise.resolve(refused(409, "not_found")) }),
     }),
     "pt-PT",
   );
   await settle();
-  assert.equal(textByTestId(refused.host, "tax-tags-error").length > 0, true);
-  refused.unmount();
+  assert.equal(textByTestId(denied.host, "tax-tags-error").length > 0, true);
+  denied.unmount();
   const empty = await renderWithLocale(
     createElement(TaxonomyScreen, {
       path: "/taxonomy/tags",
       onNavigate: () => undefined,
-      actions: actions({ loadTags: () => Promise.resolve({ items: [] }), createTag: () => Promise.resolve({ code: "conflict", rules: [] }) }),
+      actions: actions({ loadTags: () => Promise.resolve({ items: [] }), createTag: () => Promise.resolve(refused(409, "conflict")) }),
     }),
     "pt-PT",
   );
@@ -344,9 +345,9 @@ void test("legacy refusals stay on the page", async () => {
       onNavigate: () => undefined,
       actions: actions({
         loadLegacy: () => Promise.resolve({ items: [] }),
-        loadTags: () => Promise.resolve({ code: "not_found", rules: [] }),
-        createLegacy: () => Promise.resolve({ code: "invalid_body", rules: [] }),
-        applyLegacy: () => Promise.resolve({ code: "unauthenticated", rules: [] }),
+        loadTags: () => Promise.resolve(refused(409, "not_found")),
+        createLegacy: () => Promise.resolve(refused(409, "invalid_body")),
+        applyLegacy: () => Promise.resolve(refused(409, "unauthenticated")),
       }),
     }),
     "en",
@@ -366,7 +367,7 @@ void test("legacy refusals stay on the page", async () => {
     createElement(TaxonomyScreen, {
       path: "/taxonomy/legacy",
       onNavigate: () => undefined,
-      actions: actions({ saveLegacy: () => Promise.resolve({ code: "invalid_body", rules: [] }) }),
+      actions: actions({ saveLegacy: () => Promise.resolve(refused(409, "invalid_body")) }),
     }),
     "pt-PT",
   );
@@ -425,20 +426,20 @@ void test("settings switches language and downloads a csv", async () => {
   assert.equal(queries.length, 1);
   view.unmount();
   Object.defineProperty(URL, "createObjectURL", { configurable: true, value: undefined });
-  const refused = await renderWithLocale(
+  const denied = await renderWithLocale(
     createElement(SettingsScreen, {
       path: "/settings/export",
       now: new Date(2099, 0, 2),
       onNavigate: () => undefined,
       onLocale: () => undefined,
-      actions: actions({ loadExport: () => Promise.resolve({ code: "invalid_body", rules: [] }) }),
+      actions: actions({ loadExport: () => Promise.resolve(refused(409, "invalid_body")) }),
     }),
     "pt-PT",
   );
-  press(refused.host, "set-download");
+  press(denied.host, "set-download");
   await settle();
-  assert.equal(textByTestId(refused.host, "set-error").length > 0, true);
-  refused.unmount();
+  assert.equal(textByTestId(denied.host, "set-error").length > 0, true);
+  denied.unmount();
   Object.defineProperty(URL, "createObjectURL", { configurable: true, value: previous });
 });
 

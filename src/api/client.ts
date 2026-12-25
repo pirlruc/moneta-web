@@ -2,7 +2,8 @@ import createClient, { type Client } from "openapi-fetch";
 
 import type { paths } from "../generated/schema.ts";
 
-const CSRF_COOKIE = "__Host-moneta_csrf";
+/** The engine drops the `__Host-` prefix when it runs without TLS. */
+const CSRF_COOKIES = ["__Host-moneta_csrf", "moneta_csrf"];
 const LOGIN_PATH = "/api/v1/auth/login";
 const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
@@ -25,17 +26,21 @@ function decodeToken(value: string): string | null {
 
 /** The readable CSRF cookie, or null when it is missing or corrupt. */
 export function csrfToken(cookieHeader: string): string | null {
-  for (const part of cookieHeader.split(";")) {
+  const cookies = cookiesOf(cookieHeader);
+  const name = CSRF_COOKIES.find((item) => cookies.has(item));
+  return name === undefined ? null : decodeToken(cookies.get(name) ?? "");
+}
+
+function cookiesOf(header: string): ReadonlyMap<string, string> {
+  const found = new Map<string, string>();
+  for (const part of header.split(";")) {
     const trimmed = part.trim();
     const eq = trimmed.indexOf("=");
-    if (eq < 0) {
-      continue;
-    }
-    if (trimmed.slice(0, eq) === CSRF_COOKIE) {
-      return decodeToken(trimmed.slice(eq + 1));
+    if (eq >= 0) {
+      found.set(trimmed.slice(0, eq), trimmed.slice(eq + 1));
     }
   }
-  return null;
+  return found;
 }
 
 /**
@@ -49,7 +54,10 @@ export function csrfHeader(method: string, schemaPath: string, cookieHeader: str
   return csrfToken(cookieHeader);
 }
 
-/** Typed client. Cookies stay same-origin. A 401 calls `onUnauthorized`. */
+/**
+ * Typed client. Cookies stay same-origin. A 401 calls `onUnauthorized`,
+ * except on login, where it means the password was wrong.
+ */
 export function createApi(baseUrl: string, deps: ApiDeps): Client<paths> {
   const client = createClient<paths>({
     baseUrl,
@@ -64,8 +72,8 @@ export function createApi(baseUrl: string, deps: ApiDeps): Client<paths> {
       }
       return request;
     },
-    onResponse({ response }) {
-      if (response.status === 401) {
+    onResponse({ response, schemaPath }) {
+      if (response.status === 401 && schemaPath !== LOGIN_PATH) {
         deps.onUnauthorized();
       }
       return response;

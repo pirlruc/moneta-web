@@ -1,3 +1,4 @@
+import type { Failure } from "../api/outcome.ts";
 import type { Locale } from "./format.ts";
 
 /** The signed-in user the shell keeps. */
@@ -8,7 +9,8 @@ export interface SessionUser {
   readonly locale: Locale;
 }
 
-export type LoginOutcome = { readonly user: SessionUser } | { readonly code: string };
+/** The signed-in user, or why the sign-in did not happen. */
+export type LoginOutcome = { readonly user: SessionUser } | Failure;
 
 function fields(value: unknown): Record<string, unknown> | null {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
 import { followLink } from "../app/actions.ts";
@@ -13,7 +13,9 @@ import {
   type ReportWindow,
 } from "../domain/household.ts";
 import { formatMinor, type Locale } from "../domain/format.ts";
-import { ReportChrome, ReportWait } from "./ReportChrome.tsx";
+import { ReportChrome } from "./ReportChrome.tsx";
+import { useLoad } from "./remote.ts";
+import { Reloaded, Waiting } from "./Remote.tsx";
 
 const MEMBERS = "members";
 const MEMBER = "member";
@@ -49,33 +51,17 @@ function MemberList({
   readonly now: Date;
 }) {
   const span = reportWindow(path, now);
-  const [bundle, setBundle] = useState<{ readonly adults: readonly Adult[] } | { readonly code: string } | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    let live = true;
-    void actions.loadAdults().then((value) => {
-      if (!live) {
-        return;
-      }
-      setBundle(value);
-      setFailure("code" in value ? value.code : null);
-    });
-    return () => {
-      live = false;
-    };
-  }, [actions, attempt]);
-  if (bundle === null || "code" in bundle) {
-    return (
-      <ReportWait
-        prefix={MEMBERS}
-        failure={failure}
-        pending={bundle === null}
-        onRetry={() => { setAttempt(attempt + 1); setFailure(null); setBundle(null); }}
-      />
-    );
+  const read = useCallback(() => actions.loadAdults(), [actions]);
+  const loaded = useLoad(read);
+  if (loaded.value === null) {
+    return <Waiting prefix={MEMBERS} failure={loaded.failure} onRetry={loaded.reload} />;
   }
-  return <AdultList adults={bundle.adults} span={span} onNavigate={onNavigate} />;
+  return (
+    <>
+      <Reloaded prefix={MEMBERS} load={loaded} />
+      <AdultList adults={loaded.value.adults} span={span} onNavigate={onNavigate} />
+    </>
+  );
 }
 
 function AdultList({
@@ -119,33 +105,17 @@ function MemberReportView({
 }) {
   const { from, to, group } = reportWindow(path, now);
   const span: ReportWindow = { from, to, group };
-  const [bundle, setBundle] = useState<MemberReport | { readonly code: string } | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    let live = true;
-    void actions.loadMember(id, { from, to, group }).then((value) => {
-      if (!live) {
-        return;
-      }
-      setBundle(value);
-      setFailure("code" in value ? value.code : null);
-    });
-    return () => {
-      live = false;
-    };
-  }, [actions, id, from, to, group, attempt]);
-  if (bundle === null || "code" in bundle) {
-    return (
-      <ReportWait
-        prefix={MEMBER}
-        failure={failure}
-        pending={bundle === null}
-        onRetry={() => { setAttempt(attempt + 1); setFailure(null); setBundle(null); }}
-      />
-    );
+  const read = useCallback(() => actions.loadMember(id, { from, to, group }), [actions, id, from, to, group]);
+  const loaded = useLoad(read);
+  if (loaded.value === null) {
+    return <Waiting prefix={MEMBER} failure={loaded.failure} onRetry={loaded.reload} />;
   }
-  return <MemberBody report={bundle} span={span} id={id} onNavigate={onNavigate} />;
+  return (
+    <>
+      <Reloaded prefix={MEMBER} load={loaded} />
+      <MemberBody report={loaded.value} span={span} id={id} onNavigate={onNavigate} />
+    </>
+  );
 }
 
 function MemberBody({

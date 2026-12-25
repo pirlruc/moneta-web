@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { act, createElement } from "react";
 
+import { refused } from "../api/outcome.ts";
 import type { HouseholdActions } from "../api/household.ts";
 import type { JointReport } from "../domain/household.ts";
 import { formatMinor } from "../domain/format.ts";
@@ -26,7 +27,7 @@ function actions(loadJoint: HouseholdActions["loadJoint"]): HouseholdActions {
   return {
     loadJoint,
     loadAdults: () => Promise.resolve({ adults: [] }),
-    loadMember: () => Promise.resolve({ code: "not_found" }),
+    loadMember: () => Promise.resolve(refused(409, "not_found")),
   };
 }
 
@@ -45,7 +46,7 @@ void test("the joint page shows category totals and leaves the year", async () =
       now: new Date(2099, 3, 2),
       actions: actions(() => {
         calls += 1;
-        return Promise.resolve(calls === 1 ? { code: "not_found" } : report);
+        return Promise.resolve(calls === 1 ? refused(409, "not_found") : report);
       }),
       onNavigate: (path) => { visited.push(path); },
     }),

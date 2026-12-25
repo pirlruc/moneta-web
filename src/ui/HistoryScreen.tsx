@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { BenchActions } from "../api/workbench.ts";
 import { historyId, type Revision } from "../domain/workbench.ts";
-import { errorText } from "../i18n/messages.ts";
+import { useAction, useLoad } from "./remote.ts";
+import { Alert, Reloaded, Waiting } from "./Remote.tsx";
 
 const BENCH = "bench";
 
@@ -18,19 +19,28 @@ export function HistoryScreen({
   readonly onNavigate: (path: string) => void;
 }) {
   const id = historyId(path) ?? "";
-  const [nonce, setNonce] = useState(0);
-  const loaded = useHistory(actions, id, nonce);
+  const read = useCallback(() => actions.revisions(id), [actions, id]);
+  const loaded = useLoad(id === "" ? null : read);
+  const restoring = useAction(id);
   if (id === "") {
     return null;
   }
-  if (loaded.items === null) {
-    return <Wait failure={loaded.failure} onRetry={() => { setNonce((value) => value + 1); }} />;
+  if (loaded.value === null) {
+    return <Waiting prefix={BENCH} failure={loaded.failure} onRetry={loaded.reload} />;
   }
   return (
     <section data-testid={`${BENCH}-history`}>
+      <Reloaded prefix={BENCH} load={loaded} />
+      <Alert testId={`${BENCH}-error`} failure={restoring.failure} />
       <ul>
-        {loaded.items.map((item) => (
-          <RevisionRow key={item.version} item={item} onRestore={() => { void restore(actions, id, item.version, onNavigate); }} />
+        {loaded.value.items.map((item) => (
+          <RevisionRow
+            key={item.version}
+            item={item}
+            onRestore={() => {
+              restoring.run(() => actions.restore(id, item.version), () => { onNavigate(`/rules/${id}`); });
+            }}
+          />
         ))}
       </ul>
     </section>
@@ -47,51 +57,4 @@ function RevisionRow({ item, onRestore }: { readonly item: Revision; readonly on
       <button data-testid={`${BENCH}-restore-${String(item.version)}`} type="button" onClick={onRestore}>{t("bench.restore")}</button>
     </li>
   );
-}
-
-function Wait({ failure, onRetry }: { readonly failure: string | null; readonly onRetry: () => void }) {
-  const { t, i18n } = useTranslation();
-  if (failure !== null) {
-    return (
-      <section data-testid={`${BENCH}-error-panel`}>
-        <p data-testid={`${BENCH}-error`}>{errorText(i18n, failure)}</p>
-        <button data-testid={`${BENCH}-retry`} type="button" onClick={onRetry}>{t("dash.retry")}</button>
-      </section>
-    );
-  }
-  return <p data-testid={`${BENCH}-loading`}>{t("dash.loading")}</p>;
-}
-
-function useHistory(actions: BenchActions, id: string, nonce: number): { readonly items: readonly Revision[] | null; readonly failure: string | null } {
-  const [items, setItems] = useState<readonly Revision[] | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
-  useEffect(() => {
-    if (id === "") {
-      return undefined;
-    }
-    let live = true;
-    void actions.revisions(id).then((result) => {
-      if (!live) {
-        return;
-      }
-      if ("code" in result) {
-        setFailure(result.code);
-        setItems(null);
-        return;
-      }
-      setFailure(null);
-      setItems(result.items);
-    });
-    return () => {
-      live = false;
-    };
-  }, [actions, id, nonce]);
-  return { items, failure };
-}
-
-async function restore(actions: BenchActions, id: string, version: number, onNavigate: (path: string) => void): Promise<void> {
-  const result = await actions.restore(id, version);
-  if (!("code" in result)) {
-    onNavigate(`/rules/${id}`);
-  }
 }

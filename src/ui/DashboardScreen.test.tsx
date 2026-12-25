@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { act, createElement } from "react";
 
+import { refused } from "../api/outcome.ts";
 import type { DashboardActions, DashboardBundle } from "../api/dashboard.ts";
 import type { Dashboard } from "../domain/dashboard.ts";
 import { formatMinor } from "../domain/format.ts";
@@ -52,7 +53,7 @@ void test("the dashboard shows the month and opens a category", async () => {
       now: new Date(2099, 3, 2),
       actions: actions(() => {
         calls += 1;
-        return Promise.resolve(calls === 1 ? { code: "not_found" } : { dashboard, categoryIds: { varias: "c1" } });
+        return Promise.resolve(calls === 1 ? refused(409, "not_found") : { dashboard, categoryIds: { varias: "c1" } });
       }),
       onNavigate: (path) => { visited.push(path); },
     }),

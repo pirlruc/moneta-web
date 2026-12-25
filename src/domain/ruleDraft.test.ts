@@ -10,6 +10,7 @@ import {
   canNegate,
   canWrap,
   depthOf,
+  draftFromProposal,
   draftFromRule,
   matchOf,
   opsFor,
@@ -196,3 +197,15 @@ function maxDepth(node: Group, depth: number): number {
   const nested = node.children.map((child) => (child.kind === "group" ? maxDepth(child, depth + 1) : depth + 1));
   return nested.reduce((highest, value) => Math.max(highest, value), depth);
 }
+
+void test("a suggestion draft needs a match and an action it can read", () => {
+  const match = { field: "merchant", op: "equals", value: "LOJA CASA" };
+  const action = { type: "classify", category_code: "varias" };
+  const draft = draftFromProposal({ match: { all: [match] }, action });
+  assert.ok(draft !== null);
+  assert.equal(draft.action.type, "classify");
+  assert.deepEqual(matchOf(draft.root), { all: [match] });
+  for (const proposal of [null, "text", { action }, { match }, { match, action: { type: "other" } }]) {
+    assert.equal(draftFromProposal(proposal), null);
+  }
+});

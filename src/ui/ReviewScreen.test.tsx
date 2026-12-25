@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { act, createElement } from "react";
 
+import { refused } from "../api/outcome.ts";
 import type { ReviewActions } from "../api/review.ts";
 import type { ReviewCard } from "../domain/review.ts";
 import { createI18n } from "../i18n/index.ts";
@@ -149,21 +150,19 @@ void test("an edited scope is saved before confirm and a new proposal stays on t
       actions: actions({
         load: () => {
           calls += 1;
-          return Promise.resolve(calls === 1 ? { code: "not_found" } : { cards: [card()], pending: 1, scopes, categories });
+          return Promise.resolve(calls === 1 ? refused(409, "not_found") : { cards: [card()], pending: 1, scopes, categories });
         },
         save: (row) => {
           saved.push(row.parts[0]?.scopeCode ?? "");
           return Promise.resolve({ ...row, hash: "b".repeat(64) });
         },
-        confirm: () => Promise.resolve({
-          ok: false,
-          code: "proposal_changed",
+        confirm: () => Promise.resolve(refused(409, "proposal_changed", {
           proposal: {
             hash: "c".repeat(64),
             default_scope: false,
             allocations: [{ scope_code: "pessoal", category_code: "varias", amount_minor: -1000, source: "manual" }],
           },
-        }),
+        })),
       }),
     }),
     "pt-PT",
@@ -243,7 +242,7 @@ void test("table mode confirms the selected page through the attestation dialog"
         bulk: (rows, summary) => {
           posted.push({ ids: rows.map((row) => row.id), total: summary.totalCount });
           if (posted.length === 1) {
-            return Promise.resolve({ ok: false, code: "attestation_mismatch", proposal: null });
+            return Promise.resolve(refused(409, "attestation_mismatch"));
           }
           return Promise.resolve({ ok: true });
         },
@@ -308,7 +307,7 @@ void test("table mode confirms the selected page through the attestation dialog"
           reloads += 1;
           return Promise.resolve({ cards: [card("line", "g1"), card("fee", "g1")], pending: 2, scopes, categories });
         },
-        bulk: () => Promise.resolve({ ok: false, code: "proposal_changed", proposal: null }),
+        bulk: () => Promise.resolve(refused(409, "proposal_changed")),
       }),
     }),
     "en",
@@ -329,7 +328,7 @@ void test("table mode confirms the selected page through the attestation dialog"
       path: "/review",
       actions: actions({
         load: () => Promise.resolve({ cards: [card()], pending: 1, scopes, categories }),
-        bulk: () => Promise.resolve({ ok: false, code: "group_incomplete", proposal: null }),
+        bulk: () => Promise.resolve(refused(409, "group_incomplete")),
       }),
     }),
     "en",
@@ -366,4 +365,70 @@ void test("table mode confirms the selected page through the attestation dialog"
   assert.equal(textByTestId(missing.host, "review-notice"), english.t("errors:scope_required"));
   assert.equal(missing.host.querySelector("[data-testid='review-attest']"), null);
   missing.unmount();
+});
+
+void test("a refused edit keeps the card, and a moved hash with no proposal reads again", async () => {
+  let loads = 0;
+  let saves = 0;
+  const view = await renderWithLocale(
+    createElement(ReviewScreen, {
+      path: "/review",
+      actions: actions({
+        load: () => {
+          loads += 1;
+          return Promise.resolve({ cards: [card()], pending: 1, scopes, categories });
+        },
+        save: (row) => {
+          saves += 1;
+          return Promise.resolve(saves === 1 ? refused(409, "conflict") : { ...row, hash: "b".repeat(64) });
+        },
+        confirm: () => Promise.resolve(refused(409, "proposal_changed")),
+      }),
+    }),
+    "en",
+  );
+  await settle();
+  const instance = await createI18n("en");
+  const scope = view.host.querySelector("[data-testid='review-scope-0']");
+  assert.ok(scope instanceof HTMLSelectElement);
+  act(() => {
+    scope.value = "pessoal";
+    scope.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  press(view.host, "review-confirm");
+  await settle();
+  await settle();
+  assert.equal(textByTestId(view.host, "review-notice"), instance.t("errors:conflict"));
+  assert.equal(loads, 1);
+  press(view.host, "review-confirm");
+  await settle();
+  await settle();
+  assert.equal(loads, 2);
+  view.unmount();
+});
+
+void test("a split line lists every part in the table", async () => {
+  const open = card();
+  const part = open.parts[0];
+  assert.ok(part !== undefined);
+  const view = await renderWithLocale(
+    createElement(ReviewScreen, {
+      path: "/review",
+      actions: actions({
+        load: () => Promise.resolve({
+          cards: [{ ...open, parts: [part, { ...part, scopeCode: "pessoal" }] }],
+          pending: 1,
+          scopes,
+          categories,
+        }),
+      }),
+    }),
+    "en",
+  );
+  await settle();
+  press(view.host, "review-mode-table");
+  assert.equal(view.host.querySelector("[data-testid='review-table-scope-line']"), null);
+  assert.equal(view.host.querySelector("[data-testid='review-table-category-line']"), null);
+  assert.equal(view.host.textContent.includes(", "), true);
+  view.unmount();
 });

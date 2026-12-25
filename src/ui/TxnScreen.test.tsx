@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { act, createElement } from "react";
 
+import { refused, type Failure } from "../api/outcome.ts";
 import type { LedgerActions } from "../api/ledger.ts";
 import type { AllocationSave } from "../domain/txnDraft.ts";
 import { formatMinor } from "../domain/format.ts";
@@ -89,7 +90,7 @@ function actions(overrides: Partial<LedgerActions> = {}): LedgerActions {
       },
       override: false,
     }),
-    prefill: () => Promise.resolve({ code: "not_found" }),
+    prefill: () => Promise.resolve(refused(409, "not_found")),
     ...overrides,
   };
 }
@@ -130,7 +131,7 @@ function typeAmount(host: ParentNode, testId: string, minor: number): void {
 }
 
 void test("the list waits, shows a line, and opens import when empty", async () => {
-  let release: (value: { catalog: TxnCatalog; page: TxnPage } | { code: string }) => void = () => undefined;
+  let release: (value: { catalog: TxnCatalog; page: TxnPage } | Failure) => void = () => undefined;
   const pending = await renderWithLocale(
     createElement(TxnScreen, {
       path: "/transactions",
@@ -188,7 +189,7 @@ void test("a refused list can be retried and a drawer saves an equal split", asy
       actions: actions({
         load: () => {
           calls += 1;
-          return Promise.resolve(calls === 1 ? { code: "not_found" } : { catalog, page });
+          return Promise.resolve(calls === 1 ? refused(409, "not_found") : { catalog, page });
         },
         save: (id, body) => {
           assert.equal(id, "line-1");
@@ -255,7 +256,7 @@ void test("a subcategory blocks the save and a bad amount shows the sign", async
       path: "/transactions/line-1",
       actions: actions({
         detail: () => Promise.resolve(detail("sub")),
-        load: () => Promise.resolve({ code: "invalid_body" }),
+        load: () => Promise.resolve(refused(409, "invalid_body")),
       }),
       onNavigate() { return undefined; },
     }),
@@ -285,7 +286,7 @@ void test("a subcategory blocks the save and a bad amount shows the sign", async
     createElement(TxnScreen, {
       path: "/transactions/line-1",
       actions: actions({
-        save: () => Promise.resolve({ code: "attestation_mismatch" }),
+        save: () => Promise.resolve(refused(409, "attestation_mismatch")),
       }),
       onNavigate(path) { paths.push(path); },
     }),
@@ -305,7 +306,7 @@ void test("a subcategory blocks the save and a bad amount shows the sign", async
 });
 
 void test("a detail stays loading until the line arrives", async () => {
-  let release: (value: TxnDetail | { code: string }) => void = () => undefined;
+  let release: (value: TxnDetail | Failure) => void = () => undefined;
   const view = await renderWithLocale(
     createElement(TxnScreen, {
       path: "/transactions/line-1",
@@ -316,7 +317,7 @@ void test("a detail stays loading until the line arrives", async () => {
   );
   await settle();
   assert.equal(textByTestId(view.host, "txn-loading").length > 0, true);
-  act(() => { release({ code: "not_found" }); });
+  act(() => { release(refused(409, "not_found")); });
   await settle();
   const instance = await createI18n("pt-PT");
   assert.equal(textByTestId(view.host, "txn-error"), instance.t("errors:not_found"));
@@ -388,8 +389,8 @@ void test("a refused explanation stays on the drawer", async () => {
   const view = await renderWithLocale(createElement(TxnScreen, {
     path: "/transactions/line-1",
     actions: actions({
-      explain: () => Promise.resolve({ code: "not_found" }),
-      prefill: () => Promise.resolve({ code: "not_found" }),
+      explain: () => Promise.resolve(refused(409, "not_found")),
+      prefill: () => Promise.resolve(refused(409, "not_found")),
     }),
     onNavigate() { return undefined; },
   }), "pt-PT");

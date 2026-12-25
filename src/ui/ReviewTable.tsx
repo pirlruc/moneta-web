@@ -3,7 +3,10 @@ import { useTranslation } from "react-i18next";
 import { formatMinor, type Locale } from "../domain/format.ts";
 import { codeLabel, selectionReady, type ReviewCard, type ReviewEvent } from "../domain/review.ts";
 import type { CodedChoice, PartSource } from "../domain/txnRead.ts";
-import { errorText } from "../i18n/messages.ts";
+import type { Failure } from "../api/outcome.ts";
+import { Alert } from "./Remote.tsx";
+
+const NOTICE = "review-notice";
 
 /** The loaded page. A checkbox selects the whole confirmation group. */
 export function ReviewTable({
@@ -24,19 +27,19 @@ export function ReviewTable({
   readonly categories: readonly CodedChoice[];
   readonly locale: Locale;
   readonly selected: ReadonlySet<string>;
-  readonly failure: string | null;
+  readonly failure: Failure | null;
   readonly changed: boolean;
   readonly onToggle: (id: string) => void;
   readonly onSelectHigh: () => void;
   readonly onConfirmSelected: () => void;
   readonly onEvent: (event: ReviewEvent) => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   return (
     <section data-testid="review-table">
       <button data-testid="review-select-high" type="button" onClick={onSelectHigh}>{t("review.select_high")}</button>
       <button data-testid="review-confirm-selected" type="button" disabled={!selectionReady(cards, selected)} onClick={onConfirmSelected}>{t("review.confirm_selected")}</button>
-      {failure === null ? null : <p data-testid="review-notice">{errorText(i18n, failure)}</p>}
+      <Alert testId={NOTICE} failure={failure} />
       {changed ? <p data-testid="review-changed">{t("review.changed")}</p> : null}
       <table>
         <thead>

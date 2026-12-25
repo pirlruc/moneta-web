@@ -3,6 +3,22 @@ import reactHooks from "eslint-plugin-react-hooks";
 import react from "eslint-plugin-react";
 import i18next from "eslint-plugin-i18next";
 
+const noEnum = { selector: "TSEnumDeclaration", message: "Use a string union." };
+
+// openapi-fetch keeps a refused body in `.error` and rejects when offline, so no
+// call site reads its result: every call goes straight into `outcome`.
+const rawResult = [
+  {
+    selector:
+      "CallExpression[callee.property.name=/^(GET|PUT|POST|DELETE|OPTIONS|HEAD|PATCH|TRACE|request)$/]:not(CallExpression[callee.name='outcome'] > CallExpression)",
+    message: "Pass the client call to outcome() from src/api/outcome.ts.",
+  },
+  {
+    selector: "CallExpression[callee.name='fetch']",
+    message: "Use the API client, so CSRF, 401, and outcome() apply.",
+  },
+];
+
 export default tseslint.config(
   { ignores: ["dist/**", "coverage/**", "src/generated/**", "scripts/**", "eslint.config.js"] },
   ...tseslint.configs.strictTypeChecked,
@@ -23,10 +39,7 @@ export default tseslint.config(
       "react-hooks/rules-of-hooks": "error",
       "react-hooks/exhaustive-deps": "error",
       complexity: ["error", 8],
-      "no-restricted-syntax": [
-        "error",
-        { selector: "TSEnumDeclaration", message: "Use a string union." },
-      ],
+      "no-restricted-syntax": ["error", noEnum],
       "i18next/no-literal-string": [
         "error",
         {
@@ -36,6 +49,13 @@ export default tseslint.config(
           },
         },
       ],
+    },
+  },
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/**/*.test.{ts,tsx}", "src/test/**"],
+    rules: {
+      "no-restricted-syntax": ["error", noEnum, ...rawResult],
     },
   },
 );

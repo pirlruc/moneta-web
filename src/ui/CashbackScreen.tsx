@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { ExtraActions } from "../api/extra.ts";
 import { cashbackHref, cashbackQuery, shiftCashbackYear, type CashbackReport } from "../domain/extra.ts";
 import { formatMinor, type Locale } from "../domain/format.ts";
-import { ReportWait } from "./ReportChrome.tsx";
+import { useLoad } from "./remote.ts";
+import { Reloaded, Waiting } from "./Remote.tsx";
 
 const CASHBACK = "cashback";
 
@@ -21,34 +22,20 @@ export function CashbackScreen({
   readonly now?: Date;
 }) {
   const query = cashbackQuery(path, now);
-  const [report, setReport] = useState<CashbackReport | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    let live = true;
-    setReport(null);
-    void actions.loadCashback(query.year, query.program, query.inactive).then((value) => {
-      if (!live) {
-        return;
-      }
-      setReport("code" in value ? null : value);
-      setFailure("code" in value ? value.code : null);
-    });
-    return () => {
-      live = false;
-    };
-  }, [actions, query.year, query.program, query.inactive, attempt]);
-  if (report === null) {
-    return (
-      <ReportWait
-        prefix={CASHBACK}
-        failure={failure}
-        pending={failure === null}
-        onRetry={() => { setAttempt(attempt + 1); setFailure(null); setReport(null); }}
-      />
-    );
+  const read = useCallback(
+    () => actions.loadCashback(query.year, query.program, query.inactive),
+    [actions, query.year, query.program, query.inactive],
+  );
+  const loaded = useLoad(read);
+  if (loaded.value === null) {
+    return <Waiting prefix={CASHBACK} failure={loaded.failure} onRetry={loaded.reload} />;
   }
-  return <CashbackView report={report} inactive={query.inactive} onNavigate={onNavigate} />;
+  return (
+    <>
+      <Reloaded prefix={CASHBACK} load={loaded} />
+      <CashbackView report={loaded.value} inactive={query.inactive} onNavigate={onNavigate} />
+    </>
+  );
 }
 
 function CashbackView({

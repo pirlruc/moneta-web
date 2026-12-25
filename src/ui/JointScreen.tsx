@@ -1,11 +1,13 @@
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { HouseholdActions } from "../api/household.ts";
 import { jointHref, reportWindow, type JointPeriod, type JointReport, type ReportWindow } from "../domain/household.ts";
 import { formatMinor, type Locale } from "../domain/format.ts";
 import { labelText } from "../domain/txnRead.ts";
-import { ReportChrome, ReportWait } from "./ReportChrome.tsx";
+import { ReportChrome } from "./ReportChrome.tsx";
+import { useLoad } from "./remote.ts";
+import { Reloaded, Waiting } from "./Remote.tsx";
 
 const JOINT = "joint";
 
@@ -23,33 +25,17 @@ export function JointScreen({
 }) {
   const { from, to, group } = reportWindow(path, now);
   const span: ReportWindow = { from, to, group };
-  const [bundle, setBundle] = useState<JointReport | { readonly code: string } | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    let live = true;
-    void actions.loadJoint({ from, to, group }).then((value) => {
-      if (!live) {
-        return;
-      }
-      setBundle(value);
-      setFailure("code" in value ? value.code : null);
-    });
-    return () => {
-      live = false;
-    };
-  }, [actions, from, to, group, attempt]);
-  if (bundle === null || "code" in bundle) {
-    return (
-      <ReportWait
-        prefix={JOINT}
-        failure={failure}
-        pending={bundle === null}
-        onRetry={() => { setAttempt(attempt + 1); setFailure(null); setBundle(null); }}
-      />
-    );
+  const read = useCallback(() => actions.loadJoint({ from, to, group }), [actions, from, to, group]);
+  const loaded = useLoad(read);
+  if (loaded.value === null) {
+    return <Waiting prefix={JOINT} failure={loaded.failure} onRetry={loaded.reload} />;
   }
-  return <JointView report={bundle} span={span} onNavigate={onNavigate} />;
+  return (
+    <>
+      <Reloaded prefix={JOINT} load={loaded} />
+      <JointView report={loaded.value} span={span} onNavigate={onNavigate} />
+    </>
+  );
 }
 
 function JointView({

@@ -1,10 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { Client } from "openapi-fetch";
-
-import type { paths } from "../generated/schema.ts";
 import { ledgerActions, loadDetail, loadExplain, loadLedger, prefillRule, saveAllocations } from "./ledger.ts";
+import { apiReturning, record, type Seen } from "../test/api.ts";
 
 const line = {
   id: "line-1",
@@ -23,14 +21,8 @@ const line = {
   audit: [],
 };
 
-function client(status: number, data: unknown, error?: unknown): Client<paths> {
-  const response = new Response(null, { status });
-  const sent = Promise.resolve({ data, error, response });
-  return {
-    GET: () => sent,
-    PUT: () => sent,
-    POST: () => sent,
-  } as unknown as Client<paths>;
+function client(status: number, data: unknown) {
+  return apiReturning(status, data);
 }
 
 const body = {
@@ -59,24 +51,12 @@ void test("a ledger page follows the first problem", async () => {
   assert.equal("page" in queried ? queried.page.items.length : -1, 0);
   const refused = await loadLedger(client(401, { code: "unauthenticated" }), "");
   assert.equal("code" in refused ? refused.code : "", "unauthenticated");
-  const seen: { query?: unknown } = {};
-  await loadLedger(capturing(seen), "loja", "c1");
-  const query = seen.query as { q?: string; category_ids?: string[] };
+  const seen: Seen[] = [];
+  await loadLedger(record(apiReturning(200, { items: [] }), seen), "loja", "c1");
+  const query = seen.at(-1)?.query as { q?: string; category_ids?: string[] };
   assert.equal(query.q, "loja");
   assert.deepEqual(query.category_ids, ["c1"]);
 });
-
-function capturing(seen: { query?: unknown }): Client<paths> {
-  const response = new Response(null, { status: 200 });
-  const sent = Promise.resolve({ data: { items: [] }, response });
-  return {
-    GET: (_path: string, init?: { params?: { query?: unknown } }) => {
-      seen.query = init?.params?.query;
-      return sent;
-    },
-    PUT: () => sent,
-  } as unknown as Client<paths>;
-}
 
 void test("a detail and a save follow the response status", async () => {
   const detail = await loadDetail(client(200, line), "line-1");
@@ -120,10 +100,10 @@ void test("an explanation names the rule and a prefill is not saved", async () =
   const explained = await loadExplain(client(200, document), "line-1");
   assert.equal("trace" in explained ? explained.trace.linker : "", "refund");
   assert.equal("override" in explained ? explained.override : false, true);
-  const missing = await loadExplain(client(404, null, { code: "not_found" }), "line-1");
+  const missing = await loadExplain(client(404, { code: "not_found" }), "line-1");
   assert.equal("code" in missing ? missing.code : "", "not_found");
   const draft = await prefillRule(client(200, { match: { all: [] }, action: { type: "classify" } }), "line-1");
   assert.equal("draft" in draft, true);
-  const refused = await prefillRule(client(404, null, { code: "not_found" }), "line-1");
+  const refused = await prefillRule(client(404, { code: "not_found" }), "line-1");
   assert.equal("code" in refused ? refused.code : "", "not_found");
 });

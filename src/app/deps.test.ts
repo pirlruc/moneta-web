@@ -28,6 +28,9 @@ void test("shell dependencies update the document and the session", async () => 
   assert.equal(document.documentElement.dataset.theme, "dark");
   const entered = await deps.submit("ada", "phrase");
   assert.equal("user" in entered ? entered.user.locale : "", "en");
-  assert.equal((await deps.saveLocale("en"))?.locale, "en");
-  await deps.logout();
+  const saved = await deps.saveLocale("en");
+  assert.equal("locale" in saved ? saved.locale : "", "en");
+  assert.equal(await deps.logout(), null);
+  window.history.replaceState(null, "", "/login");
+  assert.equal(deps.arrive(), "/dashboard");
 });

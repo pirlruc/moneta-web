@@ -1,12 +1,12 @@
 import type { Client } from "openapi-fetch";
 
 import { categoryIds, readDashboard, type Dashboard } from "../domain/dashboard.ts";
-import { problemCode } from "./errors.ts";
+import { dataOf, firstFailure, outcome, unreadable, type Failure } from "./outcome.ts";
 import type { paths } from "../generated/schema.ts";
 
 /** What the dashboard asks the engine to do. It does not register a line. */
 export interface DashboardActions {
-  readonly load: (month: string) => Promise<DashboardBundle | { readonly code: string }>;
+  readonly load: (month: string) => Promise<DashboardBundle | Failure>;
 }
 
 /** One month and the category ids a bar can filter by. */
@@ -21,25 +21,16 @@ export function dashboardActions(api: Client<paths>): DashboardActions {
 }
 
 /** Read one month. Pending rows stay out of the totals. */
-export async function loadDashboard(api: Client<paths>, month: string): Promise<DashboardBundle | { readonly code: string }> {
-  const report = await api.GET("/api/v1/reports/dashboard", { params: { query: { month } } });
-  const categories = await api.GET("/api/v1/categories", { params: { query: { limit: 200 } } });
-  const refused = firstProblem([report, categories]);
-  if (refused !== null) {
-    return { code: refused };
+export async function loadDashboard(api: Client<paths>, month: string): Promise<DashboardBundle | Failure> {
+  const report = await outcome(api.GET("/api/v1/reports/dashboard", { params: { query: { month } } }));
+  const categories = await outcome(api.GET("/api/v1/categories", { params: { query: { limit: 200 } } }));
+  const failed = firstFailure(report, categories);
+  if (failed !== null) {
+    return failed;
   }
-  const dashboard = readDashboard(report.data);
+  const dashboard = readDashboard(dataOf(report));
   if (dashboard === null) {
-    return { code: "invalid_body" };
+    return unreadable();
   }
-  return { dashboard, categoryIds: categoryIds(categories.data) };
-}
-
-function firstProblem(sent: readonly { readonly response: Response; readonly data?: unknown }[]): string | null {
-  for (const item of sent) {
-    if (!item.response.ok) {
-      return problemCode(item.data);
-    }
-  }
-  return null;
+  return { dashboard, categoryIds: categoryIds(dataOf(categories)) };
 }

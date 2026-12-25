@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { act, createElement } from "react";
 
+import { refused } from "../api/outcome.ts";
 import type { ExtraActions } from "../api/extra.ts";
 import type { ReportBundle } from "../domain/extra.ts";
 import { formatMinor } from "../domain/format.ts";
@@ -26,8 +27,8 @@ const annual: ReportBundle = {
 function actions(loadReport: ExtraActions["loadReport"]): ExtraActions {
   return {
     loadReport,
-    loadCashback: () => Promise.resolve({ code: "not_found" }),
-    loadCashPage: () => Promise.resolve({ code: "not_found" }),
+    loadCashback: () => Promise.resolve(refused(409, "not_found")),
+    loadCashPage: () => Promise.resolve(refused(409, "not_found")),
     saveCash: () => Promise.resolve(null),
   };
 }
@@ -202,7 +203,7 @@ void test("a refused report can be retried and a late load is ignored", async ()
       path: "/reports/annual",
       actions: actions(() => {
         calls += 1;
-        return calls === 1 ? Promise.resolve({ code: "not_found" }) : Promise.resolve(annual);
+        return calls === 1 ? Promise.resolve(refused(409, "not_found")) : Promise.resolve(annual);
       }),
       onNavigate: () => undefined,
     }),

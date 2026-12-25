@@ -3,10 +3,11 @@ import { test } from "node:test";
 
 import { act, createElement } from "react";
 
-import { MAX_UPLOAD_BYTES, initialWizard, type ImportCatalog } from "../domain/importWizard.ts";
+import { refused } from "../api/outcome.ts";
+import { MAX_UPLOAD_BYTES, type ImportCatalog } from "../domain/importWizard.ts";
 import { createI18n } from "../i18n/index.ts";
 import { renderWithLocale, textByTestId } from "../test/render.tsx";
-import { ImportScreen, sendFile, type ImportActions } from "./ImportScreen.tsx";
+import { ImportScreen, type ImportActions } from "./ImportScreen.tsx";
 
 const accountCatalog: ImportCatalog = {
   accounts: [{ id: "acc", name: "Conta" }],
@@ -17,8 +18,8 @@ const accountCatalog: ImportCatalog = {
 function actions(overrides: Partial<ImportActions> = {}): ImportActions {
   return {
     load: () => Promise.resolve(accountCatalog),
-    upload: () => Promise.resolve({ code: "not_found" }),
-    saveProfile: () => Promise.resolve({ code: "conflict" }),
+    upload: () => Promise.resolve(refused(409, "not_found")),
+    saveProfile: () => Promise.resolve(refused(409, "conflict")),
     revert: () => Promise.resolve(null),
     ...overrides,
   };
@@ -163,7 +164,7 @@ void test("saving a mapping returns to upload and a failure stays visible", asyn
   press(failed.host, "import-save-profile");
   await settle();
   const instance = await createI18n("pt-PT");
-  assert.equal(textByTestId(failed.host, "import-notice"), instance.t("errors:conflict"));
+  assert.equal(textByTestId(failed.host, "import-failure"), instance.t("errors:conflict"));
   failed.unmount();
 });
 
@@ -192,13 +193,13 @@ void test("upload shows the staged counts and review does not register", async (
       profiles: [{ id: "p1", name: "CSV" }],
       history: [],
     }),
-    upload: () => Promise.resolve({ code: "not_found" }),
+    upload: () => Promise.resolve(refused(409, "not_found")),
   }));
   pick(again.host, "mov.pdf", 8);
   choose(again.host, "import-account", "acc");
   press(again.host, "import-upload");
   await settle();
-  assert.equal(textByTestId(again.host, "import-notice"), instance.t("errors:not_found"));
+  assert.equal(textByTestId(again.host, "import-failure"), instance.t("errors:not_found"));
   again.unmount();
   const navigating = await renderWithLocale(
     createElement(ImportScreen, {
@@ -245,7 +246,7 @@ void test("history lists a batch and revert reports a refusal", async () => {
         load: () => Promise.resolve({ accounts: [], profiles: [], history: [row] }),
         revert: () => {
           reverted += 1;
-          return Promise.resolve(reverted === 1 ? { code: "conflict" } : null);
+          return Promise.resolve(reverted === 1 ? refused(409, "conflict") : null);
         },
       }),
       onNavigate(path) { paths.push(path); },
@@ -278,19 +279,4 @@ void test("history lists a batch and revert reports a refusal", async () => {
   const english = await createI18n("en");
   assert.equal(textByTestId(empty.host, "import-empty"), english.t("import.empty"));
   empty.unmount();
-});
-
-void test("sendFile refuses a missing file and keeps an engine refusal", async () => {
-  const missing = await sendFile(null, initialWizard(), actions());
-  assert.equal(missing.type, "fail");
-  const noAccount = await sendFile(new File(["a"], "mov.csv"), initialWizard(), actions());
-  assert.equal(noAccount.type, "fail");
-  const refused = await sendFile(new File(["a"], "mov.csv"), { ...initialWizard(), accountId: "acc" }, actions());
-  assert.equal(refused.type, "fail");
-  const staged = await sendFile(
-    new File(["a"], "mov.csv"),
-    { ...initialWizard(), accountId: "acc" },
-    actions({ upload: () => Promise.resolve({ batchId: "b1", pending: 1, skipped: 0, possibleDuplicates: 0 }) }),
-  );
-  assert.equal(staged.type, "staged");
 });

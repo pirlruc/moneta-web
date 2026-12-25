@@ -41,7 +41,6 @@
     "settings": "Settings"
   },
   "import": {
-    "loading": "Loading",
     "file": "File",
     "account": "Account",
     "profile": "Profile",
@@ -71,9 +70,7 @@
     "kind": "This file type is not accepted."
   },
   "txn": {
-    "loading": "Loading",
     "empty": "No registered transactions.",
-    "retry": "Try again",
     "search": "Search",
     "date": "Value date",
     "account": "Account",
@@ -108,9 +105,7 @@
     "archived": "{{name}} is archived"
   },
   "review": {
-    "loading": "Loading",
     "empty": "Nothing is waiting for confirmation.",
-    "retry": "Try again",
     "place": "{{index}} of {{total}}",
     "default_scope": "Account default",
     "duplicate": "Possible duplicate",
@@ -152,8 +147,6 @@
     "source_template": "Split template"
   },
   "dash": {
-    "loading": "Loading",
-    "retry": "Try again",
     "previous": "Previous month",
     "next": "Next month",
     "pending": "{{count}} transactions in this period are awaiting confirmation; totals may change. {{amount}}",
@@ -432,5 +425,24 @@
     "sign_debit": "Debit",
     "sign_credit": "Credit",
     "sign_unknown": "Unknown sign"
+  },
+  "title": {
+    "transaction": "Transaction",
+    "member": "Member report",
+    "rule": "Edit rule",
+    "run": "Rule preview",
+    "document": "{{page}} · {{app}}"
+  },
+  "remote": {
+    "loading": "Loading",
+    "retry": "Try again"
+  },
+  "session": {
+    "expired": "Your session ended. Sign in again."
+  },
+  "crash": {
+    "title": "This page could not be shown.",
+    "again": "Try again",
+    "start": "Go to the start page"
   }
 }

@@ -1,34 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { Client } from "openapi-fetch";
-
-import type { paths } from "../generated/schema.ts";
 import { applyRun, loadRun, previewRun, revertRun } from "./reclassify.ts";
+import { answer, apiReturning, codeOf, fakeApi, record, type Seen } from "../test/api.ts";
 
-interface Seen {
-  readonly path: string;
-  readonly header: unknown;
-  readonly body: unknown;
+function client(status: number, data: unknown, seen: Seen[]) {
+  return record(apiReturning(status, data), seen);
 }
 
-function itemPage(path: string, call: number, catalog: unknown, first: unknown, last: unknown, run: unknown): unknown {
-  if (path.includes("items")) {
-    return call === 0 ? first : last;
-  }
-  if (path.includes("scopes") || path.includes("accounts")) {
-    return catalog;
-  }
-  return run;
-}
-
-function client(status: number, data: unknown, seen: Seen[]): Client<paths> {
-  const response = new Response(null, { status });
-  const call = (path: string, init?: { params?: { header?: unknown }; body?: unknown }) => {
-    seen.push({ path, header: init?.params?.header, body: init?.body });
-    return Promise.resolve({ data, response });
-  };
-  return { GET: call, POST: call } as unknown as Client<paths>;
+/** Answer each route from its path. */
+function routed(reply: (path: string) => readonly [number, unknown]) {
+  return fakeApi((request) => answer(...reply(new URL(request.url).pathname)));
 }
 
 const run = {
@@ -50,83 +32,64 @@ void test("a preview omits an empty account and apply sends the hash", async () 
   const scoped = await previewRun(client(201, run, []), { from: "2099-01-01", to: "2099-03-31", accountId: "a1", includeManual: true });
   assert.equal("id" in scoped, true);
   const refused = await previewRun(client(422, { code: "rule_invalid" }, []), { from: "2099-01-01", to: "2099-03-31", accountId: "", includeManual: false });
-  assert.deepEqual(refused, { code: "rule_invalid" });
+  assert.equal(codeOf(refused), "rule_invalid");
   const applied = await applyRun(client(202, { status: "applying", written: 1, job_id: "j1" }, seen), "r1", "abc", {
     accept_label_changes: false,
     accepted_scope_change_ids: ["11111111-1111-1111-1111-111111111111"],
     attestation: null,
   });
   assert.deepEqual(applied, { status: "applying", written: 1, jobId: "j1" });
-  assert.equal(seen.at(-1)?.header !== undefined, true);
+  assert.deepEqual(seen.at(-1)?.header, { "if-match": "abc" });
   const stale = await applyRun(client(409, { code: "preview_stale" }, []), "r1", "abc", { accept_label_changes: false });
-  assert.deepEqual(stale, { code: "preview_stale" });
+  assert.equal(codeOf(stale), "preview_stale");
   const blank = await applyRun(client(200, {}, []), "r1", "abc", { accept_label_changes: true });
-  assert.deepEqual(blank, { code: "invalid_body" });
+  assert.equal(codeOf(blank), "invalid_body");
 });
 
 void test("a run page reads the lines and undo reads both counts", async () => {
-  const seen: Seen[] = [];
   const catalog = { items: [{ id: "a1", code: "conjunta", name: "Caixa teste" }] };
   const first = { items: [{ txn_id: "t1", before: { parts: [] }, after: { parts: [] }, scope_change: false, applied: false }], next_cursor: "t1" };
   const last = { items: [], next_cursor: null };
   let call = 0;
-  const api = client(200, run, seen);
-  api.GET = ((path: string, init?: { params?: { header?: unknown } }) => {
-    const data = itemPage(path, call, catalog, first, last, run);
+  const api = routed((path) => {
     if (path.includes("items")) {
       call += 1;
+      return [200, call === 1 ? first : last];
     }
-    seen.push({ path, header: init?.params?.header, body: null });
-    return Promise.resolve({ data, response: new Response(null, { status: 200 }) });
-  }) as typeof api.GET;
+    return [200, path.includes("scopes") || path.includes("accounts") ? catalog : run];
+  });
   const page = await loadRun(api, "r1");
   assert.ok(!("code" in page));
   assert.equal(page.rows.length >= 1, true);
   assert.equal(page.accounts[0]?.name, "Caixa teste");
   const missing = await loadRun(client(404, { code: "not_found" }, []), "r1");
-  assert.deepEqual(missing, { code: "not_found" });
+  assert.equal(codeOf(missing), "not_found");
   const undone = await revertRun(client(200, { reverted: 1, skipped_modified: 2 }, []), "r1");
   assert.deepEqual(undone, { reverted: 1, skipped: 2 });
   const broken = await revertRun(client(200, {}, []), "r1");
-  assert.deepEqual(broken, { code: "invalid_body" });
+  assert.equal(codeOf(broken), "invalid_body");
   const denied = await revertRun(client(409, { code: "preview_stale" }, []), "r1");
-  assert.deepEqual(denied, { code: "preview_stale" });
+  assert.equal(codeOf(denied), "preview_stale");
   const unread = await loadRun(client(200, { id: "r1" }, []), "r1");
-  assert.deepEqual(unread, { code: "invalid_body" });
+  assert.equal(codeOf(unread), "invalid_body");
   const empty = await applyRun(client(200, [], []), "r1", "abc", { accept_label_changes: false });
-  assert.deepEqual(empty, { code: "invalid_body" });
+  assert.equal(codeOf(empty), "invalid_body");
   const quiet = await applyRun(client(202, { status: "applying", written: 0 }, []), "r1", "abc", { accept_label_changes: false });
   assert.deepEqual(quiet, { status: "applying", written: 0, jobId: "" });
   const refusedPreview = await previewRun(client(201, {}, []), { from: "2099-01-01", to: "2099-03-31", accountId: "", includeManual: false });
-  assert.deepEqual(refusedPreview, { code: "invalid_body" });
+  assert.equal(codeOf(refusedPreview), "invalid_body");
 });
 
 void test("a refused catalog or item page is returned as a problem", async () => {
-  const scopes = client(200, run, []);
-  scopes.GET = ((path: string) => {
-    const runPath = path.includes("reclassify-runs") && !path.includes("items");
-    return Promise.resolve({ data: runPath ? run : { code: "not_found" }, response: new Response(null, { status: runPath ? 200 : 404 }) });
-  }) as typeof scopes.GET;
-  assert.deepEqual(await loadRun(scopes, "r1"), { code: "not_found" });
-  const items = client(200, run, []);
-  items.GET = ((path: string) => {
-    const bad = path.includes("items");
-    return Promise.resolve({ data: bad ? { code: "invalid_cursor" } : run, response: new Response(null, { status: bad ? 400 : 200 }) });
-  }) as typeof items.GET;
-  assert.deepEqual(await loadRun(items, "r1"), { code: "invalid_cursor" });
-  const accounts = client(200, run, []);
-  accounts.GET = ((path: string) => Promise.resolve({
-    data: path.includes("accounts") ? { items: [{ id: "" }, { id: "a1" }] } : run,
-    response: new Response(null, { status: 200 }),
-  })) as typeof accounts.GET;
+  const scopes = routed((path) => path.includes("scopes") ? [404, { code: "not_found" }] : [200, run]);
+  assert.equal(codeOf(await loadRun(scopes, "r1")), "not_found");
+  const items = routed((path) => path.includes("items") ? [400, { code: "invalid_cursor" }] : [200, run]);
+  assert.equal(codeOf(await loadRun(items, "r1")), "invalid_cursor");
+  const accounts = routed((path) => [200, path.includes("accounts") ? { items: [{ id: "" }, { id: "a1" }] } : run]);
   const named = await loadRun(accounts, "r1");
   assert.ok(!("code" in named));
   assert.equal(named.accounts[0]?.name, "a1");
-  const blank = client(200, run, []);
-  blank.GET = ((path: string) => Promise.resolve({
-    data: path.includes("accounts") ? null : run,
-    response: new Response(null, { status: 200 }),
-  })) as typeof blank.GET;
+  const blank = routed((path) => [200, path.includes("accounts") ? null : run]);
   const emptyAccounts = await loadRun(blank, "r1");
   assert.ok(!("code" in emptyAccounts));
   assert.equal(emptyAccounts.accounts.length, 0);

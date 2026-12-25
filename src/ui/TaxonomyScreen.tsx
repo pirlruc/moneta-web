@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { TaxonomyActions, TaxRefusal } from "../api/taxonomy.ts";
+import type { TaxonomyActions } from "../api/taxonomy.ts";
+import type { Failure } from "../api/outcome.ts";
 import type { Locale } from "../domain/format.ts";
 import {
   budgetsFor,
@@ -11,6 +12,7 @@ import {
   exportQuery,
   labelBody,
   missingEnglish,
+  ruleNames,
   settingsTab,
   SETTINGS_TABS,
   TAG_KINDS,
@@ -27,7 +29,8 @@ import {
   type TaxTag,
 } from "../domain/taxonomy.ts";
 import { reportWindow } from "../domain/household.ts";
-import { errorText } from "../i18n/messages.ts";
+import { useAction, useLoad } from "./remote.ts";
+import { Alert, Reloaded, Waiting } from "./Remote.tsx";
 
 const TAX = "tax";
 const SET = "set";
@@ -112,18 +115,19 @@ export function SettingsScreen({
 
 function CategoryPane({ actions }: { readonly actions: TaxonomyActions }) {
   const { t } = useTranslation();
-  const [nonce, setNonce] = useState(0);
   const [onlyMissing, setOnlyMissing] = useState(false);
   const [picked, setPicked] = useState("");
   const [created, setCreated] = useState<readonly string[]>([]);
-  const loaded = useItems(actions.loadCategories, nonce);
-  if (loaded.items === null) {
-    return <Wait prefix={TAX} failure={loaded.failure} onRetry={() => { setNonce((value) => value + 1); }} />;
+  const loaded = useLoad(actions.loadCategories);
+  if (loaded.value === null) {
+    return <Waiting prefix={TAX} failure={loaded.failure} onRetry={loaded.reload} />;
   }
-  const shown = loaded.items.filter((item) => !onlyMissing || missingEnglish(item.label));
-  const selected = loaded.items.find((item) => item.id === picked) ?? null;
+  const items = loaded.value.items;
+  const shown = items.filter((item) => !onlyMissing || missingEnglish(item.label));
+  const selected = items.find((item) => item.id === picked) ?? null;
   return (
     <div>
+      <Reloaded prefix={TAX} load={loaded} />
       <label>
         {t("tax.missing")}
         <input
@@ -144,10 +148,10 @@ function CategoryPane({ actions }: { readonly actions: TaxonomyActions }) {
         ))}
       </ul>
       {selected === null ? null : (
-        <CategoryForm key={selected.id} category={selected} actions={actions} onSaved={() => { setNonce((value) => value + 1); }} />
+        <CategoryForm key={selected.id} category={selected} actions={actions} onSaved={loaded.reload} />
       )}
-      <CreateCategory actions={actions} onSaved={() => { setNonce((value) => value + 1); }} />
-      <CreateSubcategory categories={loaded.items} actions={actions} onCreated={(code) => { setCreated((value) => [...value, code]); }} />
+      <CreateCategory actions={actions} onSaved={loaded.reload} />
+      <CreateSubcategory categories={items} actions={actions} onCreated={(code) => { setCreated((value) => [...value, code]); }} />
       <ul>
         {created.map((code) => <li key={code} data-testid={`${TAX}-created`}>{`${t("tax.created")} ${code}`}</li>)}
       </ul>
@@ -171,7 +175,7 @@ function CategoryForm({
   const [sort, setSort] = useState(String(category.sort));
   const [active, setActive] = useState(category.active);
   const [disableRules, setDisableRules] = useState(false);
-  const [failure, setFailure] = useState<TaxRefusal | null>(null);
+  const saving = useAction(category.id);
   const label = labelBody(pt, en);
   const order = integer(sort);
   const ready = label !== null && order !== null;
@@ -183,21 +187,8 @@ function CategoryForm({
         if (label === null || order === null) {
           return;
         }
-        void actions.saveCategory({
-          id: category.id,
-          label,
-          budget,
-          sort: order,
-          active,
-          disableRules,
-        }).then((result) => {
-          if (result !== null) {
-            setFailure(result);
-            return;
-          }
-          setFailure(null);
-          onSaved();
-        });
+        const body = { id: category.id, label, budget, sort: order, active, disableRules };
+        saving.run(() => actions.saveCategory(body), onSaved);
       }}
     >
       <LabelFields pt={pt} en={en} onPt={setPt} onEn={setEn} />
@@ -216,21 +207,21 @@ function CategoryForm({
           onChange={(event) => { setDisableRules(event.currentTarget.checked); }}
         />
       </label>
-      <Refusal failure={failure} />
+      <Refusal failure={saving.failure} />
       <button data-testid={`${TAX}-save`} type="submit" disabled={!ready}>{t("tax.save")}</button>
     </form>
   );
 }
 
 function CreateCategory({ actions, onSaved }: { readonly actions: TaxonomyActions; readonly onSaved: () => void }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [code, setCode] = useState("");
   const [pt, setPt] = useState("");
   const [en, setEn] = useState("");
   const [kind, setKind] = useState<CategoryKind>("expense");
   const [budget, setBudget] = useState<BudgetClass>("discretionary");
   const [sort, setSort] = useState("0");
-  const [failure, setFailure] = useState<string | null>(null);
+  const creating = useAction();
   const label = labelBody(pt, en);
   const order = integer(sort);
   const ready = code.trim() !== "" && label !== null && order !== null;
@@ -242,14 +233,7 @@ function CreateCategory({ actions, onSaved }: { readonly actions: TaxonomyAction
         if (label === null || order === null) {
           return;
         }
-        void actions.createCategory({ code: code.trim(), label, kind, budget, sort: order }).then((result) => {
-          if (result !== null) {
-            setFailure(result.code);
-            return;
-          }
-          setFailure(null);
-          onSaved();
-        });
+        creating.run(() => actions.createCategory({ code: code.trim(), label, kind, budget, sort: order }), onSaved);
       }}
     >
       <label>
@@ -260,7 +244,7 @@ function CreateCategory({ actions, onSaved }: { readonly actions: TaxonomyAction
       <KindSelect kind={kind} onChange={(next) => { setKind(next); setBudget(budgetsFor(next)[0] ?? "none"); }} />
       <BudgetSelect kind={kind} budget={budget} onChange={setBudget} prefix={NEW} />
       <SortField value={sort} onChange={setSort} prefix={NEW} />
-      {failure === null ? null : <p data-testid={`${TAX}-create-error`}>{errorText(i18n, failure)}</p>}
+      <Alert testId={`${TAX}-create-error`} failure={creating.failure} />
       <button data-testid={`${TAX}-create-save`} type="submit" disabled={!ready}>{t("tax.create")}</button>
     </form>
   );
@@ -275,12 +259,12 @@ function CreateSubcategory({
   readonly actions: TaxonomyActions;
   readonly onCreated: (code: string) => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [categoryId, setCategoryId] = useState(categories[0]?.id ?? "");
   const [code, setCode] = useState("");
   const [pt, setPt] = useState("");
   const [en, setEn] = useState("");
-  const [failure, setFailure] = useState<string | null>(null);
+  const creating = useAction();
   const label = labelBody(pt, en);
   const ready = categoryId !== "" && code.trim() !== "" && label !== null;
   if (categories.length === 0) {
@@ -294,12 +278,7 @@ function CreateSubcategory({
         if (label === null) {
           return;
         }
-        void actions.createSubcategory({ categoryId, code: code.trim(), label }).then((result) => {
-          if ("rules" in result) {
-            setFailure(result.code);
-            return;
-          }
-          setFailure(null);
+        creating.run(() => actions.createSubcategory({ categoryId, code: code.trim(), label }), (result) => {
           setCode("");
           onCreated(result.code);
         });
@@ -316,7 +295,7 @@ function CreateSubcategory({
         <input data-testid={`${TAX}-sub-code`} value={code} onChange={(event) => { setCode(event.currentTarget.value); }} />
       </label>
       <LabelFields pt={pt} en={en} onPt={setPt} onEn={setEn} prefix={SUB} />
-      {failure === null ? null : <p data-testid={`${TAX}-sub-error`}>{errorText(i18n, failure)}</p>}
+      <Alert testId={`${TAX}-sub-error`} failure={creating.failure} />
       <button data-testid={`${TAX}-sub-save`} type="submit" disabled={!ready}>{t("tax.add_sub")}</button>
     </form>
   );
@@ -324,27 +303,28 @@ function CreateSubcategory({
 
 function TagPane({ actions }: { readonly actions: TaxonomyActions }) {
   const { t } = useTranslation();
-  const [nonce, setNonce] = useState(0);
   const [picked, setPicked] = useState("");
-  const loaded = useItems(actions.loadTags, nonce);
-  if (loaded.items === null) {
-    return <Wait prefix={`${TAX}-tags`} failure={loaded.failure} onRetry={() => { setNonce((value) => value + 1); }} />;
+  const loaded = useLoad(actions.loadTags);
+  if (loaded.value === null) {
+    return <Waiting prefix={`${TAX}-tags`} failure={loaded.failure} onRetry={loaded.reload} />;
   }
-  const selected = loaded.items.find((item) => item.id === picked) ?? null;
+  const items = loaded.value.items;
+  const selected = items.find((item) => item.id === picked) ?? null;
   return (
     <div>
-      {loaded.items.length === 0 ? <p data-testid={`${TAX}-tags-empty`}>{t("tax.empty")}</p> : null}
+      <Reloaded prefix={`${TAX}-tags`} load={loaded} />
+      {items.length === 0 ? <p data-testid={`${TAX}-tags-empty`}>{t("tax.empty")}</p> : null}
       <ul>
-        {loaded.items.map((item) => (
+        {items.map((item) => (
           <li key={item.id}>
             <button data-testid={`${TAX}-tag-${item.name}`} type="button" onClick={() => { setPicked(item.id); }}>{item.name}</button>
           </li>
         ))}
       </ul>
       {selected === null ? null : (
-        <TagForm key={selected.id} tag={selected} actions={actions} onSaved={() => { setNonce((value) => value + 1); }} />
+        <TagForm key={selected.id} tag={selected} actions={actions} onSaved={loaded.reload} />
       )}
-      <CreateTag actions={actions} onSaved={() => { setNonce((value) => value + 1); }} />
+      <CreateTag actions={actions} onSaved={loaded.reload} />
     </div>
   );
 }
@@ -358,10 +338,10 @@ function TagForm({
   readonly actions: TaxonomyActions;
   readonly onSaved: () => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [name, setName] = useState(tag.name);
   const [kind, setKind] = useState<TagKind>(tagKind(tag.kind));
-  const [failure, setFailure] = useState<string | null>(null);
+  const saving = useAction(tag.id);
   return (
     <form
       data-testid={`${TAX}-tag-edit`}
@@ -370,29 +350,22 @@ function TagForm({
         if (name.trim() === "") {
           return;
         }
-        void actions.saveTag({ id: tag.id, name: name.trim(), kind }).then((result) => {
-          if (result !== null) {
-            setFailure(result.code);
-            return;
-          }
-          setFailure(null);
-          onSaved();
-        });
+        saving.run(() => actions.saveTag({ id: tag.id, name: name.trim(), kind }), onSaved);
       }}
     >
       <NameField value={name} onChange={setName} />
       <TagKindSelect kind={kind} onChange={setKind} />
-      {failure === null ? null : <p data-testid={`${TAX}-tag-error`}>{errorText(i18n, failure)}</p>}
+      <Alert testId={`${TAX}-tag-error`} failure={saving.failure} />
       <button data-testid={`${TAX}-tag-save`} type="submit" disabled={name.trim() === ""}>{t("tax.save")}</button>
     </form>
   );
 }
 
 function CreateTag({ actions, onSaved }: { readonly actions: TaxonomyActions; readonly onSaved: () => void }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [name, setName] = useState("");
   const [kind, setKind] = useState<TagKind>("trip");
-  const [failure, setFailure] = useState<string | null>(null);
+  const creating = useAction();
   return (
     <form
       data-testid={`${TAX}-tag-create`}
@@ -401,12 +374,7 @@ function CreateTag({ actions, onSaved }: { readonly actions: TaxonomyActions; re
         if (name.trim() === "") {
           return;
         }
-        void actions.createTag({ id: "", name: name.trim(), kind }).then((result) => {
-          if (result !== null) {
-            setFailure(result.code);
-            return;
-          }
-          setFailure(null);
+        creating.run(() => actions.createTag({ id: "", name: name.trim(), kind }), () => {
           setName("");
           onSaved();
         });
@@ -414,29 +382,31 @@ function CreateTag({ actions, onSaved }: { readonly actions: TaxonomyActions; re
     >
       <NameField value={name} onChange={setName} prefix={NEW} />
       <TagKindSelect kind={kind} onChange={setKind} prefix={NEW} />
-      {failure === null ? null : <p data-testid={`${TAX}-tag-create-error`}>{errorText(i18n, failure)}</p>}
+      <Alert testId={`${TAX}-tag-create-error`} failure={creating.failure} />
       <button data-testid={`${TAX}-tag-create-save`} type="submit" disabled={name.trim() === ""}>{t("tax.create")}</button>
     </form>
   );
 }
 
 function LegacyPane({ actions }: { readonly actions: TaxonomyActions }) {
-  const { t, i18n } = useTranslation();
-  const [nonce, setNonce] = useState(0);
+  const { t } = useTranslation();
   const [picked, setPicked] = useState("");
   const [applied, setApplied] = useState<number | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
-  const loaded = useItems(actions.loadLegacy, nonce);
-  const tags = useItems(actions.loadTags, nonce);
-  if (loaded.items === null) {
-    return <Wait prefix={`${TAX}-legacy`} failure={loaded.failure} onRetry={() => { setNonce((value) => value + 1); }} />;
+  const applying = useAction();
+  const loaded = useLoad(actions.loadLegacy);
+  const tags = useLoad(actions.loadTags);
+  if (loaded.value === null) {
+    return <Waiting prefix={`${TAX}-legacy`} failure={loaded.failure} onRetry={loaded.reload} />;
   }
-  const selected = loaded.items.find((item) => item.id === picked) ?? null;
+  const items = loaded.value.items;
+  const selected = items.find((item) => item.id === picked) ?? null;
   return (
     <div>
-      {loaded.items.length === 0 ? <p data-testid={`${TAX}-legacy-empty`}>{t("tax.empty")}</p> : null}
+      <Reloaded prefix={`${TAX}-legacy`} load={loaded} />
+      <Reloaded prefix={`${TAX}-legacy-tags`} load={tags} />
+      {items.length === 0 ? <p data-testid={`${TAX}-legacy-empty`}>{t("tax.empty")}</p> : null}
       <ul>
-        {loaded.items.map((item) => (
+        {items.map((item) => (
           <li key={item.id}>
             <button data-testid={`${TAX}-legacy-${item.legacyLabel}`} type="button" onClick={() => { setPicked(item.id); }}>
               {item.legacyLabel}
@@ -448,31 +418,24 @@ function LegacyPane({ actions }: { readonly actions: TaxonomyActions }) {
         <LegacyForm
           key={selected.id}
           row={selected}
-          tags={tags.items ?? []}
+          tags={tags.value?.items ?? []}
           actions={actions}
-          onSaved={() => { setNonce((value) => value + 1); }}
+          onSaved={loaded.reload}
         />
       )}
-      <CreateLegacy actions={actions} onSaved={() => { setNonce((value) => value + 1); }} />
+      <CreateLegacy actions={actions} onSaved={loaded.reload} />
       <button
         data-testid={`${TAX}-apply`}
         type="button"
         onClick={() => {
-          void actions.applyLegacy().then((result) => {
-            if ("code" in result) {
-              setFailure(result.code);
-              setApplied(null);
-              return;
-            }
-            setFailure(null);
-            setApplied(result.applied);
-          });
+          setApplied(null);
+          applying.run(actions.applyLegacy, (result) => { setApplied(result.applied); });
         }}
       >
         {t("tax.apply")}
       </button>
       {applied === null ? null : <p data-testid={`${TAX}-applied`}>{t("tax.applied_count", { count: applied })}</p>}
-      {failure === null ? null : <p data-testid={`${TAX}-apply-error`}>{errorText(i18n, failure)}</p>}
+      <Alert testId={`${TAX}-apply-error`} failure={applying.failure} />
     </div>
   );
 }
@@ -488,23 +451,16 @@ function LegacyForm({
   readonly actions: TaxonomyActions;
   readonly onSaved: () => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [subcategoryId, setSubcategoryId] = useState(row.subcategoryId);
   const [tagIds, setTagIds] = useState<readonly string[]>(row.tagIds);
-  const [failure, setFailure] = useState<string | null>(null);
+  const saving = useAction(row.id);
   return (
     <form
       data-testid={`${TAX}-legacy-edit`}
       onSubmit={(event) => {
         event.preventDefault();
-        void actions.saveLegacy({ id: row.id, subcategoryId: subcategoryId.trim(), tagIds }).then((result) => {
-          if (result !== null) {
-            setFailure(result.code);
-            return;
-          }
-          setFailure(null);
-          onSaved();
-        });
+        saving.run(() => actions.saveLegacy({ id: row.id, subcategoryId: subcategoryId.trim(), tagIds }), onSaved);
       }}
     >
       <label>
@@ -524,17 +480,17 @@ function LegacyForm({
           </label>
         ))}
       </fieldset>
-      {failure === null ? null : <p data-testid={`${TAX}-legacy-error`}>{errorText(i18n, failure)}</p>}
+      <Alert testId={`${TAX}-legacy-error`} failure={saving.failure} />
       <button data-testid={`${TAX}-legacy-save`} type="submit">{t("tax.save")}</button>
     </form>
   );
 }
 
 function CreateLegacy({ actions, onSaved }: { readonly actions: TaxonomyActions; readonly onSaved: () => void }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [category, setCategory] = useState("");
   const [label, setLabel] = useState("");
-  const [failure, setFailure] = useState<string | null>(null);
+  const creating = useAction();
   const ready = category.trim() !== "" && label.trim() !== "";
   return (
     <form
@@ -544,14 +500,7 @@ function CreateLegacy({ actions, onSaved }: { readonly actions: TaxonomyActions;
         if (!ready) {
           return;
         }
-        void actions.createLegacy({ legacyCategory: category.trim(), legacyLabel: label.trim() }).then((result) => {
-          if (result !== null) {
-            setFailure(result.code);
-            return;
-          }
-          setFailure(null);
-          onSaved();
-        });
+        creating.run(() => actions.createLegacy({ legacyCategory: category.trim(), legacyLabel: label.trim() }), onSaved);
       }}
     >
       <label>
@@ -562,7 +511,7 @@ function CreateLegacy({ actions, onSaved }: { readonly actions: TaxonomyActions;
         {t("tax.legacy_label")}
         <input data-testid={`${TAX}-legacy-label`} value={label} onChange={(event) => { setLabel(event.currentTarget.value); }} />
       </label>
-      {failure === null ? null : <p data-testid={`${TAX}-legacy-create-error`}>{errorText(i18n, failure)}</p>}
+      <Alert testId={`${TAX}-legacy-create-error`} failure={creating.failure} />
       <button data-testid={`${TAX}-legacy-create-save`} type="submit" disabled={!ready}>{t("tax.create")}</button>
     </form>
   );
@@ -595,23 +544,18 @@ function ExportPane({
   readonly now: Date;
   readonly language: string;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const window = reportWindow(path, now);
   const dialect = exportDialect(path);
-  const [failure, setFailure] = useState<string | null>(null);
+  const exporting = useAction(`${path} ${language}`);
   const [ready, setReady] = useState("");
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
         const query = exportQuery(path, now, exportLang(language), dialect);
-        void actions.loadExport(query).then((result) => {
-          if ("code" in result) {
-            setFailure(result.code);
-            setReady("");
-            return;
-          }
-          setFailure(null);
+        setReady("");
+        exporting.run(() => actions.loadExport(query), (result) => {
           setReady(result.text);
           offerDownload(result.text);
         });
@@ -648,7 +592,7 @@ function ExportPane({
           <option value={EXCEL}>{t("set.excel")}</option>
         </select>
       </label>
-      {failure === null ? null : <p data-testid={`${SET}-error`}>{errorText(i18n, failure)}</p>}
+      <Alert testId={`${SET}-error`} failure={exporting.failure} />
       {ready === "" ? null : <p data-testid={`${SET}-ready`}>{ready}</p>}
       <button data-testid={`${SET}-download`} type="submit">{t("set.download")}</button>
     </form>
@@ -769,62 +713,21 @@ function NameField({ value, onChange, prefix = "edit" }: { readonly value: strin
   );
 }
 
-function Refusal({ failure }: { readonly failure: TaxRefusal | null }) {
-  const { i18n } = useTranslation();
-  if (failure === null) {
-    return null;
-  }
+/** A refusal, with the rules that still name the category when the engine listed them. */
+function Refusal({ failure }: { readonly failure: Failure | null }) {
+  const names = ruleNames(failure?.body);
   return (
     <div>
-      <p data-testid={`${TAX}-error`}>{errorText(i18n, failure.code)}</p>
-      {failure.rules.length === 0 ? null : (
+      <Alert testId={`${TAX}-error`} failure={failure} />
+      {names.length === 0 ? null : (
         <ul data-testid={`${TAX}-rules`}>
-          {failure.rules.map((name) => <li key={name}>{name}</li>)}
+          {names.map((name) => <li key={name}>{name}</li>)}
         </ul>
       )}
     </div>
   );
 }
 
-function Wait({ prefix, failure, onRetry }: { readonly prefix: string; readonly failure: string | null; readonly onRetry: () => void }) {
-  const { t, i18n } = useTranslation();
-  if (failure !== null) {
-    return (
-      <section data-testid={`${prefix}-error-panel`}>
-        <p data-testid={`${prefix}-error`}>{errorText(i18n, failure)}</p>
-        <button data-testid={`${prefix}-retry`} type="button" onClick={onRetry}>{t("dash.retry")}</button>
-      </section>
-    );
-  }
-  return <p data-testid={`${prefix}-loading`}>{t("dash.loading")}</p>;
-}
-
-function useItems<T>(
-  load: () => Promise<{ readonly items: readonly T[] } | TaxRefusal>,
-  nonce: number,
-): { readonly items: readonly T[] | null; readonly failure: string | null } {
-  const [items, setItems] = useState<readonly T[] | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    void load().then((page) => {
-      if (!live) {
-        return;
-      }
-      if ("code" in page) {
-        setFailure(page.code);
-        setItems(null);
-        return;
-      }
-      setFailure(null);
-      setItems(page.items);
-    });
-    return () => {
-      live = false;
-    };
-  }, [load, nonce]);
-  return { items, failure };
-}
 
 function tabHref(tab: TaxonomyTab): string {
   if (tab === "tags") {

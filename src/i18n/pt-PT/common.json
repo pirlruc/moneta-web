@@ -41,7 +41,6 @@
     "settings": "Definições"
   },
   "import": {
-    "loading": "A carregar",
     "file": "Ficheiro",
     "account": "Conta",
     "profile": "Perfil",
@@ -71,9 +70,7 @@
     "kind": "Este tipo de ficheiro não é aceite."
   },
   "txn": {
-    "loading": "A carregar",
     "empty": "Sem movimentos registados.",
-    "retry": "Tentar de novo",
     "search": "Procurar",
     "date": "Data valor",
     "account": "Conta",
@@ -108,9 +105,7 @@
     "archived": "{{name}} está arquivada"
   },
   "review": {
-    "loading": "A carregar",
     "empty": "Nada por confirmar.",
-    "retry": "Tentar de novo",
     "place": "{{index}} de {{total}}",
     "default_scope": "Predefinido da conta",
     "duplicate": "Possível duplicado",
@@ -152,8 +147,6 @@
     "source_template": "Modelo de divisão"
   },
   "dash": {
-    "loading": "A carregar",
-    "retry": "Tentar de novo",
     "previous": "Mês anterior",
     "next": "Mês seguinte",
     "pending": "Existem {{count}} movimentos por confirmar neste período; os totais podem mudar. {{amount}}",
@@ -432,5 +425,24 @@
     "sign_debit": "Débito",
     "sign_credit": "Crédito",
     "sign_unknown": "Sinal desconhecido"
+  },
+  "title": {
+    "transaction": "Movimento",
+    "member": "Relatório pessoal",
+    "rule": "Editar regra",
+    "run": "Pré-visualização de regras",
+    "document": "{{page}} · {{app}}"
+  },
+  "remote": {
+    "loading": "A carregar",
+    "retry": "Tentar de novo"
+  },
+  "session": {
+    "expired": "A sessão terminou. Inicie sessão novamente."
+  },
+  "crash": {
+    "title": "Não foi possível mostrar esta página.",
+    "again": "Tentar de novo",
+    "start": "Ir para o início"
   }
 }

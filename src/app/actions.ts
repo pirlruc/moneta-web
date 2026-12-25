@@ -1,19 +1,26 @@
+import { isFailure, OFFLINE, type Failure } from "../api/outcome.ts";
 import type { Locale } from "../domain/format.ts";
 import type { LoginOutcome, SessionUser } from "../domain/session.ts";
 import type { Theme } from "../domain/theme.ts";
-import { move, replaceUser, screenFromLogin, togglePalette, type Screen } from "./screen.ts";
+import { fail, move, replaceUser, signIn, togglePalette, type Screen } from "./screen.ts";
 
 type Update = (screen: Screen) => Screen;
 
 export interface ActionDeps {
   readonly signedIn: boolean;
   readonly submit: (username: string, password: string) => Promise<LoginOutcome>;
-  readonly saveLocale: (locale: Locale) => Promise<SessionUser | null>;
-  readonly logout: () => Promise<void>;
+  readonly saveLocale: (locale: Locale) => Promise<SessionUser | Failure>;
+  readonly logout: () => Promise<Failure | null>;
   readonly applyLocale: (locale: Locale) => void;
   readonly rememberLocale: (locale: Locale) => void;
   readonly applyTheme: (theme: Theme) => void;
   readonly go: (path: string) => void;
+  readonly arrive: () => string;
+}
+
+/** Run a shell request. A rejected promise counts as offline. */
+function settle<T>(request: Promise<T>, done: (value: T | Failure) => void): void {
+  void request.catch(() => OFFLINE).then(done);
 }
 
 /** Handlers the shell view calls. State changes go through `setScreen`. */
@@ -22,12 +29,19 @@ export function createActions(
   setTheme: (theme: Theme) => void,
   deps: ActionDeps,
 ) {
+  const report = (failure: Failure | null): void => {
+    setScreen((current) => fail(current, failure));
+  };
   const login = (username: string, password: string): void => {
-    void deps.submit(username, password).then((result) => {
-      if ("user" in result) {
-        deps.applyLocale(result.user.locale);
+    report(null);
+    settle(deps.submit(username, password), (result) => {
+      if (!("user" in result)) {
+        report(result);
+        return;
       }
-      setScreen(() => screenFromLogin(result));
+      deps.applyLocale(result.user.locale);
+      const path = deps.arrive();
+      setScreen((current) => signIn(current, result.user, path));
     });
   };
   const chooseLocale = (locale: Locale): void => {
@@ -36,8 +50,9 @@ export function createActions(
       deps.applyLocale(locale);
       return;
     }
-    void deps.saveLocale(locale).then((user) => {
-      if (user === null) {
+    settle(deps.saveLocale(locale), (user) => {
+      if (isFailure(user)) {
+        report(user);
         return;
       }
       deps.applyLocale(user.locale);
@@ -56,7 +71,11 @@ export function createActions(
     setScreen((current) => togglePalette(current));
   };
   const signOut = (): void => {
-    void deps.logout().then(() => {
+    settle(deps.logout(), (failure) => {
+      if (failure !== null) {
+        report(failure);
+        return;
+      }
       deps.go("/login");
       setScreen(() => ({ kind: "login", error: null }));
     });

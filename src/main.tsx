@@ -1,9 +1,8 @@
 import { createRoot } from "react-dom/client";
 
 import { createApi } from "./api/client.ts";
-import { App } from "./app/App.tsx";
-import { loadSession } from "./app/gate.ts";
-import { currentPath, go } from "./app/location.ts";
+import { Boot } from "./app/Boot.tsx";
+import { expireSession } from "./app/session.ts";
 import { createI18n } from "./i18n/index.ts";
 import { applyDocumentLocale, readPreLoginLocale } from "./i18n/locale.ts";
 import { applyTheme, readTheme } from "./domain/theme.ts";
@@ -21,11 +20,6 @@ const theme = readTheme(localStorage, prefersDark);
 applyTheme(theme);
 const api = createApi(window.location.origin, {
   cookie: () => document.cookie,
-  onUnauthorized() {
-    go("/login");
-  },
+  onUnauthorized: expireSession,
 });
-const user = await loadSession(api);
-createRoot(root).render(
-  <App instance={instance} api={api} user={user} path={currentPath()} theme={theme} />,
-);
+createRoot(root).render(<Boot instance={instance} api={api} theme={theme} />);
