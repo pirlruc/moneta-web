@@ -33,6 +33,11 @@
     "override": "This rule has been corrected many times — adjust the rule?",
     "create_rule": "Create a rule from this line",
     "version": "Version {{version}}",
-    "archived": "{{name}} is archived"
+    "archived": "{{name}} is archived",
+    "detail": "Details",
+    "scope": "Scope",
+    "category": "Category",
+    "share": "Share, %",
+    "note": "Note"
   }
 }

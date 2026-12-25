@@ -112,7 +112,7 @@ function ReviewRow({
           onChange={() => { onToggle(card.id); }}
         />
       </td>
-      <td>{card.valueDate}</td>
+      <td><time>{card.valueDate}</time></td>
       <td>{card.description}</td>
       <td>{formatMinor(card.amountMinor, locale)}</td>
       <td>{part === undefined ? null : <ScopeCell card={card} part={part} busy={busy} scopes={scopes} locale={locale} onEvent={onEvent} />}</td>
@@ -145,6 +145,7 @@ function ScopeCell({
   return (
     <select
       data-testid={`review-table-scope-${card.id}`}
+      aria-label={`${t("review.column_scope")}, ${card.description}`}
       disabled={busy}
       value={part.scopeCode}
       onChange={(event) => { onEvent({ type: "scope", index: 0, scopeCode: event.target.value, id: card.id }); }}
@@ -177,6 +178,7 @@ function CategoryCell({
   return (
     <select
       data-testid={`review-table-category-${card.id}`}
+      aria-label={`${t("review.column_category")}, ${card.description}`}
       disabled={busy}
       value={part.categoryCode}
       onChange={(event) => { onEvent({ type: "category", index: 0, categoryCode: event.target.value, id: card.id }); }}

@@ -8,6 +8,7 @@ import type { ReviewActions } from "../api/review.ts";
 import type { ReviewCard } from "../domain/review.ts";
 import { createI18n } from "../i18n/index.ts";
 import { renderWithLocale, textByTestId } from "../test/render.tsx";
+import { byRole } from "../test/roles.ts";
 import { ReviewScreen } from "./ReviewScreen.tsx";
 
 const hash = "a".repeat(64);
@@ -64,6 +65,19 @@ function press(host: ParentNode, testId: string): void {
     node.click();
   });
 }
+
+void test("every picker has a name, on a card and in the table", async () => {
+  const view = await renderWithLocale(createElement(ReviewScreen, { path: "/review", actions: actions({
+    load: () => Promise.resolve({ cards: [card()], pending: 1, scopes, categories }),
+  }) }), "en");
+  await settle();
+  byRole(view.host, "combobox", "Scope");
+  byRole(view.host, "combobox", "Category");
+  press(view.host, "review-mode-table");
+  byRole(view.host, "combobox", "Scope, COMPRA LOJA CASA");
+  byRole(view.host, "combobox", "Category, COMPRA LOJA CASA");
+  view.unmount();
+});
 
 void test("the inbox waits, then shows an empty queue", async () => {
   let release: (value: Awaited<ReturnType<ReviewActions["load"]>>) => void = () => undefined;

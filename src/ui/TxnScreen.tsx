@@ -198,12 +198,13 @@ function TxnList({
               <th>{t("txn.account")}</th>
               <th>{t("txn.merchant")}</th>
               <th>{t("txn.amount")}</th>
+              <th>{t("txn.detail")}</th>
             </tr>
           </thead>
           <tbody>
             {page.items.map((row) => (
               <tr key={row.id}>
-                <td>{row.valueDate}</td>
+                <td><time>{row.valueDate}</time></td>
                 <td>{accountName(catalog, row.accountId)}</td>
                 <td>{row.merchantKey}</td>
                 <td>{formatMinor(row.amountMinor, locale)}</td>
@@ -340,54 +341,69 @@ function SplitForm({
       {blocked === "catalog" ? <p data-testid="txn-catalog">{t("txn.catalog")}</p> : null}
       {split.rows.map((row) => (
         <div key={row.key}>
-          <MoneyInput
-            locale={locale}
-            text={formatMinor(row.amountMinor, locale)}
-            testId={`txn-amount-${row.key}`}
-            onText={(text) => {
-              const parsed = parseMinor(text, locale);
-              if (parsed.ok) {
-                onChange({ type: "amount", key: row.key, amountMinor: parsed.minor });
-              }
-            }}
-          />
-          <select
-            data-testid={`txn-scope-${row.key}`}
-            value={row.scopeId}
-            onChange={reportValue((scopeId) => { onChange({ type: "scope", key: row.key, scopeId }); })}
-          >
-            <option value="">{t("txn.none")}</option>
-            {catalog.scopes.map((scope) => (
-              <option key={scope.id} value={scope.id}>{labelText(scope.label, locale)}</option>
-            ))}
-          </select>
-          <select
-            data-testid={`txn-category-${row.key}`}
-            value={row.categoryId}
-            onChange={reportValue((categoryId) => { onChange({ type: "category", key: row.key, categoryId }); })}
-          >
-            <option value="">{t("txn.none")}</option>
-            {catalog.categories.map((category) => (
-              <option key={category.id} value={category.id}>{labelText(category.label, locale)}</option>
-            ))}
-          </select>
-          {split.mode === "percent" ? (
-            <input
-              data-testid={`txn-percent-${row.key}`}
-              value={String(row.percent)}
-              onChange={reportValue((text) => {
-                const percent = parsePercent(text);
-                if (percent !== null) {
-                  onChange({ type: "percent", key: row.key, percent });
+          <label>
+            <span>{t("txn.amount")}</span>
+            <MoneyInput
+              locale={locale}
+              text={formatMinor(row.amountMinor, locale)}
+              testId={`txn-amount-${row.key}`}
+              onText={(text) => {
+                const parsed = parseMinor(text, locale);
+                if (parsed.ok) {
+                  onChange({ type: "amount", key: row.key, amountMinor: parsed.minor });
                 }
-              })}
+              }}
             />
+          </label>
+          <label>
+            <span>{t("txn.scope")}</span>
+            <select
+              data-testid={`txn-scope-${row.key}`}
+              value={row.scopeId}
+              onChange={reportValue((scopeId) => { onChange({ type: "scope", key: row.key, scopeId }); })}
+            >
+              <option value="">{t("txn.none")}</option>
+              {catalog.scopes.map((scope) => (
+                <option key={scope.id} value={scope.id}>{labelText(scope.label, locale)}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span>{t("txn.category")}</span>
+            <select
+              data-testid={`txn-category-${row.key}`}
+              value={row.categoryId}
+              onChange={reportValue((categoryId) => { onChange({ type: "category", key: row.key, categoryId }); })}
+            >
+              <option value="">{t("txn.none")}</option>
+              {catalog.categories.map((category) => (
+                <option key={category.id} value={category.id}>{labelText(category.label, locale)}</option>
+              ))}
+            </select>
+          </label>
+          {split.mode === "percent" ? (
+            <label>
+              <span>{t("txn.share")}</span>
+              <input
+                data-testid={`txn-percent-${row.key}`}
+                value={String(row.percent)}
+                onChange={reportValue((text) => {
+                  const percent = parsePercent(text);
+                  if (percent !== null) {
+                    onChange({ type: "percent", key: row.key, percent });
+                  }
+                })}
+              />
+            </label>
           ) : null}
-          <input
-            data-testid={`txn-note-${row.key}`}
-            value={row.note}
-            onChange={reportValue((note) => { onChange({ type: "note", key: row.key, note }); })}
-          />
+          <label>
+            <span>{t("txn.note")}</span>
+            <input
+              data-testid={`txn-note-${row.key}`}
+              value={row.note}
+              onChange={reportValue((note) => { onChange({ type: "note", key: row.key, note }); })}
+            />
+          </label>
           <button data-testid={`txn-remove-${row.key}`} type="button" onClick={() => { onChange({ type: "remove", key: row.key }); }}>
             {t("txn.remove")}
           </button>
