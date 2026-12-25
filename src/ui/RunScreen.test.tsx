@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { act, createElement } from "react";
+import { act, createElement, useState } from "react";
 
 import { refused } from "../api/outcome.ts";
 import type { RunActions, RunPage } from "../api/reclassify.ts";
@@ -288,5 +288,33 @@ void test("movimentos opens a ruleset preview", async () => {
   press(view.host, "txn-reapply-go");
   await settle();
   assert.equal(visited[0]?.includes("manual=1"), true);
+  view.unmount();
+});
+
+function Addressed({ start }: { readonly start: string }) {
+  const [path, setPath] = useState(start);
+  return createElement(RunScreen, {
+    path,
+    onNavigate: setPath,
+    actions: actions({
+      load: (id) => Promise.resolve({ ...page(), run: { ...page().run, id } }),
+      apply: () => Promise.resolve(refused(409, "preview_stale")),
+    }),
+  });
+}
+
+void test("a replaced preview starts unticked, and the new-preview form lists the accounts", async () => {
+  const view = await renderWithLocale(createElement(Addressed, { start: "/rules/runs/r1?from=2099-01-01&to=2099-03-31&manual=0&account=a1" }), "pt-PT");
+  await settle();
+  press(view.host, "run-labels");
+  press(view.host, "run-apply");
+  await settle();
+  const account = view.host.querySelector<HTMLSelectElement>("[data-testid='run-account']");
+  assert.equal(account?.value, "a1");
+  assert.equal(account.selectedOptions[0]?.textContent, "Caixa teste");
+  press(view.host, "run-again");
+  await settle();
+  await settle();
+  assert.equal(view.host.querySelector<HTMLInputElement>("[data-testid='run-labels']")?.checked, false);
   view.unmount();
 });

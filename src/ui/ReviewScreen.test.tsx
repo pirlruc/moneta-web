@@ -629,3 +629,84 @@ void test("the draft cannot be edited while a confirm is being written", async (
   assert.equal(category.disabled, true);
   view.unmount();
 });
+
+async function openedInbox(overrides: Partial<ReviewActions>) {
+  const view = await renderWithLocale(createElement(ReviewScreen, { path: "/review", actions: actions(overrides) }), "pt-PT");
+  await settle();
+  return view;
+}
+
+/** The fee moved: the engine names it, not the clicked line. */
+function movedFee() {
+  return refused(409, "proposal_changed", {
+    row_id: "fee",
+    proposal: { hash: "c".repeat(64), allocations: [{ scope_code: "pessoal", category_code: "varias", amount_minor: -1000, source: "rule", tags: [] }] },
+  });
+}
+
+function tableScope(host: ParentNode, id: string): string | undefined {
+  return host.querySelector<HTMLSelectElement>(`[data-testid='review-table-scope-${id}']`)?.value;
+}
+
+const grouped = () => Promise.resolve({ cards: [card("line", "g1"), card("fee", "g1")], pending: 2, scopes, categories });
+
+void test("a grouped card confirms with its members, and reloads the row the engine names", async () => {
+  const sent: string[] = [];
+  let loads = 0;
+  const view = await openedInbox({
+    load: () => {
+      loads += 1;
+      return grouped();
+    },
+    confirm: (head, others) => {
+      sent.push(`${head.id}+${(others ?? []).map((item) => item.id).join(",")}`);
+      return Promise.resolve(movedFee());
+    },
+  });
+  press(view.host, "review-confirm");
+  await settle();
+  press(view.host, "review-mode-table");
+  assert.deepEqual(sent, ["line+fee"]);
+  assert.equal(tableScope(view.host, "fee"), "pessoal");
+  assert.equal(tableScope(view.host, "line"), "conjunta");
+  assert.equal(loads, 1);
+  view.unmount();
+});
+
+void test("a bulk confirm reloads the row the engine names and keeps the queue", async () => {
+  let loads = 0;
+  const view = await openedInbox({
+    load: () => {
+      loads += 1;
+      return grouped();
+    },
+    bulk: () => Promise.resolve(movedFee()),
+  });
+  press(view.host, "review-mode-table");
+  press(view.host, "review-select-high");
+  press(view.host, "review-confirm-selected");
+  press(view.host, "review-attest-confirm");
+  await settle();
+  assert.equal(tableScope(view.host, "fee"), "pessoal");
+  assert.equal(view.host.querySelector("[data-testid='review-changed']") !== null, true);
+  assert.equal(loads, 1);
+  view.unmount();
+});
+
+void test("an incomplete group reads the queue again", async () => {
+  let loads = 0;
+  const view = await openedInbox({
+    load: () => {
+      loads += 1;
+      return grouped();
+    },
+    confirm: () => Promise.resolve(refused(422, "group_incomplete")),
+    skip: () => Promise.resolve(refused(422, "group_incomplete")),
+  });
+  press(view.host, "review-confirm");
+  await settle();
+  press(view.host, "review-skip-duplicate");
+  await settle();
+  assert.equal(loads, 3);
+  view.unmount();
+});

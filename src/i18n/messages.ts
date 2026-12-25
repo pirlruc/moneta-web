@@ -10,6 +10,7 @@ const ERROR_KEYS = {
   invalid_body: "errors:invalid_body",
   invalid_credentials: "errors:invalid_credentials",
   invalid_cursor: "errors:invalid_cursor",
+  internal_error: "errors:internal_error",
   locked: "errors:locked",
   merge_self: "errors:merge_self",
   migrations_pending: "errors:migrations_pending",
@@ -43,10 +44,12 @@ const ERROR_KEYS = {
   edited_after_confirm: "errors:edited_after_confirm",
   bad_amount: "errors:bad_amount",
   bad_date: "errors:bad_date",
+  busy: "errors:busy",
   encrypted_pdf: "errors:encrypted_pdf",
   header_missing: "errors:header_missing",
   layout_unrecognized: "errors:layout_unrecognized",
   no_text_layer: "errors:no_text_layer",
+  parser_unavailable: "errors:parser_unavailable",
   timeout: "errors:timeout",
   too_large: "errors:too_large",
   unsupported_type: "errors:unsupported_type",
@@ -56,17 +59,39 @@ function isErrorCode(code: string): code is keyof typeof ERROR_KEYS {
   return Object.hasOwn(ERROR_KEYS, code);
 }
 
+interface Shown {
+  readonly code: string;
+  readonly status?: number;
+  readonly retryAfter?: number;
+}
+
+/** A proxy answers some refusals itself, without a problem body. */
+const STATUS_CODES = new Map([[413, "body_too_large"]]);
+
 /**
  * Map a failure, or a bare problem `code`, onto the `errors` namespace. A code
- * this client does not know still names the HTTP status.
+ * this client does not know still names the HTTP status. A `Retry-After` adds
+ * how long to wait.
  */
-export function errorText(instance: i18n, failure: string | { readonly code: string; readonly status?: number }): string {
-  const { code, status = 0 } = typeof failure === "string" ? { code: failure } : failure;
-  if (isErrorCode(code) && code !== "unknown") {
-    return instance.t(ERROR_KEYS[code]);
+export function errorText(instance: i18n, failure: string | Shown): string {
+  const shown = typeof failure === "string" ? { code: failure } : failure;
+  const text = messageOf(instance, shown);
+  return shown.retryAfter === undefined ? text : `${text} ${waitText(instance, shown.retryAfter)}`;
+}
+
+function messageOf(instance: i18n, { code, status = 0 }: Shown): string {
+  const known = code === "unknown" ? STATUS_CODES.get(status) ?? code : code;
+  if (isErrorCode(known) && known !== "unknown") {
+    return instance.t(ERROR_KEYS[known]);
   }
   if (status > 0) {
     return instance.t("errors:unknown_status", { status });
   }
   return instance.t(ERROR_KEYS.unknown);
+}
+
+function waitText(instance: i18n, seconds: number): string {
+  return seconds < 60
+    ? instance.t("errors:retry_in_seconds", { count: seconds })
+    : instance.t("errors:retry_in_minutes", { count: Math.ceil(seconds / 60) });
 }

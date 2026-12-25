@@ -23,6 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The navigation groups the pages under four headings, and lists Card statements.
 - An address with no page says so and links to the dashboard.
 - The security policy asks for a private report through GitHub.
+- `busy`, `parser_unavailable`, and `internal_error` have their own messages, and a `Retry-After` says how long to wait. A busy upload offers Retry after that time and never sends the file again by itself.
+- A confirm of a grouped line names the other members of the group, for engines that have groups.
+- A revert says how many links to other lines it removed and how many lines of other imports went back to Review.
 
 ### Fixed
 
@@ -44,6 +47,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The CSV export downloads the file instead of failing to read it as JSON.
 - The translation check reads each source file once, without checking the path first.
 - The statement upload goes through the client, so an expired session applies to it too.
+- A changed proposal updates the row the engine names, not the clicked one. An incomplete group reads the queue again.
+- Group members that are already decided stay out of the review queue.
+- Changing the name-conflict choice on `/rules/exchange` previews the chosen file again.
+- The form for a new preview, after a stale one, lists the accounts.
 
 ### Changed
 

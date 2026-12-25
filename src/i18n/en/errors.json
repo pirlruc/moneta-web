@@ -13,7 +13,7 @@
   "migrations_pending": "Migrations are not at head.",
   "not_found": "Not found.",
   "password_is_username": "The password must not match the username.",
-  "rate_limited": "Too many sign-in attempts.",
+  "rate_limited": "Too many attempts.",
   "same_category": "The merge must stay in one category.",
   "share_sum": "Shares for one date must add up to 100%.",
   "unauthenticated": "Sign in.",
@@ -24,7 +24,7 @@
   "scope_required": "A scope is required.",
   "sign": "A part has the wrong sign.",
   "proposal_changed": "The proposal changed.",
-  "group_incomplete": "A confirmation group has to be confirmed together.",
+  "group_incomplete": "These lines are decided together, and one was missing. The list was reloaded.",
   "cash_account_required": "The account must be cash.",
   "referenced_by_rules": "Active rules use this item.",
   "ruleset_changed": "The rules changed. The list was reloaded.",
@@ -46,6 +46,11 @@
   "layout_unrecognized": "The file layout is not recognised.",
   "no_text_layer": "The PDF has no text to read.",
   "timeout": "Reading the file took too long.",
-  "too_large": "The file is too large.",
-  "unsupported_type": "This file type is not accepted."
+  "too_large": "The file is too large to read. Try a file with a shorter period.",
+  "unsupported_type": "This file type is not accepted.",
+  "busy": "The server is busy. Try again.",
+  "internal_error": "The server failed to handle the request. Try again.",
+  "parser_unavailable": "The server cannot read files at the moment. Your file is still chosen; try again.",
+  "retry_in_seconds": "Try again in {{count}} s.",
+  "retry_in_minutes": "Try again in {{count}} min."
 }

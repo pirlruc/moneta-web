@@ -344,7 +344,7 @@ milestones:
               - WEB-A11Y-001
               - WEB-A11Y-004
           - id: MW-009-T2
-            status: open
+            status: done
             title: Draw the charts as accessible SVG
             instructions:
               files:
