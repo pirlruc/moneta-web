@@ -62,17 +62,6 @@ export interface Adult {
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-/** True on Conjunta, including the date query. */
-export function isJointPath(path: string): boolean {
-  return bare(path) === "/joint";
-}
-
-/** True on the Pessoal list or one adult. */
-export function isMemberPath(path: string): boolean {
-  const value = bare(path);
-  return value === "/members" || value.startsWith("/members/");
-}
-
 /** The adult id in `/members/:id`, or an empty string on the list. */
 export function memberIdFrom(path: string): string {
   const value = bare(path);

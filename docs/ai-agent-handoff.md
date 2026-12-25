@@ -23,7 +23,7 @@
 | P8 T1 | On `main` as `0e4ce67` (PR #14). Dashboard on `/dashboard`. The month comes from `GET /api/v1/reports/dashboard`. Pending rows stay out of the totals and, when any are waiting, a banner links to Rever. Category bars and the twelve-month columns are drawn from `chartOptions.ts`. A bar opens Movimentos filtered by that category id. The transfer figure has no adult name: null means the household has no pair, zero means nothing is owed. |
 | P8 T2 | On `main` as `61f7517` (PR #16). Conjunta on `/joint`. Pessoal lists active adults on `/members` and opens one adult at `/members/:id`. The year and the grouping come from the query, and both reports ask for corrected mode. Pending rows stay out of the totals and, when any are waiting, a banner links to Rever. Conjunta shows each period's category totals. Pessoal shows received, own expenses, joint share, expenses, and difference. The joint document has no transfer figure and no rates. The member document has no own-category columns and no yearly rates. |
 | P8 T3 | On `main` as `fc4a262` (PR #18). Relatórios on `/reports/:tab` (annual history, one trend series, tag totals, card reconciliation). Cashback on `/cashback` for one programme and one year. Dinheiro on `/cash` lists withdrawals, recorded cash, unexplained cash, and the cash lines. The cash form posts `POST /api/v1/transactions`; that save is the confirmation. |
-| P8 T4 | On `main` as `2bd174e` (PR #20). Categorias on `/taxonomy` (bilingual labels, missing-English filter, tags, legacy map). Definições on `/settings` (language, CSV export). |
+| P8 T4 | On `main` as `2bd174e` (PR #20). Categorias on `/taxonomy` (now `/categories`) (bilingual labels, missing-English filter, tags, legacy map). Definições on `/settings` (now `/settings/profile` for the language and `/settings/inputs` for the CSV export). |
 | P8 T5 | On `main` as `9f3ee8b` (PR #22). Regras on `/rules`: the active list, groups, reorder of the full list, and bulk enable, disable, archive, and move. |
 | P8 T6 | On `main` as `7a07395` (PR #24). `/rules/new` and `/rules/:id` edit one rule: a condition tree, classify / tag / split, a 400 ms test, and a version conflict dialog. Saving, validating, and testing do not register a line. |
 | P8 T7 | On `main` as `4b9298d` (PR #26). `/rules/runs/:id` previews a ruleset, accepts each scope change on its own and category changes together, then queues the apply and can undo it. Movimentos opens that preview. Applying changes registered lines. It does not register an import. |
@@ -81,10 +81,13 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 - The coverage floor reads every `DA` line of `coverage/lcov.info`, so a type comment that Node lists as uncovered counts too.
 - A one-digit fraction is tenths (`1,5` is `1,50`), so `parseMinor` pads with `padEnd`.
 - Node's lcov reporter does not create `coverage/`. `test:coverage` runs `mkdir -p coverage` first. A clean checkout fails with ENOENT otherwise.
-- `scripts/check-i18n.mjs` ignores the JSON catalogs when it looks for unused keys. Common keys are quoted paths (`"app.title"`). Other namespaces are quoted as `errors:code`. The vendored OpenAPI document has no error-code enum, so that gate matches an empty set until the engine publishes one.
+- `scripts/check-i18n.mjs` ignores the JSON catalogs when it looks for unused keys. Page keys are quoted paths (`"app.title"`). Other namespaces are quoted as `errors:code`. The vendored OpenAPI document has no error-code enum, so that gate matches an empty set until the engine publishes one.
 - Before login, `localStorage` key `moneta.locale` stores `pt-PT` or `en`. Anything else falls through to `navigator.languages`. After login the server locale wins, via `PATCH /api/v1/auth/me`.
 - `moneta.theme` stores `light` or `dark`. Anything else follows `prefers-color-scheme`. Tokens live in `src/styles/tokens.css`.
-- Routes are `history.pushState` paths (`/login`, `/dashboard`, …). Do not add a second router beside `src/app/location.ts`. react-router arrives with the page set.
+- Every page is one entry of `ROUTES` in `src/app/routes.tsx` (`path`, `group`, `labelKey`, `titleKey`, `testId`, `render`). A `testId` puts it in the navigation and the palette. A fixed path goes before a `:` path of the same shape, and anything else is "page not found". Do not add a second router beside `src/app/location.ts`.
+- A moved address gets a line in `src/domain/redirects.ts`. `/members` is the one redirect that needs data, so `MemberScreen` does it with `replace`.
+- `q`, `merchant`, and the trend `key` never reach the address. `location.ts` keeps them in `history.state` (`src/domain/privateQuery.ts`), and screens still read them from their `path`. A new typed filter goes in that file. A `<a href>` must not carry one.
+- Each page has one translation file per language under `src/i18n/<locale>/`, bundled by that folder's `index.ts`. A file holds its own top-level section, `common.json` holds what the shell shares, and `report.json` what the period reports share. `check-i18n.mjs` compares each file between the languages.
 - The client calls `onUnauthorized` for every 401 except the login request. The shell stays mounted, hidden, behind the sign-in form, so a half-filled form survives; another account gets a new shell.
 - A new `load` function identity means new inputs to `useLoad`, so wrap it in `useCallback`. `useAction` runs one request at a time per scope and ignores a second click while it is pending.
 - A new engine error code needs a line in both `errors.json` files and in `ERROR_KEYS`. Without it the page shows the status only. The engine answers 422 `invalid_body` without field errors.
@@ -104,10 +107,14 @@ A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script
 - The drawer explanation is the pipeline trace: the deciding step, the rule link, matched conditions, failed pointers, tag rules, history count and share, model ranks, and inactive rules. It does not render a snapshot. `high_override` has no count, so the hint has no number and reads the first lint page. "Criar regra" holds the prefill in memory. Reapply is the same preview the list already opens. Nothing here registers an import.
 - Confirm compares the posted allocations with the stored proposal hash. An edited card is patched first, which stores a new hash, and that hash is what confirm sends. A 409 `proposal_changed` body includes `proposal` and no row id, so a bulk refusal reloads the page. The inbox list does not return an account name. The attestation counts a line once per scope it touches and sums the part amounts; `total_count` is the number of lines and `total_minor` is the sum of the line amounts. An edit after the dialog opens disables confirm. Top-3 suggestions, Alt+1..9, and the nav badge are not on this page.
 
+- Card keys act only while the focus is inside the card. A picker or a field keeps every key, a button or a link keeps Enter, and a repeated key does nothing. The card has `tabindex="-1"`, so a click on its text gives it the keys.
+- Every confirm on Review goes through `saveThenConfirm`, which patches each row that differs from the stored proposal first. A new way to confirm must use it. The same rule applies anywhere: a button that acts on stored data saves, or refuses, what is edited on screen.
+- Not fixed, found on the way: the import profile picked on `/import` is not sent, because the engine document declares no field for it. On `/rules/exchange` the plan on screen is not previewed again when the name-conflict choice changes. On `/rules/runs/:id` the ticks are not cleared when a new preview replaces a stale one.
+
 ## Suggested next work
 
-1. After PR #69, open the pull request for `feature-image-probe`, release, and move the homelab pin and health check together.
+1. Release the image of PR #70, and move the homelab pin and health check together.
 2. MW-008: browser tests of the built image. MW-006-T4 stays open until then.
 3. Do not register an imported line without confirmation.
 
-*Last updated: 2026-12-25 (MW-007-T3: image without a shell, package list, cache headers, log without query).*
+*Last updated: 2026-12-25 (route table, page groups and redirects, merged with the MW-007-T3 image work).*

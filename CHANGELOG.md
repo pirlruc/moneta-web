@@ -15,19 +15,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A failed load shows a localized message and a Retry button. A render failure shows a recovery view.
 - Each route sets the document title, and a navigation moves the focus to the page heading.
 - The client accepts the `moneta_csrf` cookie of an engine that runs without TLS.
+- The navigation groups the pages under four headings, and lists Card statements.
+- An address with no page says so and links to the dashboard.
+- The security policy asks for a private report through GitHub.
 
 ### Fixed
 
+- Enter on a button or a picker of the review card no longer confirms the line, and a held key does nothing.
+- A scope or category changed on Review is saved before the confirm, also in table mode. When a save fails, nothing is registered.
+- A split is not saved while the percents on the screen differ from its amounts.
+- Applying the legacy map first saves the mapping still being edited.
 - A refused request shows its own message instead of "unknown", and a changed proposal reloads.
 - A lost network no longer leaves a page on "loading", and a failed action keeps what was typed.
 - Back and Forward change the page.
 - A missing asset answers `404` instead of the entry page.
 - An expired session shows the sign-in form and returns to the same page.
 - The CSV export downloads the file instead of failing to read it as JSON.
+- The translation check reads each source file once, without checking the path first.
 - The statement upload goes through the client, so an expired session applies to it too.
 
 ### Changed
 
+- `/taxonomy` is `/categories`, `/settings` is `/settings/profile`, the CSV export is `/settings/inputs`, `/reports` is `/reports/annual`, and `/reports/cards` is `/statements`. The old addresses redirect.
+- `/members` opens the first adult, with the other adults listed above the report.
+- The search text and the trend series key stay out of the address. A reload and Back keep them, and a copied link opens without them.
 - **Breaking for deployments:** `/usr/bin/wget` is gone. A health check that calls it has to call `/usr/bin/moneta-healthcheck` with no argument.
 - The image runs as `101:102`, and its entrypoint is `nginx -e stderr`.
 - The image uses the current `node:24-alpine` base.

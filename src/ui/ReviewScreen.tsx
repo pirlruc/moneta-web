@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { ReviewActions, ReviewBundle } from "../api/review.ts";
-import { changedCard } from "../api/review.ts";
-import { refused, type Failure } from "../api/outcome.ts";
+import { changedCard, storeEdits, type ConfirmResult } from "../api/review.ts";
+import { isFailure, refused, type Failure } from "../api/outcome.ts";
 import { reportValue } from "../app/actions.ts";
 import { sameSummary, summarize, type AttestationSummary } from "../domain/attestation.ts";
 import { formatMinor, type Locale } from "../domain/format.ts";
@@ -17,7 +17,6 @@ import {
   reduceReview,
   reviewBatch,
   reviewCommand,
-  sameDraft,
   selectHigh,
   toggleIds,
   type ReviewCard,
@@ -48,7 +47,7 @@ export function ReviewScreen({
   const loaded = useLoad(read);
   const [queue, setQueue] = useState<ReviewState>({ cards: [], index: 0 });
   const [shown, setShown] = useState<ReviewBundle | null>(null);
-  const [seen, setSeen] = useState<ReviewCard | null>(null);
+  const [unsaved, setUnsaved] = useState(false);
   const [changed, setChanged] = useState(false);
   const [mode, setMode] = useState<"cards" | "table">("cards");
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
@@ -58,13 +57,17 @@ export function ReviewScreen({
   useEffect(() => {
     if (bundle !== null) {
       setQueue({ cards: bundle.cards, index: 0 });
-      setSeen(heads(bundle.cards)[0] ?? null);
       setShown(bundle);
     }
   }, [bundle]);
   if (bundle === null || shown === null) {
     return <Waiting prefix={REVIEW} failure={loaded.failure} onRetry={loaded.reload} />;
   }
+  /** A proposal the engine now holds replaces the draft and the stored row. */
+  const keep = (card: ReviewCard) => {
+    setQueue((current) => reduceReview(current, { type: "replace", card }));
+    setShown((current) => current === null ? null : { ...current, cards: current.cards.map((item) => item.id === card.id ? card : item) });
+  };
   return (
     <>
       <Reloaded prefix={REVIEW} load={loaded} />
@@ -72,8 +75,10 @@ export function ReviewScreen({
         bundle={bundle}
         queue={queue}
         setQueue={setQueue}
-        seen={seen}
-        setSeen={setSeen}
+        stored={shown.cards}
+        keep={keep}
+        unsaved={unsaved}
+        setUnsaved={setUnsaved}
         writing={writing}
         changed={changed}
         setChanged={setChanged}
@@ -105,8 +110,12 @@ interface LoadedProps {
   readonly bundle: ReviewBundle;
   readonly queue: ReviewState;
   readonly setQueue: (value: ReviewState | ((current: ReviewState) => ReviewState)) => void;
-  readonly seen: ReviewCard | null;
-  readonly setSeen: (value: ReviewCard | null) => void;
+  /** The proposals as the engine holds them, to tell which drafts were edited. */
+  readonly stored: readonly ReviewCard[];
+  readonly keep: (card: ReviewCard) => void;
+  /** The last confirm stopped at a save. */
+  readonly unsaved: boolean;
+  readonly setUnsaved: (value: boolean) => void;
   readonly writing: Action;
   readonly changed: boolean;
   readonly setChanged: (value: boolean) => void;
@@ -122,14 +131,14 @@ interface LoadedProps {
 }
 
 function Loaded(props: LoadedProps) {
-  const { bundle, queue, setQueue, seen, writing, changed, setChanged, actions, locale } = props;
+  const { bundle, queue, setQueue, writing, changed, setChanged, actions, locale } = props;
   const { mode, setMode, selected, setSelected, opened, setOpened } = props;
   const { t } = useTranslation();
   const card = heads(queue.cards)[queue.index] ?? null;
   if (card === null) {
     return <p data-testid="review-empty">{t("review.empty")}</p>;
   }
-  const original = seen?.id === card.id ? seen : card;
+  const unsaved = props.unsaved && writing.failure !== null;
   const rows = chosenCards(queue.cards, selected);
   const current = summarize(rows, bundle.scopes);
   return (
@@ -144,6 +153,8 @@ function Loaded(props: LoadedProps) {
           selected={selected}
           failure={writing.failure}
           changed={changed}
+          unsaved={unsaved}
+          busy={writing.busy}
           onToggle={(id) => { setSelected(toggleIds(queue.cards, selected, id)); }}
           onSelectHigh={() => { setSelected(new Set(selectHigh(queue.cards))); }}
           onConfirmSelected={() => { openDialog(rows, bundle.scopes, setOpened, writing); }}
@@ -159,8 +170,10 @@ function Loaded(props: LoadedProps) {
           place={t("review.place", { index: queue.index + 1, total: heads(queue.cards).length })}
           failure={writing.failure}
           changed={changed}
+          unsaved={unsaved}
+          busy={writing.busy}
           onEvent={(event) => { setQueue(reduceReview(queue, event)); setChanged(false); }}
-          onConfirm={() => { confirmOne(props, card, original); }}
+          onConfirm={() => { confirmOne(props, card); }}
           onSkip={(reason) => {
             const ids = groupIds(queue.cards, card.id);
             const { skip } = actions;
@@ -189,28 +202,56 @@ function Loaded(props: LoadedProps) {
 
 /** Take decided rows out of the queue, wherever the person has moved to. */
 function drop(props: LoadedProps, ids: readonly string[]): void {
-  const next = dropIds(props.queue, new Set(ids));
   props.setQueue((current) => dropIds(current, new Set(ids)));
-  props.setSeen(heads(next.cards)[next.index] ?? null);
   props.setChanged(false);
 }
 
-/** Confirm one card. An edited one is stored first, which gives it a new hash. */
-function confirmOne(props: LoadedProps, card: ReviewCard, original: ReviewCard): void {
-  const { actions, writing } = props;
-  let sent = card;
-  writing.run(
+/**
+ * The only way to confirm: save every edited row first, so the engine registers
+ * what is on the screen. A refused save stops with its message.
+ */
+function saveThenConfirm(
+  props: LoadedProps,
+  rows: readonly ReviewCard[],
+  steps: {
+    readonly confirm: (ready: readonly ReviewCard[]) => Promise<ConfirmResult>;
+    readonly done: () => void;
+    readonly refused: (ready: readonly ReviewCard[], failure: Failure) => void;
+    readonly unsaved?: () => void;
+  },
+): void {
+  let ready: readonly ReviewCard[] | null = null;
+  props.setUnsaved(false);
+  props.writing.run(
     async () => {
-      const saved = sameDraft(card, original) ? card : await actions.save(card);
-      if ("kind" in saved) {
+      const saved = await storeEdits(props.actions.save, rows, props.stored, props.keep);
+      if (isFailure(saved)) {
         return saved;
       }
-      sent = saved;
-      return actions.confirm(saved);
+      ready = saved;
+      return steps.confirm(saved);
     },
-    () => { drop(props, groupIds(props.queue.cards, card.id)); },
-    (failure) => { showMoved(props, sent, failure); },
+    steps.done,
+    (failure) => {
+      if (ready === null) {
+        props.setUnsaved(true);
+        steps.unsaved?.();
+        return;
+      }
+      steps.refused(ready, failure);
+    },
   );
+}
+
+/** Confirm one card. The engine registers the rest of its group with it. */
+function confirmOne(props: LoadedProps, card: ReviewCard): void {
+  const ids = groupIds(props.queue.cards, card.id);
+  const head = (ready: readonly ReviewCard[]) => ready.find((item) => item.id === card.id) ?? card;
+  saveThenConfirm(props, chosenCards(props.queue.cards, new Set(ids)), {
+    confirm: (ready) => props.actions.confirm(head(ready)),
+    done: () => { drop(props, ids); },
+    refused: (ready, failure) => { showMoved(props, head(ready), failure); },
+  });
 }
 
 /** A moved hash replaces the card, or reads the queue again when none came back. */
@@ -223,8 +264,7 @@ function showMoved(props: LoadedProps, card: ReviewCard, failure: Failure): void
     props.reload();
     return;
   }
-  props.setQueue((current) => reduceReview(current, { type: "replace", card: next }));
-  props.setSeen(next);
+  props.keep(next);
   props.setChanged(true);
 }
 
@@ -235,20 +275,21 @@ function register(props: LoadedProps, rows: readonly ReviewCard[], summary: Atte
     setSelected(new Set());
     setOpened(null);
   };
-  props.writing.run(
-    () => actions.bulk(rows, summary),
-    () => {
+  saveThenConfirm(props, rows, {
+    confirm: (ready) => actions.bulk(ready, summary),
+    done: () => {
       drop(props, [...selected]);
       close();
     },
-    (failure) => {
+    refused: (_ready, failure) => {
       if (failure.code === "attestation_mismatch" || failure.code === "proposal_changed") {
         props.setChanged(failure.code === "proposal_changed");
         close();
         props.reload();
       }
     },
-  );
+    unsaved: () => { setOpened(null); },
+  });
 }
 
 function ModeSwitch({ mode, onMode }: { readonly mode: "cards" | "table"; readonly onMode: (mode: "cards" | "table") => void }) {
@@ -284,6 +325,8 @@ function ReviewCardView({
   place,
   failure,
   changed,
+  unsaved,
+  busy,
   onEvent,
   onConfirm,
   onSkip,
@@ -296,6 +339,8 @@ function ReviewCardView({
   readonly place: string;
   readonly failure: Failure | null;
   readonly changed: boolean;
+  readonly unsaved: boolean;
+  readonly busy: boolean;
   readonly onEvent: (event: ReviewEvent) => void;
   readonly onConfirm: () => void;
   readonly onSkip: (reason: "duplicate" | "not_ours") => void;
@@ -306,13 +351,14 @@ function ReviewCardView({
   return (
     <section
       data-testid="review-card"
+      tabIndex={-1}
       onKeyDown={(event) => { onKey(event, onEvent, onConfirm, onSkip); }}
     >
       <p data-testid="review-place">{place}</p>
       <p data-testid="review-description">{card.description}</p>
       <p data-testid="review-date">{card.valueDate}</p>
       <p data-testid="review-amount">{formatMinor(card.amountMinor, locale)}</p>
-      <Marks card={card} changed={changed} failure={failure} />
+      <Marks card={card} changed={changed} unsaved={unsaved} failure={failure} />
       <ul data-testid="review-fees">
         {members.filter((item) => item.id !== card.id).map((item) => <li key={item.id}>{item.description}</li>)}
       </ul>
@@ -320,6 +366,7 @@ function ReviewCardView({
         <div key={`${card.id}-${String(index)}`}>
           <select
             data-testid={`review-scope-${String(index)}`}
+            disabled={busy}
             value={part.scopeCode}
             onChange={reportValue((scopeCode) => { onEvent({ type: "scope", index, scopeCode }); })}
           >
@@ -330,6 +377,7 @@ function ReviewCardView({
           </select>
           <select
             data-testid={`review-category-${String(index)}`}
+            disabled={busy}
             value={part.categoryCode}
             onChange={reportValue((categoryCode) => { onEvent({ type: "category", index, categoryCode }); })}
           >
@@ -355,10 +403,12 @@ function ReviewCardView({
 function Marks({
   card,
   changed,
+  unsaved,
   failure,
 }: {
   readonly card: ReviewCard;
   readonly changed: boolean;
+  readonly unsaved: boolean;
   readonly failure: Failure | null;
 }) {
   const { t } = useTranslation();
@@ -368,12 +418,13 @@ function Marks({
       {card.duplicateOf === null ? null : <p data-testid="review-duplicate">{t("review.duplicate")}</p>}
       {changed ? <p data-testid="review-changed">{t("review.changed")}</p> : null}
       <Alert testId={NOTICE} failure={failure} />
+      {unsaved ? <p data-testid="review-unsaved">{t("review.unsaved")}</p> : null}
     </>
   );
 }
 
 function onKey(
-  event: { readonly key: string; readonly altKey: boolean; readonly ctrlKey: boolean; readonly metaKey: boolean; readonly target: EventTarget | null },
+  event: KeyboardEvent,
   onEvent: (event: ReviewEvent) => void,
   onConfirm: () => void,
   onSkip: (reason: "duplicate" | "not_ours") => void,
@@ -381,7 +432,19 @@ function onKey(
   if (event.altKey || event.ctrlKey || event.metaKey) {
     return;
   }
-  runCommand(reviewCommand(event.key, event.target instanceof HTMLSelectElement), onEvent, onConfirm, onSkip);
+  if (event.repeat) {
+    holdEnter(event);
+    return;
+  }
+  const tag = event.target instanceof HTMLElement ? event.target.tagName : "";
+  runCommand(reviewCommand(event.key, tag), onEvent, onConfirm, onSkip);
+}
+
+/** A held Enter would press a focused button again, on a line not yet read. */
+function holdEnter(event: KeyboardEvent): void {
+  if (event.key === "Enter") {
+    event.preventDefault();
+  }
 }
 
 function runCommand(

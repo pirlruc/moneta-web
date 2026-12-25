@@ -43,9 +43,66 @@ function walk(ns: string, value: unknown, prefix: string): readonly Leaf[] | str
   return walkRecord(ns, value, prefix);
 }
 
-/** Flatten one namespace file to dotted keys. */
-export function flattenNamespace(ns: string, value: unknown): readonly Leaf[] | string {
-  return walk(ns, value, "");
+/** The JSON files of one language, by file name without `.json`. */
+export type Catalog = Readonly<Record<string, unknown>>;
+
+/** Files that are their own namespace. Every other file is part of `common`. */
+const NAMESPACE_FILES = new Set(["errors", "format"]);
+
+/** Every leaf of one language, or why a file cannot be read. */
+export function catalogLeaves(files: Catalog): readonly Leaf[] | string {
+  const out: Leaf[] = [];
+  for (const [name, body] of Object.entries(files)) {
+    const flat = walk(NAMESPACE_FILES.has(name) ? name : "common", body, "");
+    if (typeof flat === "string") {
+      return flat;
+    }
+    out.push(...flat);
+  }
+  return out;
+}
+
+function keysOf(body: unknown): ReadonlySet<string> {
+  const flat = walk("", body, "");
+  return new Set(typeof flat === "string" ? [] : flat.map((leaf) => leaf.key));
+}
+
+function lacking(name: string, from: Catalog, other: Catalog, label: string): readonly string[] {
+  const have = keysOf(other[name]);
+  return [...keysOf(from[name])].filter((key) => !have.has(key)).map((key) => `${label} ${name}.json ${key}`);
+}
+
+/** Each file has to hold the same keys in both languages. */
+export function fileMismatch(pt: Catalog, en: Catalog): readonly string[] {
+  const names = [...new Set([...Object.keys(pt), ...Object.keys(en)])];
+  return names.flatMap((name) => [...lacking(name, pt, en, "pt-only"), ...lacking(name, en, pt, "en-only")]);
+}
+
+/** A section in two page files would silently replace the other. */
+export function sharedSections(files: Catalog): readonly string[] {
+  const owner = new Map<string, string>();
+  const problems: string[] = [];
+  for (const [name, body] of Object.entries(files)) {
+    if (NAMESPACE_FILES.has(name) || !isRecord(body)) {
+      continue;
+    }
+    for (const section of Object.keys(body)) {
+      const first = owner.get(section);
+      if (first === undefined) {
+        owner.set(section, name);
+      } else {
+        problems.push(`section ${section} is in ${first}.json and ${name}.json`);
+      }
+    }
+  }
+  return problems;
+}
+
+/** Page files that the language's `index.ts` does not bundle. */
+export function unbundled(files: Catalog, index: string): readonly string[] {
+  return Object.keys(files)
+    .filter((name) => !NAMESPACE_FILES.has(name) && !index.includes(`"./${name}.json"`))
+    .map((name) => `not bundled ${name}.json`);
 }
 
 function leafId(leaf: Leaf): string {

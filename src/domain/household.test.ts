@@ -2,8 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
-  isJointPath,
-  isMemberPath,
   jointHref,
   memberHref,
   memberIdFrom,
@@ -44,11 +42,6 @@ const member = {
 
 void test("a report window follows the query and refuses a reversed span", () => {
   const now = new Date(2099, 3, 2);
-  assert.equal(isJointPath("/joint?group=month"), true);
-  assert.equal(isJointPath("/members"), false);
-  assert.equal(isMemberPath("/members"), true);
-  assert.equal(isMemberPath("/members/a1"), true);
-  assert.equal(isMemberPath("/joint"), false);
   assert.equal(memberIdFrom("/members/a%201"), "a 1");
   assert.equal(memberIdFrom("/members"), "");
   const year = reportWindow("/joint", now);

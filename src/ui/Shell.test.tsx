@@ -49,3 +49,26 @@ void test("the shell names pages in the active language", async () => {
     dark.unmount();
   }
 });
+
+void test("the navigation has a heading for each group", async () => {
+  const instance = await createI18n("en");
+  const view = await renderWithLocale(
+    createElement(Shell, {
+      path: "/statements",
+      theme: "light",
+      palette: false,
+      onNavigate() { return undefined; },
+      onTheme() { return undefined; },
+      onLocale() { return undefined; },
+      onPalette() { return undefined; },
+      onSignOut() { return undefined; },
+    }),
+    "en",
+  );
+  assert.deepEqual(
+    [...view.host.querySelectorAll("nav h2")].map((node) => node.textContent),
+    ["Daily", "Household", "Analysis", "Setup"],
+  );
+  assert.equal(textByTestId(view.host, "page-title"), instance.t("nav.statements"));
+  view.unmount();
+});

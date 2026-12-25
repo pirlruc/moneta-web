@@ -1,31 +1,41 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { errorCodesFromDocument, flattenNamespace, i18nProblems } from "../src/i18n/audit.ts";
+import {
+  catalogLeaves,
+  errorCodesFromDocument,
+  fileMismatch,
+  i18nProblems,
+  sharedSections,
+  unbundled,
+} from "../src/i18n/audit.ts";
 
-function loadLocale(dir) {
-  const leaves = [];
+function loadCatalog(dir) {
+  const files = {};
   for (const name of readdirSync(dir)) {
-    if (!name.endsWith(".json")) {
-      continue;
+    if (name.endsWith(".json")) {
+      files[name.slice(0, -".json".length)] = JSON.parse(readFileSync(join(dir, name), "utf8"));
     }
-    const body = JSON.parse(readFileSync(join(dir, name), "utf8"));
-    const flat = flattenNamespace(name.slice(0, -".json".length), body);
-    if (typeof flat === "string") {
-      process.stderr.write(`${flat}\n`);
-      process.exit(1);
-    }
-    leaves.push(...flat);
+  }
+  return files;
+}
+
+function leavesOf(files) {
+  const leaves = catalogLeaves(files);
+  if (typeof leaves === "string") {
+    process.stderr.write(`${leaves}\n`);
+    process.exit(1);
   }
   return leaves;
 }
 
+// The entry names its own type, so no path is checked first and read later.
 function corpusOf(dir) {
   const parts = [];
-  for (const name of readdirSync(dir)) {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) {
-      if (name !== "generated") {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name !== "generated") {
         parts.push(corpusOf(path));
       }
     } else if (path.endsWith(".ts") || path.endsWith(".tsx")) {
@@ -36,12 +46,21 @@ function corpusOf(dir) {
 }
 
 const doc = JSON.parse(readFileSync("vendor/moneta/openapi.json", "utf8"));
-const problems = i18nProblems({
-  pt: loadLocale("src/i18n/pt-PT"),
-  en: loadLocale("src/i18n/en"),
-  corpus: corpusOf("src"),
-  errorCodes: errorCodesFromDocument(doc),
-});
+const pt = loadCatalog("src/i18n/pt-PT");
+const en = loadCatalog("src/i18n/en");
+const problems = [
+  ...i18nProblems({
+    pt: leavesOf(pt),
+    en: leavesOf(en),
+    corpus: corpusOf("src"),
+    errorCodes: errorCodesFromDocument(doc),
+  }),
+  ...fileMismatch(pt, en),
+  ...sharedSections(pt),
+  ...sharedSections(en),
+  ...unbundled(pt, readFileSync("src/i18n/pt-PT/index.ts", "utf8")),
+  ...unbundled(en, readFileSync("src/i18n/en/index.ts", "utf8")),
+];
 if (problems.length > 0) {
   process.stderr.write(`${problems.join("\n")}\n`);
   process.exit(1);

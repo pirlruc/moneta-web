@@ -324,7 +324,7 @@ function SplitForm({
   readonly split: SplitState;
   readonly catalog: TxnCatalog;
   readonly locale: Locale;
-  readonly blocked: "remainder" | "subcategory" | "catalog" | "sign" | null;
+  readonly blocked: "remainder" | "subcategory" | "catalog" | "sign" | "percent" | null;
   readonly confirming: boolean;
   readonly onChange: (event: Parameters<typeof reduceSplit>[1]) => void;
   readonly onSave: () => void;
@@ -336,6 +336,7 @@ function SplitForm({
       <p data-testid="txn-remainder">{t("txn.remainder", { amount: formatMinor(gap, locale) })}</p>
       {blocked === "subcategory" ? <p data-testid="txn-hold">{t("txn.hold")}</p> : null}
       {blocked === "sign" ? <p data-testid="txn-sign">{t("txn.sign")}</p> : null}
+      {blocked === "percent" ? <p data-testid="txn-unapplied">{t("txn.unapplied")}</p> : null}
       {blocked === "catalog" ? <p data-testid="txn-catalog">{t("txn.catalog")}</p> : null}
       {split.rows.map((row) => (
         <div key={row.key}>

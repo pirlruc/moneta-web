@@ -49,12 +49,6 @@ export interface Dashboard {
 
 const MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/;
 
-/** True on the dashboard, including a month query. */
-export function isDashboardPath(path: string): boolean {
-  const bare = path.split("?")[0] ?? path;
-  return bare === "/dashboard";
-}
-
 /** The month in the query, or the month of `now`. */
 export function dashboardMonthFrom(path: string, now: Date): string {
   const mark = path.indexOf("?");
