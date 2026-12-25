@@ -243,7 +243,7 @@ milestones:
               - WEB-STATE-002
               - WEB-A11Y-005
           - id: MW-007-T3
-            status: open
+            status: done
             title: Harden the image and its cache headers
             instructions:
               files:
