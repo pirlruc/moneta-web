@@ -74,6 +74,7 @@ void test("every picker has a name, on a card and in the table", async () => {
   byRole(view.host, "combobox", "Scope");
   byRole(view.host, "combobox", "Category");
   press(view.host, "review-mode-table");
+  assert.deepEqual([...view.host.querySelectorAll("td time")].map((date) => date.textContent), ["2024-01-02"]);
   byRole(view.host, "combobox", "Scope, COMPRA LOJA CASA");
   byRole(view.host, "combobox", "Category, COMPRA LOJA CASA");
   view.unmount();

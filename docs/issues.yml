@@ -192,7 +192,7 @@ milestones:
               - CI-034
               - CI-035
       - id: MW-007
-        status: open
+        status: done
         title: Show the real error and survive a failed request
         overview:
           problem: >-
