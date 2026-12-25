@@ -1,6 +1,6 @@
 # moneta-web
 
-Web client for the [moneta](https://github.com/pirlruc/moneta-engine) personal ledger. It is a React application that calls the engine HTTP API. The contract is the [engine v0.1.0 OpenAPI document](https://github.com/pirlruc/moneta-engine/releases/download/v0.1.0/openapi.json), stored at `vendor/moneta/openapi.json` and pinned by the digest in `vendor/moneta/SHA256`.
+Web client for the [moneta](https://github.com/pirlruc/moneta-engine) personal ledger. It is a React application that calls the engine HTTP API. The contract is the [engine v0.1.0 OpenAPI document](https://github.com/pirlruc/moneta-engine/releases/download/v0.1.0/openapi.json), stored at `vendor/moneta/openapi.json` and pinned by release and digest in `vendor/moneta/contract.lock.json`.
 
 ## Run
 
@@ -27,7 +27,9 @@ The page does not register a line. Confirmation stays on the engine.
 ## Check
 
 ```bash
-bash scripts/check-ci-local.sh
+sh scripts/check-ci-local.sh
 ```
 
-Node 24 is required. A host with an older Node runs that script inside the `node:24-bookworm` image.
+It needs Docker, `gh` with a login, `uv`, and `actionlint`. It runs the checks of the workflows with the scripts of the commits that they pin, and it names each job that only GitHub or a schedule can run. Node runs in the `node:24-bookworm` image.
+
+To move the engine contract to a newer release, run `contract_lock.py --lock vendor/moneta/contract.lock.json update <tag>` from the [pinned commondevops scripts](https://github.com/pirlruc/commondevops/blob/v6.33.0/scripts/contract_lock.py), then `npm run generate:api`.

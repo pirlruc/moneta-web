@@ -1,4 +1,4 @@
-# nodedevops node-quality. Pin is nodedevops 1.3.0 (CI-034).
+# nodedevops 1.11.0 and commondevops v6.33.0. uses: and devops_ref are that tag's commit (CI-034).
 
 name: ci
 
@@ -19,15 +19,27 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: read
-      actions: write
-      packages: read
-      pull-requests: write
-    uses: pirlruc/nodedevops/.github/workflows/node-quality.yml@0840bcd1d98663653883c778e6bdde5de34df1d4 # 1.3.0
+    uses: pirlruc/nodedevops/.github/workflows/node-quality.yml@1a9ec968f5df5572ad839592a792e703b1f1d4de # 1.11.0
     with:
-      devops_ref: 0840bcd1d98663653883c778e6bdde5de34df1d4
+      devops_ref: 1a9ec968f5df5572ad839592a792e703b1f1d4de
       node_version: "24"
-      lint_command: npm run lint
+      # knip and the translation check have their own inputs, so this is ESLint alone.
+      lint_command: npx --no-install eslint .
       typecheck_command: npm run typecheck
+      strict_tsconfigs: tsconfig.json
+      run_knip: true
+      i18n_command: node --import tsx scripts/check-i18n.mjs
       test_command: npm run test:coverage
-      statement_coverage: 95
-      branch_coverage: 95
+      coverage_report: coverage/lcov.info
+      build_command: npm run build
+    secrets:
+      # The floors and the complexity limit come from the node profile at the docs/guardrails pin.
+      guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN || secrets.DEPENDABOT_GITHUB_TOKEN }}
+
+  required:
+    if: always()
+    needs: [node-quality]
+    permissions: {}
+    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    with:
+      results: ${{ toJSON(needs) }}

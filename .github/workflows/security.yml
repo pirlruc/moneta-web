@@ -1,0 +1,48 @@
+# commondevops v6.33.0 (CI-034).
+
+name: security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  dependency-review:
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: pirlruc/commondevops/.github/workflows/common-dependency-review.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    with:
+      # The action accepts SPDX ids only. Commons-Clause stays on the release license check (SC-LIC-005).
+      fail_on_severity: high
+      deny_licenses: AGPL-3.0-only,AGPL-3.0-or-later,SSPL-1.0,BUSL-1.1,CC-BY-NC-4.0,CC-BY-NC-SA-4.0,CC-BY-NC-ND-4.0,GPL-2.0-only,CDDL-1.0,CDDL-1.1,EPL-1.0,MPL-1.1,BSD-4-Clause,CPL-1.0
+
+  codeql:
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    uses: pirlruc/commondevops/.github/workflows/common-codeql.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    with:
+      languages: javascript-typescript,actions
+
+  scorecard:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+      security-events: write
+    uses: pirlruc/commondevops/.github/workflows/common-scorecard.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    with:
+      publish_results: true

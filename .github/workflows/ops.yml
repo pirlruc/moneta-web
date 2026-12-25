@@ -1,0 +1,109 @@
+# commondevops v6.33.0. uses: and scripts_ref are that tag's commit (CI-034).
+# common-policy runs the ignore dates (DOCKER-SEC-001) and the workflow policy (CI-025, CI-058).
+
+name: ops
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  docs:
+    permissions:
+      contents: read
+    uses: pirlruc/commondevops/.github/workflows/common-doc-verify.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    with:
+      blocking: true
+      run_link_lint: true
+      shell_scripts: scripts/*.sh
+      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341
+
+  policy:
+    permissions:
+      contents: read
+      actions: read
+    uses: pirlruc/commondevops/.github/workflows/common-policy.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    secrets:
+      guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN || secrets.DEPENDABOT_GITHUB_TOKEN }}
+
+  pins:
+    permissions:
+      contents: read
+    uses: pirlruc/commondevops/.github/workflows/common-pins-verify.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    with:
+      pin_script: scripts/check-pins.sh
+      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341
+
+  scaffold-verify:
+    permissions:
+      contents: read
+      issues: read
+    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    with:
+      blocking: true
+      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341
+    secrets:
+      packs_token: ${{ secrets.GUARDRAILS_READ_TOKEN || secrets.DEPENDABOT_GITHUB_TOKEN }}
+
+  threshold-drift:
+    permissions:
+      contents: read
+    uses: pirlruc/commondevops/.github/workflows/common-threshold-drift.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    with:
+      drift_script: scripts/check-threshold-drift.sh
+      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341
+    secrets:
+      checkout_token: ${{ secrets.GUARDRAILS_READ_TOKEN || secrets.DEPENDABOT_GITHUB_TOKEN }}
+
+  suppressions:
+    permissions:
+      contents: read
+    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    with:
+      blocking: true
+      # A pull request cannot change the checker that judges it.
+      pinned_script: true
+      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341
+
+  secrets-sast:
+    permissions:
+      contents: read
+      packages: read
+    uses: pirlruc/commondevops/.github/workflows/common-secrets-sast.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    with:
+      blocking: true
+      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341
+      # The default job image is a private package that this repository cannot pull.
+      container_image: ghcr.io/catthehacker/ubuntu:act-24.04@sha256:dff4ec57d90046a7283aafc314298380be82bfeccb9ad0f1b36c4ebe74aabe78
+      mount_runner_git: false
+      install_runner_packages: true
+
+  client-contract:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+    uses: pirlruc/commondevops/.github/workflows/common-client-contract.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    with:
+      lock: vendor/moneta/contract.lock.json
+      client_path: src/generated
+      generator_image: node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
+      generator_command: npm ci --no-audit --no-fund && npm run generate:api
+    secrets:
+      # The engine repository is public, so the job token reads its releases.
+      contract_token: ${{ secrets.GITHUB_TOKEN }}
+
+  required:
+    if: always()
+    needs: [docs, policy, pins, scaffold-verify, threshold-drift, suppressions, secrets-sast, client-contract]
+    permissions: {}
+    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    with:
+      results: ${{ toJSON(needs) }}
