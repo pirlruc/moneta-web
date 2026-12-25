@@ -1,29 +1,31 @@
-/** Colour scheme the shell can pin. */
-export type Theme = "light" | "dark";
+/** What a person can choose. `system` follows the device, also when it changes. */
+export const THEMES = ["system", "light", "dark"] as const;
 
-/** Stored theme. Absent means follow the system. */
+export type Theme = (typeof THEMES)[number];
+
+/** Stored choice of light or dark. Absent means follow the system. */
 export const THEME_KEY = "moneta.theme";
 
-/** Stored choice, otherwise the system preference. */
-export function readTheme(storage: Storage, prefersDark: boolean): Theme {
+/** The stored choice. Anything else follows the system. */
+export function readTheme(storage: Storage): Theme {
   const stored = storage.getItem(THEME_KEY);
-  if (stored === "light" || stored === "dark") {
-    return stored;
-  }
-  return prefersDark ? "dark" : "light";
+  return stored === "light" || stored === "dark" ? stored : "system";
 }
 
-/** Remember a theme the person chose. */
+/** Remember a choice. The system leaves nothing behind. */
 export function writeTheme(storage: Storage, theme: Theme): void {
+  if (theme === "system") {
+    storage.removeItem(THEME_KEY);
+    return;
+  }
   storage.setItem(THEME_KEY, theme);
 }
 
-/** The other scheme, for the toggle. */
-export function nextTheme(theme: Theme): Theme {
-  return theme === "dark" ? "light" : "dark";
-}
-
-/** Apply the scheme on the document. */
+/** Apply the choice on the document. Without one, the style sheet asks the device. */
 export function applyTheme(theme: Theme): void {
+  if (theme === "system") {
+    delete document.documentElement.dataset.theme;
+    return;
+  }
   document.documentElement.dataset.theme = theme;
 }

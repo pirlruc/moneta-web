@@ -19,8 +19,7 @@ if (root === null) {
 const locale = readPreLoginLocale(localStorage, navigator.languages);
 const instance = await createI18n(locale);
 applyDocumentLocale(instance);
-const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-const theme = readTheme(localStorage, prefersDark);
+const theme = readTheme(localStorage);
 applyTheme(theme);
 const api = createApi(window.location.origin, {
   cookie: () => document.cookie,

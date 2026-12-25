@@ -6,18 +6,27 @@
     "username": "Username",
     "password": "Password",
     "submit": "Sign in",
-    "language": "Language"
+    "language": "Language",
+    "required": "Fill in this field.",
+    "busy": "Signing in…"
   },
   "locale": {
     "pt": "Portuguese",
     "en": "English"
   },
   "theme": {
-    "light": "Light theme",
-    "dark": "Dark theme"
+    "title": "Theme",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
   },
   "shell": {
-    "sign_out": "Sign out"
+    "sign_out": "Sign out",
+    "skip": "Skip to the content",
+    "pages": "Pages",
+    "main_pages": "Main pages",
+    "menu": "Menu",
+    "account": "Account of"
   },
   "command": {
     "placeholder": "Search",

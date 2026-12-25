@@ -68,16 +68,18 @@ function withCount(item: Tab): string {
 }
 
 /** Two or three ways to see the same thing. The pressed one is on screen. */
-export function ToggleGroup<Id extends string>({ label, items, value, onChange }: {
+export function ToggleGroup<Id extends string>({ label, items, value, testId, onChange }: {
   readonly label: string;
   readonly items: readonly Choice<Id>[];
   readonly value: Id;
+  /** Each button gets it with its own id behind. */
+  readonly testId?: string | undefined;
   readonly onChange: (id: Id) => void;
 }): ReactNode {
   return (
     <div className="toggle" role="group" aria-label={label}>
       {items.map((item) => (
-        <Button key={item.id} aria-pressed={item.id === value} onClick={() => { onChange(item.id); }}>{item.label}</Button>
+        <Button key={item.id} testId={testId === undefined ? undefined : `${testId}-${item.id}`} aria-pressed={item.id === value} onClick={() => { onChange(item.id); }}>{item.label}</Button>
       ))}
     </div>
   );

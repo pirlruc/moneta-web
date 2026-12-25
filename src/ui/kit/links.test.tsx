@@ -43,6 +43,7 @@ void test("a click that asks for a tab stays with the browser, in the navigation
   const view = await renderWithLocale(
     <Shell
       path={START}
+      name={HOME}
       theme="light"
       palette={false}
       onNavigate={(path) => { paths.push(path); }}
@@ -53,7 +54,7 @@ void test("a click that asks for a tab stays with the browser, in the navigation
     />,
     "en",
   );
-  await holdsForEveryClick(context, byRole(view.host, "link", "Rules"), paths, RULES);
+  await holdsForEveryClick(context, byRole(byRole(view.host, "navigation", "Pages"), "link", "Rules"), paths, RULES);
   view.unmount();
 });
 
