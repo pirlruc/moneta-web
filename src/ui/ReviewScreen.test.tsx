@@ -366,3 +366,69 @@ void test("table mode confirms the selected page through the attestation dialog"
   assert.equal(missing.host.querySelector("[data-testid='review-attest']"), null);
   missing.unmount();
 });
+
+void test("a refused edit keeps the card, and a moved hash with no proposal reads again", async () => {
+  let loads = 0;
+  let saves = 0;
+  const view = await renderWithLocale(
+    createElement(ReviewScreen, {
+      path: "/review",
+      actions: actions({
+        load: () => {
+          loads += 1;
+          return Promise.resolve({ cards: [card()], pending: 1, scopes, categories });
+        },
+        save: (row) => {
+          saves += 1;
+          return Promise.resolve(saves === 1 ? refused(409, "conflict") : { ...row, hash: "b".repeat(64) });
+        },
+        confirm: () => Promise.resolve(refused(409, "proposal_changed")),
+      }),
+    }),
+    "en",
+  );
+  await settle();
+  const instance = await createI18n("en");
+  const scope = view.host.querySelector("[data-testid='review-scope-0']");
+  assert.ok(scope instanceof HTMLSelectElement);
+  act(() => {
+    scope.value = "pessoal";
+    scope.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  press(view.host, "review-confirm");
+  await settle();
+  await settle();
+  assert.equal(textByTestId(view.host, "review-notice"), instance.t("errors:conflict"));
+  assert.equal(loads, 1);
+  press(view.host, "review-confirm");
+  await settle();
+  await settle();
+  assert.equal(loads, 2);
+  view.unmount();
+});
+
+void test("a split line lists every part in the table", async () => {
+  const open = card();
+  const part = open.parts[0];
+  assert.ok(part !== undefined);
+  const view = await renderWithLocale(
+    createElement(ReviewScreen, {
+      path: "/review",
+      actions: actions({
+        load: () => Promise.resolve({
+          cards: [{ ...open, parts: [part, { ...part, scopeCode: "pessoal" }] }],
+          pending: 1,
+          scopes,
+          categories,
+        }),
+      }),
+    }),
+    "en",
+  );
+  await settle();
+  press(view.host, "review-mode-table");
+  assert.equal(view.host.querySelector("[data-testid='review-table-scope-line']"), null);
+  assert.equal(view.host.querySelector("[data-testid='review-table-category-line']"), null);
+  assert.equal(view.host.textContent.includes(", "), true);
+  view.unmount();
+});

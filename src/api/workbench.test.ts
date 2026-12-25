@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { benchActions } from "./workbench.ts";
-import { answer, apiReturning, codeOf, fakeApi } from "../test/api.ts";
+import { answer, apiReturning, codeOf, fakeApi, record, type Seen } from "../test/api.ts";
 
 function client(status: number, data: unknown) {
   return apiReturning(status, data);
@@ -84,4 +84,25 @@ void test("a suggestion page stops on the last cursor", async () => {
   };
   const imported = await benchActions(client(200, { summary: { groups: [], rules: [], templates: [], aliases: [] }, errors: [] })).importRules("preview", "rename", odd);
   assert.ok(!("code" in imported));
+});
+
+void test("an imported rule file keeps its groups and fills what they omit", async () => {
+  const seen: Seen[] = [];
+  const api = record(apiReturning(409, { code: "rule_invalid" }), seen);
+  const file = {
+    format: "moneta-rules" as const,
+    schema_version: 1 as const,
+    exported_at: "2099-01-01T00:00:00Z",
+    groups: [{ name: "Grupo teste", sort: 2, description: "nota" }, { name: "Parado", enabled: false }],
+    rules: [],
+    split_templates: [],
+    merchant_aliases: [],
+  };
+  const refused = await benchActions(api).importRules("preview", "skip", file);
+  assert.equal(codeOf(refused), "rule_invalid");
+  const body = seen[0]?.body as { document?: { groups?: { name: string; sort: number; enabled: boolean }[] } };
+  assert.deepEqual(body.document?.groups?.map((group) => [group.name, group.sort, group.enabled]), [
+    ["Grupo teste", 2, true],
+    ["Parado", 0, false],
+  ]);
 });
