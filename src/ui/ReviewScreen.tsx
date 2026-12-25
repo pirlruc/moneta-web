@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { ReviewActions, ReviewBundle } from "../api/review.ts";
-import { changedCard, storeEdits, type ConfirmResult } from "../api/review.ts";
+import { movedCard, storeEdits, type ConfirmResult } from "../api/review.ts";
 import { isFailure, refused, type Failure } from "../api/outcome.ts";
 import { reportValue } from "../app/actions.ts";
 import { sameSummary, summarize, type AttestationSummary } from "../domain/attestation.ts";
@@ -177,7 +177,7 @@ function Loaded(props: LoadedProps) {
           onSkip={(reason) => {
             const ids = groupIds(queue.cards, card.id);
             const { skip } = actions;
-            writing.run(() => skip(ids, reason), () => { drop(props, ids); });
+            writing.run(() => skip(ids, reason), () => { drop(props, ids); }, (failure) => { reloadGroup(props, failure); });
           }}
         />
       )}
@@ -247,19 +247,30 @@ function saveThenConfirm(
 function confirmOne(props: LoadedProps, card: ReviewCard): void {
   const ids = groupIds(props.queue.cards, card.id);
   const head = (ready: readonly ReviewCard[]) => ready.find((item) => item.id === card.id) ?? card;
+  const others = (ready: readonly ReviewCard[]) => card.groupId === null ? [] : ready.filter((item) => item.id !== card.id);
   saveThenConfirm(props, chosenCards(props.queue.cards, new Set(ids)), {
-    confirm: (ready) => props.actions.confirm(head(ready)),
+    confirm: (ready) => props.actions.confirm(head(ready), others(ready)),
     done: () => { drop(props, ids); },
-    refused: (ready, failure) => { showMoved(props, head(ready), failure); },
+    refused: (ready, failure) => {
+      reloadGroup(props, failure);
+      showMoved(props, ready, head(ready), failure);
+    },
   });
 }
 
-/** A moved hash replaces the card, or reads the queue again when none came back. */
-function showMoved(props: LoadedProps, card: ReviewCard, failure: Failure): void {
+/** A group the engine holds differently is read again. */
+function reloadGroup(props: LoadedProps, failure: Failure): void {
+  if (failure.code === "group_incomplete") {
+    props.reload();
+  }
+}
+
+/** A moved hash replaces that row, or reads the queue again when none came back. */
+function showMoved(props: LoadedProps, rows: readonly ReviewCard[], clicked: ReviewCard, failure: Failure): void {
   if (failure.code !== "proposal_changed") {
     return;
   }
-  const next = changedCard(card, failure);
+  const next = movedCard(rows, failure, clicked);
   if (next === null) {
     props.reload();
     return;
@@ -268,7 +279,10 @@ function showMoved(props: LoadedProps, card: ReviewCard, failure: Failure): void
   props.setChanged(true);
 }
 
-/** Confirm the selection. A summary or hash that moved reads the queue again. */
+/**
+ * Confirm the selection. A row the engine names is replaced; a summary or an
+ * unnamed row that moved reads the queue again.
+ */
 function register(props: LoadedProps, rows: readonly ReviewCard[], summary: AttestationSummary): void {
   const { actions, selected, setSelected, setOpened } = props;
   const close = () => {
@@ -281,15 +295,26 @@ function register(props: LoadedProps, rows: readonly ReviewCard[], summary: Atte
       drop(props, [...selected]);
       close();
     },
-    refused: (_ready, failure) => {
-      if (failure.code === "attestation_mismatch" || failure.code === "proposal_changed") {
-        props.setChanged(failure.code === "proposal_changed");
-        close();
-        props.reload();
-      }
-    },
+    refused: (ready, failure) => { bulkRefused(props, ready, failure, close); },
     unsaved: () => { setOpened(null); },
   });
+}
+
+/** The refusals of a bulk confirm that end the dialog. */
+const BULK_STALE = new Set(["attestation_mismatch", "proposal_changed", "group_incomplete"]);
+
+function bulkRefused(props: LoadedProps, rows: readonly ReviewCard[], failure: Failure, close: () => void): void {
+  if (!BULK_STALE.has(failure.code)) {
+    return;
+  }
+  close();
+  props.setChanged(failure.code === "proposal_changed");
+  const next = movedCard(rows, failure);
+  if (next === null) {
+    props.reload();
+    return;
+  }
+  props.keep(next);
 }
 
 function ModeSwitch({ mode, onMode }: { readonly mode: "cards" | "table"; readonly onMode: (mode: "cards" | "table") => void }) {

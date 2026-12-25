@@ -1,6 +1,7 @@
 import type { Client } from "openapi-fetch";
 
 import type { AttestationSummary } from "../domain/attestation.ts";
+import { changedRowId, membersField } from "./nextContract.ts";
 import { dataOf, failureOf, firstFailure, isFailure, outcome, parsed, type Failure } from "./outcome.ts";
 import {
   applyProposal,
@@ -18,7 +19,8 @@ import type { CodedChoice } from "../domain/txnRead.ts";
 /** What the confirmation inbox asks the engine to do. */
 export interface ReviewActions {
   readonly load: (batchId: string) => Promise<ReviewBundle | Failure>;
-  readonly confirm: (card: ReviewCard) => Promise<ConfirmResult>;
+  /** `others` are the other pending rows of the card's group. */
+  readonly confirm: (card: ReviewCard, others?: readonly ReviewCard[]) => Promise<ConfirmResult>;
   readonly skip: (ids: readonly string[], reason: "duplicate" | "not_ours") => Promise<ConfirmResult>;
   readonly save: (card: ReviewCard) => Promise<ReviewCard | Failure>;
   readonly bulk: (cards: readonly ReviewCard[], summary: AttestationSummary) => Promise<ConfirmResult>;
@@ -39,7 +41,7 @@ export type ConfirmResult = { readonly ok: true } | Failure;
 export function reviewActions(api: Client<paths>): ReviewActions {
   return {
     load: (batchId) => loadReview(api, batchId),
-    confirm: (card) => confirmCard(api, card),
+    confirm: (card, others) => confirmCard(api, card, others),
     skip: (ids, reason) => skipCards(api, ids, reason),
     save: (card) => saveCard(api, card),
     bulk: (cards, summary) => confirmMany(api, cards, summary),
@@ -66,10 +68,14 @@ export async function loadReview(api: Client<paths>, batchId: string): Promise<R
 }
 
 /** Register one row. The engine also registers the rest of its group. */
-export async function confirmCard(api: Client<paths>, card: ReviewCard): Promise<ConfirmResult> {
+export async function confirmCard(
+  api: Client<paths>,
+  card: ReviewCard,
+  others: readonly ReviewCard[] = [],
+): Promise<ConfirmResult> {
   return registered(await outcome(api.POST("/api/v1/staging/rows/{row_id}:confirm", {
     params: { path: { row_id: card.id } },
-    body: { proposal_hash: card.hash, allocations: drafts(card.parts) },
+    body: { proposal_hash: card.hash, allocations: drafts(card.parts), ...membersField(others) },
   })));
 }
 
@@ -142,6 +148,17 @@ export async function storeEdits(
     ready.push(saved);
   }
   return ready;
+}
+
+/**
+ * The row a refused confirm moved, with its new proposal. The engine names it
+ * in `row_id`; engine 0.1.0 does not, and there it is `clicked`. Null when the
+ * refusal has no proposal or the row is not one of `rows`.
+ */
+export function movedCard(rows: readonly ReviewCard[], failure: Failure, clicked?: ReviewCard): ReviewCard | null {
+  const id = changedRowId(failure.body);
+  const card = id === null ? clicked : rows.find((row) => row.id === id);
+  return card === undefined ? null : changedCard(card, failure);
 }
 
 /** Replace the card when a confirm refusal carries the new proposal. */

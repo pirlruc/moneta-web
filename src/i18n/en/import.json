@@ -26,6 +26,8 @@
     "revert_confirm": "Confirm revert",
     "empty": "No imports",
     "too_large": "The file is too large.",
-    "kind": "This file type is not accepted."
+    "kind": "This file type is not accepted.",
+    "unlinked": "Links to other lines removed: {{count}}",
+    "reopened": "Lines of other imports back in Review: {{count}}"
   }
 }

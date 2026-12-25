@@ -22,9 +22,9 @@ void test("catalog, profile, and revert results follow the response", async () =
   assert.equal("id" in saved ? saved.id : "", "p1");
   assert.equal(codeOf(await saveProfile(apiReturning(201, { id: "" }), draft)), "invalid_body");
   assert.equal(codeOf(await saveProfile(apiReturning(422, { code: "conflict" }), draft)), "conflict");
-  assert.equal(await revertBatch(apiReturning(204), "b1"), null);
+  assert.deepEqual(await revertBatch(apiReturning(204), "b1"), { unlinked: 0, reopened: 0 });
   const blocked = await revertBatch(apiReturning(409, { code: "edited_after_confirm" }), "b1");
-  assert.equal(blocked?.code, "edited_after_confirm");
+  assert.equal(codeOf(blocked), "edited_after_confirm");
 });
 
 void test("the upload posts the form with the token and keeps the counts", async () => {
@@ -61,7 +61,13 @@ void test("the action bundle calls each engine method", async () => {
   assert.equal("history" in catalog ? catalog.history.length : -1, 0);
   const saved = await actions.saveProfile(draft);
   assert.equal("id" in saved ? saved.id : "", "p1");
-  assert.equal(await actions.revert("b1"), null);
+  assert.deepEqual(await actions.revert("b1"), { unlinked: 0, reopened: 0 });
   const uploaded = await actions.upload("acc", new File(["a"], "mov.csv"));
   assert.equal("batchId" in uploaded ? uploaded.batchId : "", "p1");
+});
+
+void test("a revert reports what it changed elsewhere, and nothing on an engine that does not say", async () => {
+  const counted = await revertBatch(apiReturning(200, { id: "b1", status: "reverted", unlinked_count: 2, reopened_count: 1 }), "b1");
+  assert.deepEqual(counted, { unlinked: 2, reopened: 1 });
+  assert.deepEqual(await revertBatch(apiReturning(200, { id: "b1", status: "reverted" }), "b1"), { unlinked: 0, reopened: 0 });
 });

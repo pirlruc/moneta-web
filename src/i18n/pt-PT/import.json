@@ -26,6 +26,8 @@
     "revert_confirm": "Confirmar reversão",
     "empty": "Sem importações",
     "too_large": "O ficheiro é demasiado grande.",
-    "kind": "Este tipo de ficheiro não é aceite."
+    "kind": "Este tipo de ficheiro não é aceite.",
+    "unlinked": "Ligações a outros movimentos removidas: {{count}}",
+    "reopened": "Linhas de outras importações de volta à Revisão: {{count}}"
   }
 }

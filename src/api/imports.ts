@@ -1,6 +1,7 @@
 import type { Client } from "openapi-fetch";
 
-import { dataOf, failureOf, firstFailure, outcome, parsed, type Failure } from "./outcome.ts";
+import { revertCounts, type Reverted } from "./nextContract.ts";
+import { dataOf, firstFailure, isFailure, outcome, parsed, type Failure } from "./outcome.ts";
 import { catalogFrom, readBatch, readProfileId } from "../domain/importRead.ts";
 import type { ImportCatalog, ProfileDraft } from "../domain/importWizard.ts";
 import type { ImportActions } from "../ui/ImportScreen.tsx";
@@ -57,8 +58,9 @@ export async function saveProfile(
 }
 
 /** Discard one batch. */
-export async function revertBatch(api: Client<paths>, batchId: string): Promise<Failure | null> {
-  return failureOf(await outcome(api.POST("/api/v1/imports/{batch_id}:revert", { params: { path: { batch_id: batchId } } })));
+export async function revertBatch(api: Client<paths>, batchId: string): Promise<Reverted | Failure> {
+  const sent = await outcome(api.POST("/api/v1/imports/{batch_id}:revert", { params: { path: { batch_id: batchId } } }));
+  return isFailure(sent) ? sent : revertCounts(sent.data);
 }
 
 function stagedOf(body: unknown, fileName: string): Staged | null {

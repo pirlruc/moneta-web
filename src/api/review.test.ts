@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import type { ReviewCard } from "../domain/review.ts";
 import { changedCard, confirmCard, confirmMany, loadReview, reviewActions, saveCard, skipCards } from "./review.ts";
-import { apiReturning, record, type Seen } from "../test/api.ts";
+import { answer, apiReturning, fakeApi, record, type Seen } from "../test/api.ts";
 
 const hash = "a".repeat(64);
 
@@ -94,4 +94,24 @@ void test("a bulk confirm sends the summary the dialog showed", async () => {
   assert.equal(body.attestation?.total_count, 1);
   const registered = await confirmMany(client(200, { status: "confirmed", txn_ids: [] }), [card()], summary);
   assert.deepEqual(registered, { ok: true });
+});
+
+void test("a grouped confirm names every other member with its own hash", async () => {
+  const sent: Request[] = [];
+  const api = fakeApi((request) => {
+    sent.push(request);
+    return answer(200, { status: "confirmed", txn_ids: ["t1"] });
+  });
+  const fee = { ...card(), id: "fee", groupId: "g1", hash: "d".repeat(64) };
+  await confirmCard(api, { ...card(), groupId: "g1" }, [fee]);
+  await confirmCard(api, card(), []);
+  const bodies = await Promise.all(sent.map(async (request) => await request.json() as Record<string, unknown>));
+  assert.deepEqual(bodies[0]?.members, [{ row_id: "fee", proposal_hash: "d".repeat(64) }]);
+  assert.equal("members" in (bodies[1] ?? {}), false);
+});
+
+void test("a member that is no longer pending is not in the queue", async () => {
+  const items = [{ ...line, status: "pending", group_id: "g1" }, { ...line, id: "old", status: "confirmed", group_id: "g1" }];
+  const loaded = await loadReview(client(200, { items, batches: [] }), "");
+  assert.deepEqual("cards" in loaded ? loaded.cards.map((item) => item.id) : [], ["line"]);
 });

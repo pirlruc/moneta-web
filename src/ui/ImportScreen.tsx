@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { reportValue } from "../app/actions.ts";
+import type { Reverted } from "../api/nextContract.ts";
 import type { Failure } from "../api/outcome.ts";
 import { useAction, useLoad } from "./remote.ts";
 import { Alert, Reloaded, Waiting } from "./Remote.tsx";
@@ -33,7 +34,7 @@ export interface ImportActions {
   readonly load: () => Promise<ImportCatalog | Failure>;
   readonly upload: (accountId: string, file: File) => Promise<Failure | { readonly batchId: string; readonly pending: number; readonly skipped: number; readonly possibleDuplicates: number }>;
   readonly saveProfile: (draft: ProfileDraft) => Promise<Failure | { readonly id: string }>;
-  readonly revert: (batchId: string) => Promise<Failure | null>;
+  readonly revert: (batchId: string) => Promise<Failure | Reverted>;
 }
 
 /** Upload form and import history. Confirmation happens on Review. */
@@ -55,6 +56,7 @@ export function ImportScreen({
   const [revertId, setRevertId] = useState<string | null>(null);
   const sending = useAction([wizard.step, wizard.accountId, wizard.profileId, wizard.fileName].join("\n"));
   const reverting = useAction();
+  const [reverted, setReverted] = useState<Reverted | null>(null);
   if (catalog === null) {
     return <Waiting prefix={IMPORT} failure={loaded.failure} onRetry={loaded.reload} />;
   }
@@ -67,8 +69,11 @@ export function ImportScreen({
           revertId={revertId}
           onRevert={setRevertId}
           notice={reverting.failure}
+          reverted={reverted}
           onConfirm={(id) => {
-            reverting.run(() => actions.revert(id), () => {
+            setReverted(null);
+            reverting.run(() => actions.revert(id), (result) => {
+              setReverted(result);
               setRevertId(null);
               loaded.reload();
             }, () => { setRevertId(null); });
@@ -78,10 +83,19 @@ export function ImportScreen({
       </>
     );
   }
+  const upload = () => {
+    if (file === null || wizard.accountId === null) {
+      return;
+    }
+    const accountId = wizard.accountId;
+    sending.run(() => actions.upload(accountId, file), (result) => {
+      setWizard(reduceWizard(wizard, staged(result, file.name)));
+    });
+  };
   return (
     <>
       <Reloaded prefix={IMPORT} load={loaded} />
-      <Alert testId={FAILURE} failure={sending.failure} />
+      <SendingFailure failure={sending.failure} onRetry={wizard.step === "mapping" ? null : upload} />
       <Wizard
         catalog={catalog}
         wizard={wizard}
@@ -94,15 +108,7 @@ export function ImportScreen({
         onProfile={(id) => { setWizard(reduceWizard(wizard, { type: "profile", id })); }}
         onMap={() => { setWizard(reduceWizard(wizard, { type: "map" })); }}
         onBack={() => { setWizard(reduceWizard(wizard, { type: "reset" })); }}
-        onUpload={() => {
-          if (file === null || wizard.accountId === null) {
-            return;
-          }
-          const accountId = wizard.accountId;
-          sending.run(() => actions.upload(accountId, file), (result) => {
-            setWizard(reduceWizard(wizard, staged(result, file.name)));
-          });
-        }}
+        onUpload={upload}
         onSave={(draft) => {
           sending.run(() => actions.saveProfile(draft), (result) => {
             setWizard(reduceWizard(wizard, { type: "profileSaved", id: result.id }));
@@ -113,6 +119,14 @@ export function ImportScreen({
       />
     </>
   );
+}
+
+/** Refusals that pass with time. The person decides when to send the file again. */
+const PASSING = new Set(["busy", "parser_unavailable"]);
+
+function SendingFailure({ failure, onRetry }: { readonly failure: Failure | null; readonly onRetry: (() => void) | null }) {
+  const retry = onRetry !== null && failure !== null && PASSING.has(failure.code) ? { onRetry, retryTestId: "import-retry" } : {};
+  return <Alert testId={FAILURE} failure={failure} {...retry} />;
 }
 
 function picked(next: File | null): WizardEvent {
@@ -315,6 +329,7 @@ function HistoryTable({
   catalog,
   revertId,
   notice,
+  reverted,
   onRevert,
   onConfirm,
   onNavigate,
@@ -322,6 +337,7 @@ function HistoryTable({
   readonly catalog: ImportCatalog;
   readonly revertId: string | null;
   readonly notice: Failure | null;
+  readonly reverted: Reverted | null;
   readonly onRevert: (id: string | null) => void;
   readonly onConfirm: (id: string) => void;
   readonly onNavigate: (path: string) => void;
@@ -360,7 +376,21 @@ function HistoryTable({
   return (
     <section data-testid="import-history-panel">
       <Alert testId={HISTORY_NOTICE} failure={notice} />
+      <Effects reverted={reverted} />
       {rows}
     </section>
+  );
+}
+
+/** What the last revert changed in other imports. */
+function Effects({ reverted }: { readonly reverted: Reverted | null }) {
+  const { t } = useTranslation();
+  const unlinked = reverted?.unlinked ?? 0;
+  const reopened = reverted?.reopened ?? 0;
+  return (
+    <div role="status">
+      {unlinked > 0 ? <p data-testid="import-unlinked">{t("import.unlinked", { count: unlinked })}</p> : null}
+      {reopened > 0 ? <p data-testid="import-reopened">{t("import.reopened", { count: reopened })}</p> : null}
+    </div>
   );
 }
