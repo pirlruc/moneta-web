@@ -114,3 +114,253 @@ milestones:
               - bash scripts/check-ci-local.sh
             guardrail_refs:
               - APP-I18N-002
+  - name: Phase 2 — Modernization
+    epics:
+      - id: MW-OPS-001
+        status: open
+        title: Move to nodedevops 1.11.0 and delete the copied gate scripts
+        overview:
+          problem: >-
+            The workflow pins nodedevops 1.3.0. That release passes when the
+            coverage percentage is missing, and when a command is empty.
+            scripts/coverage-summary.mjs converts a report that nodedevops
+            now reads by itself.
+          goal: >-
+            The repository pins nodedevops 1.11.0 and keeps no copy of a
+            shared gate.
+        decision: >-
+          In the context of the shared Node gate, facing copied scripts and
+          a pin that accepts a coverage report without a number, we decided
+          to move to nodedevops 1.11.0 and use its inputs, to achieve one
+          implementation of each gate, accepting that a false pass can turn
+          red after the move.
+        acceptance_criteria:
+          - node-quality uses coverage_report with the LCOV file, and scripts/coverage-summary.mjs is gone
+          - strict_tsconfigs and run_knip are on, or the issue says why not
+        guardrail_refs:
+          - NODE-TEST-002
+          - CI-034
+          - CI-035
+        tasks:
+          - id: MW-OPS-001-T1
+            status: open
+            title: Move the pin and remove the copies
+            instructions:
+              files:
+                - .github/workflows/ci.yml
+                - scripts/coverage-summary.mjs
+            verification:
+              - The pull request runs node-quality at 1.11.0 and passes
+            guardrail_refs:
+              - NODE-TEST-002
+              - CI-034
+      - id: MW-OPS-002
+        status: open
+        title: Use the shared contract check
+        overview:
+          problem: >-
+            scripts/generate-api.mjs compares the vendored contract with a
+            digest and generates the client. common-client-contract does
+            this check for any client, and also finds a contract that is
+            behind the released one.
+          goal: >-
+            The shared workflow runs in CI, and the local copy is gone.
+        decision: >-
+          In the context of a client that pins the contract of an API,
+          facing local scripts for a check that several clients need, we
+          decided to call the shared workflow, to achieve one tested
+          implementation, accepting its input format.
+        acceptance_criteria:
+          - common-client-contract checks vendor/moneta/openapi.json against its lock and the generated client in src/generated
+          - The digest check in scripts/generate-api.mjs is not a second source of the pin
+        guardrail_refs:
+          - CI-034
+          - CI-035
+        tasks:
+          - id: MW-OPS-002-T1
+            status: open
+            title: Call the shared workflow for the contract
+            instructions:
+              files:
+                - .github/workflows/ops.yml
+                - vendor/moneta
+                - scripts/generate-api.mjs
+            verification:
+              - sh scripts/check-ci-local.sh
+              - A changed byte in the pinned contract fails in a trial run
+            guardrail_refs:
+              - CI-034
+              - CI-035
+      - id: MW-007
+        status: open
+        title: Show the real error and survive a failed request
+        overview:
+          problem: >-
+            The client reads a refused response from the wrong field, so
+            every error is unknown and a changed proposal is never reloaded.
+            A network failure leaves a page on loading. Lists stop after the
+            first page.
+          goal: >-
+            Every failure reaches the person with its reason and a way to go
+            on.
+        decision: >-
+          In the context of a client that calls a typed API, facing test
+          doubles that hid a wrong response shape, we decided on one
+          function that reads every outcome and on tests that run the real
+          transport, to achieve errors that are correct by construction,
+          accepting a change in every API module.
+        acceptance_criteria:
+          - A refused request shows the text for its code
+          - A changed proposal is loaded again
+          - A failed request shows a message and a retry
+          - An expired session shows sign-in and returns to the same page
+          - Back and forward change the page
+        guardrail_refs:
+          - WEB-STATE-002
+          - WEB-A11Y-003
+          - APP-PAGE-003
+        tasks:
+          - id: MW-007-T1
+            status: open
+            title: Read every outcome in one place
+            instructions:
+              files:
+                - src/api
+            verification:
+              - sh scripts/check-ci-local.sh
+            guardrail_refs:
+              - APP-PAGE-003
+          - id: MW-007-T2
+            status: open
+            title: Handle history, expired sessions, and render failures
+            instructions:
+              files:
+                - src/app
+                - src/main.tsx
+            verification:
+              - sh scripts/check-ci-local.sh
+            guardrail_refs:
+              - WEB-STATE-002
+              - WEB-A11Y-005
+          - id: MW-007-T3
+            status: open
+            title: Harden the image and its cache headers
+            instructions:
+              files:
+                - Dockerfile
+                - nginx
+            verification:
+              - sh scripts/check-ci-local.sh
+            guardrail_refs:
+              - WEB-PERF-001
+              - WEB-SEC-001
+              - WEB-SEC-002
+      - id: MW-008
+        status: open
+        title: Test the shipped page in a browser
+        overview:
+          problem: >-
+            No test opens the built page, so a blocked asset, a missing
+            label, or a narrow screen is found by a person.
+          goal: >-
+            A browser suite that runs the released engine and the built
+            image with their production headers.
+        decision: >-
+          In the context of a client that is tested only with a simulated
+          page, facing failures that only a browser shows, we decided on
+          Playwright with axe against both images, to achieve proof on a
+          desktop and a 320 pixel screen in both languages, accepting a
+          slower job.
+        acceptance_criteria:
+          - The suite fails on a console error, a blocked request, or an axe violation
+          - The suite runs in Portuguese and English, light and dark, on a desktop and on a 320 pixel screen
+        guardrail_refs:
+          - WEB-TEST-001
+          - WEB-TEST-002
+          - WEB-A11Y-001
+          - WEB-A11Y-002
+        tasks:
+          - id: MW-008-T1
+            status: open
+            title: Add the browser suite and its workflow
+            instructions:
+              files:
+                - e2e
+                - .github/workflows/e2e.yml
+            verification:
+              - sh scripts/check-ci-local.sh
+            guardrail_refs:
+              - WEB-TEST-001
+              - WEB-TEST-002
+      - id: MW-009
+        status: open
+        title: Reorganize the pages around the work of the household
+        overview:
+          problem: >-
+            Twelve equal links hide the daily work. Tables, forms, and
+            buttons have no style, charts use one color, and planned pages
+            are missing.
+          goal: >-
+            Pages in four groups with one visual language, that work with a
+            keyboard and on a phone.
+        decision: >-
+          In the context of two people who import, review, and compare
+          expenses each month, facing a flat menu and unstyled pages, we
+          decided on four groups of pages, one set of styled components, and
+          in-house SVG charts, to achieve a client that is quick to use and
+          accessible, accepting that we maintain the components.
+        acceptance_criteria:
+          - Each page is in the Daily, Household, Analysis, or Setup group
+          - Filters, sort order, and the period are in the address of the page
+          - Every chart has a legend, one color for each category, and a table view
+          - Split editing, templates, saved views, card statements, and accounts have pages
+        guardrail_refs:
+          - WEB-STATE-001
+          - WEB-A11Y-001
+          - WEB-A11Y-004
+          - APP-I18N-001
+        tasks:
+          - id: MW-009-T1
+            status: open
+            title: Style the components and the navigation
+            instructions:
+              files:
+                - src/styles
+                - src/ui
+            verification:
+              - sh scripts/check-ci-local.sh
+            guardrail_refs:
+              - WEB-A11Y-001
+              - WEB-A11Y-004
+          - id: MW-009-T2
+            status: open
+            title: Draw the charts as accessible SVG
+            instructions:
+              files:
+                - src/ui/charts
+            verification:
+              - sh scripts/check-ci-local.sh
+            guardrail_refs:
+              - WEB-A11Y-001
+          - id: MW-009-T3
+            status: open
+            title: Rebuild transactions, review, and import
+            instructions:
+              files:
+                - src/ui
+            verification:
+              - sh scripts/check-ci-local.sh
+            guardrail_refs:
+              - WEB-STATE-001
+              - APP-PAGE-003
+          - id: MW-009-T4
+            status: open
+            title: Add the household, analysis, and setup pages
+            instructions:
+              files:
+                - src/ui
+            verification:
+              - sh scripts/check-ci-local.sh
+            guardrail_refs:
+              - WEB-STATE-001
+              - APP-I18N-001
