@@ -33,6 +33,23 @@ jobs:
       scripts_ref: ddad4e921bbc52089d9b18ca6f1886cf6a3065ef
       blocking: true
 
+  # A scan of an image with no package list finds nothing, so it has to fail here.
+  rescan-packages:
+    needs: rescan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web-rescan
+          path: scan-results
+      - run: python3 scripts/check-sbom-packages.py scan-results/sbom.cdx.json
+
   deviation-reminder:
     permissions:
       contents: read

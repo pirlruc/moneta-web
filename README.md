@@ -24,6 +24,33 @@ docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges \
 
 The page does not register a line. Confirmation stays on the engine.
 
+### Interface of the image
+
+These are the images built from this tree. The digest above is `v0.1.0`, which still has `/usr/bin/wget` and runs as the user name `nginx`.
+
+| Item | Value |
+| --- | --- |
+| Port | `8080`, plain HTTP |
+| User | `101:102` |
+| Writable path | `/tmp` only. The root can be read-only, and no capability is needed |
+| Health probe | `/usr/bin/moneta-healthcheck`, no argument. It exits `0` only when `http://127.0.0.1:8080/` answers `200` within 2 s |
+
+The image has no shell, `wget`, or `curl`. A deployment that declares its own health check has to use the probe:
+
+```yaml
+healthcheck:
+  test: ["CMD", "/usr/bin/moneta-healthcheck"]
+```
+
+A `command:` override replaces only `-g "daemon off;"`.
+
+### Headers, caching, and logs
+
+- Files under `/assets/` carry a content hash and are cached for one year as `immutable`. Every other path serves the entry page with `Cache-Control: no-cache`. A missing asset answers `404`.
+- Every answer, errors included, carries `Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, and `Cross-Origin-Opener-Policy`.
+- **HSTS is not sent.** The container speaks plain HTTP, and a setup without TLS is supported. The proxy that ends TLS sends `Strict-Transport-Security`.
+- The access log holds the path without the query string, and no `Referer`, because the search text of the ledger is in the query. The error log starts at `crit`, because a lower nginx message quotes the request line. The proxy in front keeps its own log, so it has to drop the query too.
+
 ## Check
 
 ```bash

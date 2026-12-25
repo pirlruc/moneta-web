@@ -13,3 +13,9 @@ services:
       - no-new-privileges:true
     mem_limit: 64m
     pids_limit: 64
+    # The probe of the image, at the path that a deployment names. "up --wait" waits for it.
+    healthcheck:
+      test: ["CMD", "/usr/bin/moneta-healthcheck"]
+      interval: 2s
+      timeout: 3s
+      retries: 10
