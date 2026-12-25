@@ -1,0 +1,252 @@
+/*
+ * Elements without a class. The pages that are not rebuilt yet get their look
+ * from here, so this file styles headings, forms, tables, and buttons by name.
+ * A component overrides it from the `components` layer.
+ */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    font-family: var(--font);
+    font-size: 100%;
+    line-height: 1.5;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    overflow-wrap: break-word;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  h1,
+  h2,
+  h3 {
+    margin: 0;
+    font-weight: var(--weight-bold);
+    text-wrap: balance;
+  }
+
+  h1 {
+    font-size: var(--text-2xl);
+    line-height: 1.2;
+  }
+
+  h2 {
+    font-size: var(--text-xl);
+    line-height: 1.3;
+  }
+
+  h3 {
+    font-size: var(--text-lg);
+    line-height: 1.4;
+  }
+
+  /* A heading that takes the focus after a navigation is not a control. */
+  h1:focus-visible {
+    outline-offset: 4px;
+  }
+
+  p,
+  ul,
+  ol,
+  dl,
+  dd,
+  figure {
+    margin: 0;
+  }
+
+  ul,
+  ol {
+    padding-inline-start: var(--space-5);
+  }
+
+  a {
+    color: var(--accent);
+    text-underline-offset: 0.15em;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  button,
+  input:where(:not([type="checkbox"], [type="radio"], [type="file"])),
+  select,
+  textarea {
+    min-height: var(--control-h);
+    max-width: 100%;
+    padding: var(--space-1) var(--space-3);
+    background: var(--surface);
+    border: 1px solid var(--control);
+    border-radius: var(--radius-sm);
+  }
+
+  button {
+    cursor: pointer;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-bold);
+    line-height: 1.3;
+    transition: background-color var(--fade), color var(--fade), border-color var(--fade);
+  }
+
+  button:hover {
+    background: var(--sunken);
+  }
+
+  button[aria-pressed="true"] {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+    color: var(--accent);
+  }
+
+  button[type="submit"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
+
+  button[type="submit"]:hover {
+    background: color-mix(in srgb, var(--accent) 88%, var(--text));
+  }
+
+  button:disabled,
+  button[type="submit"]:disabled {
+    background: var(--sunken);
+    border-color: var(--line);
+    color: var(--muted);
+    cursor: not-allowed;
+  }
+
+  input[readonly] {
+    background: var(--sunken);
+  }
+
+  [aria-invalid="true"] {
+    border-color: var(--danger);
+    box-shadow: inset 0 0 0 1px var(--danger);
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin: 0;
+    accent-color: var(--accent);
+  }
+
+  input[type="file"] {
+    max-width: 100%;
+    font-size: var(--text-sm);
+  }
+
+  ::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+
+  label {
+    display: inline-flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    max-width: 100%;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-bold);
+  }
+
+  label > :is(input, select, textarea) {
+    font-size: var(--text-md);
+    font-weight: var(--weight-normal);
+  }
+
+  label:has(> input:is([type="checkbox"], [type="radio"])) {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--control-h);
+    font-weight: var(--weight-normal);
+  }
+
+  fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: var(--space-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+
+  legend {
+    padding-inline: var(--space-1);
+    font-weight: var(--weight-bold);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--surface);
+    font-size: var(--text-sm);
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+  }
+
+  th,
+  td {
+    height: var(--row-h);
+    padding: var(--space-1) var(--space-3);
+    border-bottom: 1px solid var(--line);
+    text-align: start;
+    vertical-align: middle;
+  }
+
+  thead th {
+    background: var(--sunken);
+    color: var(--muted);
+    font-weight: var(--weight-bold);
+    white-space: nowrap;
+  }
+
+  tbody tr:hover {
+    background: var(--sunken);
+  }
+
+  dt {
+    color: var(--muted);
+    font-size: var(--text-sm);
+  }
+
+  dd {
+    font-size: var(--text-xl);
+    font-weight: var(--weight-bold);
+    line-height: 1.3;
+  }
+
+  @media (forced-colors: active) {
+    [aria-pressed="true"],
+    [aria-current="page"] {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
+  }
+}

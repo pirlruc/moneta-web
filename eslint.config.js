@@ -20,7 +20,7 @@ const rawResult = [
 ];
 
 export default tseslint.config(
-  { ignores: ["dist/**", "coverage/**", "src/generated/**", "scripts/**", "eslint.config.js"] },
+  { ignores: ["dist/**", "dist-gallery/**", "coverage/**", "src/generated/**", "scripts/**", "eslint.config.js"] },
   ...tseslint.configs.strictTypeChecked,
   {
     languageOptions: {

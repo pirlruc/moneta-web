@@ -35,6 +35,7 @@
 | P8 T9 | `ee116ae` (PR #30). The transaction drawer explains the line from `GET /transactions/{id}/explain`. A deciding rule links to the editor. A stale version offers the existing reapply preview. "Criar regra" prefills the editor and does not save the rule. The override hint appears when a part came from a rule that already has a `high_override` finding. The finding has no count. None of this registers an import. |
 | MW-007-T1, T2 | Every engine call ends in one `Outcome`. Screens load and write through `useLoad` and `useAction`. Popstate, route titles, heading focus, expired sessions, and error boundaries are in. |
 | MW-007-T3 | The image has no shell: nginx, its libraries, the apk package list, and the static probe `/usr/bin/moneta-healthcheck` (`docker/healthcheck.c`). Cache headers, compression, five security headers on every answer, and a log without the query. Branch `feature-image-probe`, stacked on `feature-real-errors` (PR #69). No release has this image yet. |
+| MW-009-T1, kit | Design tokens, base styles, and the first components are in `src/styles` and `src/ui/kit`. The pages keep their markup and get their look from `base.css` and `layout.css` until each one is rebuilt. |
 
 ## Commands
 
@@ -55,12 +56,16 @@ It runs what the workflows run, from the pinned commits, in parallel parts. Tool
 
 A new job goes into a marker line of `scripts/check-ci-local.sh`, or that script fails. `scripts/check-pins.sh` holds the scaffold tag, and `scripts/check-submodule-pins.sh` the guardrails tag, which `sync-templates.sh` rewrites.
 
+`npm run build:gallery` builds `e2e/gallery` into `dist-gallery`: every component of the kit in every state, with `?lang=en` for English. It is not part of the client. Serve it behind the headers of `nginx/default.conf` when you look at it.
+
 ## Layout
 
-`src/domain` is pure TypeScript. `src/api` is the typed client. `src/ui` and `src/app` are React. Every client call is wrapped in `outcome()` from `src/api/outcome.ts`; ESLint rejects a raw call or a bare `fetch`. `src/ui/remote.ts` holds `useLoad`, `useAction`, and `useDebounced`; `src/ui/Remote.tsx` holds `Alert`, `Waiting`, and `Reloaded`. Tests use the real client over a fake `fetch` (`src/test/api.ts`). `vendor/moneta/openapi.json` is the engine document. `vendor/moneta/contract.lock.json` names its release and digest, and `common-client-contract` checks both and the generated `src/generated/schema.ts`.
+`src/domain` is pure TypeScript. `src/api` is the typed client. `src/ui` and `src/app` are React. Every client call is wrapped in `outcome()` from `src/api/outcome.ts`; ESLint rejects a raw call or a bare `fetch`. `src/ui/remote.ts` holds `useLoad`, `useAction`, and `useDebounced`; `src/ui/Remote.tsx` holds `Alert`, `Waiting`, and `Reloaded`. `src/ui/kit` holds one component per file, and `look.ts` their class names. The styles are five files in cascade layers: `tokens`, `base` (elements), `layout` (frame, and pages without components), `components`, and `charts`. `layout.css` styles only elements without a class, so a component is never touched by it. `src/styles/contrast.test.ts` fails when a colour drops below its contrast. Tests use the real client over a fake `fetch` (`src/test/api.ts`). `vendor/moneta/openapi.json` is the engine document. `vendor/moneta/contract.lock.json` names its release and digest, and `common-client-contract` checks both and the generated `src/generated/schema.ts`.
 
 ## Known pitfalls
 
+- The kit texts are the section `kit` in `src/i18n/*/kit.json`, part of the `common` namespace. A prop such as `testId` needs a constant, because the literal-string rule reads every JSX attribute.
+- Test a component by role and name with `src/test/roles.ts`.
 - The image is `scratch` plus a rootfs that `apk add --root=/rootfs --initdb` fills. `/lib/apk/db/installed` is what the scanners read. Do not copy binaries in by hand again: they would be invisible to the scan.
 - nginx asks for `/bin/sh`, so apk installs BusyBox. The Dockerfile removes its files and package records. A new nginx dependency that brings a program fails `scripts/check-image.py`.
 - The apk pins (nginx, OpenSSL, pcre2, zlib, musl, gcc) have no Dependabot updater. Alpine drops a superseded version, so a base image bump can need new pins. `musl-dev` has to match `musl`, because the probe links it statically and the scanners see only the package.

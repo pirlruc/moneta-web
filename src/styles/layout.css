@@ -1,0 +1,210 @@
+/* The frame around a page, and the rhythm of a page that has no components yet. */
+@layer layout {
+  .shell {
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr);
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-4) var(--space-3);
+    background: var(--surface);
+    border-inline-end: 1px solid var(--line);
+  }
+
+  .sidebar h2 {
+    padding: var(--space-3) var(--space-3) 0;
+    color: var(--muted);
+    font-size: var(--text-xs);
+  }
+
+  .sidebar a {
+    display: flex;
+    align-items: center;
+    min-height: var(--control-h);
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .sidebar a:hover {
+    background: var(--sunken);
+  }
+
+  .sidebar a[aria-current="page"] {
+    background: var(--accent-soft);
+    box-shadow: inset 3px 0 0 var(--accent);
+    color: var(--accent);
+    font-weight: var(--weight-bold);
+  }
+
+  .workspace {
+    min-width: 0;
+    padding: var(--space-4) var(--space-6) var(--space-8);
+  }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    padding-bottom: var(--space-4);
+    margin-bottom: var(--space-6);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .topbar > :first-child {
+    margin-inline-end: auto;
+  }
+
+  main {
+    max-width: var(--content-w);
+  }
+
+  /*
+   * One distance between the blocks of a page, whatever they are. Buttons,
+   * links, and labels share a line, and everything else takes its own. An
+   * element with a class is a component and brings its own layout.
+   */
+  main,
+  main :is(section, form, nav, header, div):not([class]),
+  .import-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: flex-start;
+    gap: var(--space-4) var(--space-2);
+    min-width: 0;
+  }
+
+  main > *,
+  main :is(section, form) > :not(button, a, label, select, input),
+  main div:not([class]) > :is(section, form, table, ul, ol, dl, div, nav) {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  main :is(header, div):not([class]) {
+    row-gap: var(--space-2);
+  }
+
+  main :has(> label):not([class], label) {
+    align-items: flex-end;
+  }
+
+  main h2:not([class]) {
+    margin-block-start: var(--space-2);
+  }
+
+  main ul:has(> li > button:first-child) {
+    padding: 0;
+    list-style: none;
+  }
+
+  main li > button,
+  main td > button {
+    margin: 2px var(--space-1) 2px 0;
+  }
+
+  main p > button {
+    margin-inline-start: var(--space-2);
+  }
+
+  main ul:empty {
+    display: none;
+  }
+
+  /* A table that is wider than the page scrolls in its own box. */
+  main :is(section, div):not([class]):has(> table) {
+    overflow-x: auto;
+  }
+
+  main dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    gap: var(--space-3);
+  }
+
+  main dl > div:not([class]) {
+    display: block;
+    padding: var(--space-3) var(--space-4);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+
+  .login {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-5);
+    max-width: none;
+    padding: var(--space-8) var(--space-4);
+  }
+
+  .login-form {
+    align-items: stretch;
+    width: min(100%, 22rem);
+    padding: var(--space-6);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+
+  .login > * {
+    align-self: center;
+  }
+
+  .locale-menu {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    color: var(--muted);
+    font-size: var(--text-sm);
+  }
+
+  .import-form {
+    padding: var(--space-4);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+
+  [data-default="true"] {
+    background: var(--warn-soft);
+  }
+
+  @media (max-width: 1023px) {
+    .shell {
+      display: block;
+    }
+
+    .sidebar {
+      flex-direction: row;
+      flex-wrap: wrap;
+      border-inline-end: 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    /* The links share lines here, where a heading reads as one more link. A screen reader keeps it. */
+    .sidebar h2 {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .workspace {
+      padding: var(--space-4) var(--space-4) var(--space-8);
+    }
+  }
+}

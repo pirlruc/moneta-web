@@ -7,6 +7,10 @@ import { createI18n } from "./i18n/index.ts";
 import { applyDocumentLocale, readPreLoginLocale } from "./i18n/locale.ts";
 import { applyTheme, readTheme } from "./domain/theme.ts";
 import "./styles/tokens.css";
+import "./styles/base.css";
+import "./styles/layout.css";
+import "./styles/components.css";
+import "./styles/charts.css";
 
 const root = document.getElementById("root");
 if (root === null) {
